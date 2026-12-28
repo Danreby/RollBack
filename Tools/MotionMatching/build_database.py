@@ -1,10 +1,10 @@
-"""Monta o banco de movimento da locomoção a partir dos .FBX da ExplosiveLLC e da Quaternius.
+"""Monta o banco de movimento da locomoção a partir das animações do projeto.
 
-Cada clipe de locomoção (parado, andando, correndo, disparando e andando de lado; desarmado, com a
-espada de duas mãos e com armas de uma mão) vira um ciclo fechado a 60 fps. A disparada é a
-"Sprint_Loop" da Universal Animation Library (Quaternius, CC0, convertida por
-Tools/AnimationImport/import_quaternius.py): tronco inclinado, passadas longas e braços bombeando. Os ciclos de andar/correr são reamostrados em várias escalas de tempo,
-o que cobre uma faixa contínua de velocidades. Para cada frame são guardados:
+Andar, correr e disparar para a frente saem de gaits.py: a caminhada e as corridas da Quaternius
+(CC0, convertidas por Tools/AnimationImport/import_quaternius.py) misturadas com a corrida feminina
+do Kevin Iglesias (exportada pela Unity, ver HumanoidClipExporter), uma passada para cada velocidade.
+Parado, guarda e andar de lado são clipes da ExplosiveLLC, da Quaternius e do Kevin Iglesias em
+ciclos fechados a 60 fps, reamostrados em várias escalas de tempo. Para cada frame são guardados:
 
   * pose: rotações locais de todos os ossos e a posição do quadril (B_Pelvis) em relação à raiz;
   * raiz de simulação (osso 0): projeção no chão do deslocamento do corpo, sempre virada para +Z;
@@ -19,6 +19,7 @@ Saída: build/database.npz (usado pelo treino do LMM e pela exportação para a 
 import os
 import numpy as np
 import fbx
+import gaits
 import quat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,13 +34,14 @@ SOURCE_FPS = 30
 
 QUATERNIUS = os.path.join(PROJECT, 'Assets', 'Animations', 'Quaternius')
 
-# Posturas de locomoção: 0 = desarmado (guarda de lutador), 1 = espada de duas mãos,
-# 2 = arma de uma mão (adagas e espadão, com as animações da Quaternius)
-STANCES = 3
-# Escalas de tempo de cada ciclo (o ajuste contínuo do ritmo em jogo cobre o intervalo entre elas)
-WALK_SCALES = np.round(np.arange(0.30, 1.101, 0.1), 3)
-RUN_SCALES = np.round(np.arange(0.75, 1.451, 0.1), 3)
-SPRINT_SCALES = [0.8, 0.95, 1.1]
+# Posturas de locomoção: 0 = desarmado à vontade, 1 = espada de duas mãos, 2 = arma de uma mão
+# (adagas e espadão), 3 = desarmado em guarda (mira travada ou luta recente)
+STANCES = 4
+# Velocidades (m/s) dos ciclos de gaits.py; o ajuste contínuo do ritmo em jogo cobre o intervalo
+WALK_SPEEDS = [0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.2]
+RUN_SPEEDS = [3.8, 4.6, 5.4, 6.2, 7.0, 7.8, 8.6, 9.4]
+SPRINT_SPEEDS = [10.4, 11.4, 12.5, 13.8]
+# Escalas de tempo dos demais ciclos
 STRAFE_SCALES = [0.6, 0.8, 1.0, 1.2]
 ARMS = ('B_L_Clavicle', 'B_R_Clavicle')            # subárvores trocadas nas animações em camadas
 
@@ -55,34 +57,38 @@ def Q(name):
     return os.path.join(QUATERNIUS, f'{name}.fbx')
 
 
+def M(name):
+    """Clipe do Mesh2Motion já convertido para o esqueleto do RPG-Character."""
+    return os.path.join(os.path.dirname(QUATERNIUS), 'Mesh2Motion', f'{name}.fbx')
+
+
+def H(name):
+    """Clipe de outro esqueleto humanoide, exportado pela Unity (HumanoidClipExporter)."""
+    return os.path.join(HERE, 'clips', f'{name}.json')
+
+
 # Fonte: caminho de um FBX, ou ('layer', base, braços): pernas/quadril/tronco da base e os
 # braços (clavículas para baixo) de outro clipe, no mesmo ritmo.
 CLIPS = []
-for stance, prefix in ((0, 'Unarmed'), (1, '2Hand-Sword')):
+for stance, prefix in ((3, 'Unarmed'), (1, '2Hand-Sword')):
     CLIPS += [
         (E(f'{prefix}-Idle'), stance, 'idle', [1.0]),
-        (E(f'{prefix}-Run-Forward'), stance, 'run', RUN_SCALES),
         (E(f'{prefix}-Strafe-Left'), stance, 'strafe', STRAFE_SCALES),
         (E(f'{prefix}-Strafe-Right'), stance, 'strafe', STRAFE_SCALES),
         (E(f'{prefix}-Strafe-Backward'), stance, 'strafe', STRAFE_SCALES),
     ] + [(E(f'{prefix}-Run-{d}'), stance, 'strafe', STRAFE_SCALES)
          for d in ('Left', 'Right', 'Backward', 'Forward-Left', 'Forward-Right', 'Backward-Left', 'Backward-Right')]
 CLIPS += [
-    # Avanço com a guarda alta: é o "andar" do lutador desarmado
-    (E('Unarmed-Strafe-Forward'), 0, 'walk', WALK_SCALES),
-    (Q('Q-Sprint'), 0, 'sprint', SPRINT_SCALES),
-    (E('2Hand-Sword-Walk'), 1, 'walk', WALK_SCALES),
-    # disparada com a espada de duas mãos: pernas e tronco do sprint, braços segurando a espada
-    (('layer', Q('Q-Sprint'), E('2Hand-Sword-Run-Forward')), 1, 'sprint', SPRINT_SCALES),
+    (H('KI-Idle'), 0, 'idle', [1.0]),               # de pé, à vontade, respirando
     (Q('Q-Sword-Idle'), 2, 'idle', [1.0]),
-    (Q('Q-Walk'), 2, 'walk', np.round(np.arange(0.8, 1.81, 0.2), 3)),
-    (Q('Q-Jog'), 2, 'run', np.round(np.arange(0.55, 1.051, 0.1), 3)),
-    (Q('Q-Sprint'), 2, 'sprint', SPRINT_SCALES),
     (Q('Q-Walk-L'), 2, 'strafe', [1.0, 1.5, 2.0]),
     (Q('Q-Walk-R'), 2, 'strafe', [1.0, 1.5, 2.0]),
     (Q('Q-Walk-Bwd'), 2, 'strafe', [1.0, 1.5, 2.0]),
 ] + [(('layer', E(f'Unarmed-Run-{d}'), Q('Q-Sword-Idle')), 2, 'strafe', STRAFE_SCALES)
      for d in ('Left', 'Right', 'Backward', 'Forward-Left', 'Forward-Right', 'Backward-Left', 'Backward-Right')]
+# Andar, correr e disparar para a frente: feitos por natural_gaits() em todas as posturas
+GAITS = [(stance, kind, speeds) for stance in range(STANCES)
+         for kind, speeds in (('walk', WALK_SPEEDS), ('run', RUN_SPEEDS), ('sprint', SPRINT_SPEEDS))]
 KINDS = {'idle': 0, 'walk': 1, 'run': 2, 'sprint': 3, 'strafe': 4}
 
 FEET = ('B_L_Foot', 'B_R_Foot')
@@ -252,6 +258,62 @@ def periodic_velocities(rot, pos, cycle_travel):
     return vel, ang
 
 
+def natural_gaits(builder, names, keys_of):
+    """Devolve gait(postura, tipo, velocidade) -> (rotações, posições, deslocamento) de um ciclo."""
+    def load(path, kind):
+        lrot, lpos = make_cycle(*keys_of(path), names, kind)[:2]
+        return builder.cycle(lrot, lpos[:, names.index(HIPS)])
+
+    walk, jog = load(Q('Q-Walk'), 'walk'), load(Q('Q-Jog'), 'run')
+    wide, light = load(M('M-Run-Anime'), 'sprint'), load(M('M-Run-Female'), 'run')
+    # Captura de estúdio (Rocketbox, MIT) de alguém correndo a 9 m/s: cotovelos altos e abertos, tronco tombado
+    fast = load(M('../Corrida/R-Sprint'), 'sprint')
+    sword = load(E('2Hand-Sword-Run-Forward'), 'run')
+    rest = keys_of(H('KI-Idle'))[0][0]                # braços soltos ao lado do corpo
+    walk_stride = builder.stride_length(walk)
+
+    def ramp(a, b, speed):
+        x = np.clip((speed - a) / (b - a), 0.0, 1.0)
+        return x * x * (3 - 2 * x)
+
+    def running(speed):
+        """Corrida e disparada são uma família só: leve e ereta em baixa velocidade; tombada, de joelho
+        alto e pernas bem abertas no topo."""
+        w, top = ramp(6.6, 11.4, speed), ramp(10.4, 13.8, speed)
+        c = builder.blend(builder.blend(light, jog, 0.25), builder.blend(wide, fast, 0.4), w)
+        if w > 0:
+            c = builder.with_arms(c, builder.blend(c, fast, 0.85 * w))
+            c = builder.drive_arms(c, 1 + 0.08 * w)
+        cadence = np.interp(speed, [3.8, 7.0, 9.4, 10.4, 13.8], [142, 156, 176, 186, 214])
+        length = speed * 120 / cadence
+        # Parte da passada vem de abrir mais as pernas; o resto, de passar menos tempo com o pé no chão
+        opening = np.clip((length / builder.stride_length(c)) ** 0.45, 0.80, 1.16)
+        c = builder.stylize(c, bob=np.interp(speed, [3.8, 7.0, 13.8], [0.70, 0.80, 0.95]), stride=opening,
+                            yaw=3.0 * (1 - w) + 5.0 * top, sway=0.012 * (1 - w), roll=2.0 * (1 - w) + 2.0 * top,
+                            lean=-2.0 * (1 - w) + 3.0 * w + 5.0 * top, lift=1.0 + 0.12 * top,
+                            raise_hips=-0.03 * top)
+        return builder.quicken(c, length)
+
+    def gait(stance, kind, speed):
+        # Passos por minuto de uma pessoa, corrigidos pelo tamanho do esqueleto (quadril a 1,3 m)
+        if kind == 'walk':
+            stride = 1.2 + 0.45 * speed
+            c = builder.stylize(walk, bob=1.2, stride=stride / walk_stride, sway=0.02, roll=4.0, yaw=7.0,
+                                raise_hips=0.015 - 0.02 * max(0.0, stride / walk_stride - 1) / 0.2)
+        else:
+            c = running(speed)
+        if stance == 1 and kind != 'sprint':
+            c = builder.with_arms(builder.calm_torso(c, 0.55), sword)
+        if kind == 'sprint' and stance in (1, 2):
+            # A mão com lâmina fica baixa e atrás do corpo, senão a lâmina cruzaria as pernas; o braço livre balança
+            blades = {1: 'R', 2: 'LR'}[stance]
+            c = builder.swept_arms(c, rest, 1.0, blades, blades, 12.0)
+        builder.ground(c, 0.0)
+        return builder.keys(c, builder.stride_length(c))
+
+    return gait
+
+
 def build():
     model = fbx.Scene(MODEL)
     names, parents = skeleton(model)
@@ -273,9 +335,20 @@ def build():
 
     def keys_of(path):
         if path not in cache:
-            cache[path] = sample_keys(model, fbx.Scene(path), names, parents)
+            cache[path] = gaits.load_json_keys(path, names, parents, bind_lpos) if path.endswith('.json') \
+                else sample_keys(model, fbx.Scene(path), names, parents)
         return cache[path]
 
+    def add(cycle, travel, st, kind, clip):
+        rot, pos, actual, speed = cycle
+        vel, ang = periodic_velocities(rot, pos, travel)
+        starts.append(sum(len(r) for r in R))
+        R.append(rot); Pp.append(pos); V.append(vel); A.append(ang)
+        stops.append(starts[-1] + len(rot))
+        stance.append(st); kinds.append(KINDS[kind]); scales.append(actual)
+        speeds.append(speed); clip_ids.append(clip); travels.append(travel)
+
+    builder = gaits.GaitBuilder(names, parents, bind_lpos)
     for ci, (source, st, kind, scale_list) in enumerate(CLIPS):
         if isinstance(source, tuple):
             lrot, lpos, gpos = layered_keys(keys_of(source[1]), keys_of(source[2]), names, parents)
@@ -284,14 +357,23 @@ def build():
         lrot, lpos, travel, erot, epos = make_cycle(lrot, lpos, gpos, names, kind)
         report.append(f"{clip_label(source):58s} keys={len(lrot) - 1:3d} desloc/ciclo=({travel[0]:5.2f},{travel[2]:5.2f}) m "
                       f"erro de loop: {erot:.2f} graus, {epos * 100:.2f} cm")
+        if source == H('KI-Idle'):
+            # O clipe fica jogado para trás, com os joelhos dobrados: sobe o quadril e endireita o tronco
+            c = builder.stylize(gaits.Cycle(lrot[:-1], lpos[:-1, names.index(HIPS)]), raise_hips=0.035, lean=5.0)
+            lrot, lpos, _ = builder.keys(c, 0.0)
         for s in scale_list:
-            rot, pos, actual, speed = resample(lrot, lpos, travel, s)
-            vel, ang = periodic_velocities(rot, pos, travel)
-            starts.append(sum(len(r) for r in R))
-            R.append(rot); Pp.append(pos); V.append(vel); A.append(ang)
-            stops.append(starts[-1] + len(rot))
-            stance.append(st); kinds.append(KINDS[kind]); scales.append(actual)
-            speeds.append(speed); clip_ids.append(ci); travels.append(travel)
+            add(resample(lrot, lpos, travel, s), travel, st, kind, ci)
+
+    gait = natural_gaits(builder, names, keys_of)
+    clip_names = [clip_label(c[0]) for c in CLIPS]
+    for st, kind, speed_list in GAITS:
+        clip_names.append(f'{kind} natural, postura {st}')
+        for speed in speed_list:
+            lrot, lpos, travel = gait(st, kind, speed)
+            scale = speed / (travel[2] * SOURCE_FPS / (len(lrot) - 1))
+            cycle = resample(lrot, lpos, travel, scale)
+            add(cycle, travel, st, kind, len(clip_names) - 1)
+            report.append(f'{clip_names[-1]:28s} {cycle[3]:5.2f} m/s  passada {travel[2]:.2f} m  {120 * cycle[3] / travel[2]:.0f} passos/min')
 
     rot = np.concatenate(R); pos = np.concatenate(Pp); vel = np.concatenate(V); ang = np.concatenate(A)
     nframes = len(rot)
@@ -380,7 +462,7 @@ def build():
              contact_states=contacts, range_starts=starts, range_stops=stops,
              range_stance=np.array(stance), range_kind=np.array(kinds), range_scale=np.array(scales),
              range_speed=np.array(speeds), range_clip=np.array(clip_ids), range_travel=np.array(travels),
-             clip_names=np.array([clip_label(c[0]) for c in CLIPS]), next_frame=next_frame,
+             clip_names=np.array(clip_names), next_frame=next_frame,
              features=features.astype(np.float32), features_raw=raw.astype(np.float32),
              features_offset=offset.astype(np.float32), features_scale=scale.astype(np.float32),
              feature_groups=np.array([g[0] for g in FEATURE_GROUPS]),

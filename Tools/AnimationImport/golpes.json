@@ -1,0 +1,5185 @@
+{
+ "movesets": [
+  {
+   "asset": "Espada",
+   "displayName": "Espada",
+   "stance": 1,
+   "pose": 1.0,
+   "attackRange": 2.2,
+   "idealDistance": 1.4,
+   "hitArcRange": 2.1,
+   "stances": [
+    {
+     "state": "Stance-BattleStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/battle stance.anim"
+    },
+    {
+     "state": "Stance-DeffensiveStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/deffensive stance.anim"
+    },
+    {
+     "state": "Stance-DamagedTiredStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/damaged (tired) stance.anim"
+    }
+   ],
+   "light": [
+    {
+     "name": "Corte",
+     "state": "HM_Slash",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@Attack1H01_R.fbx",
+     "length": 1.1,
+     "speed": 1.3,
+     "damage": 12,
+     "windows": [
+      {
+       "x": 0.19,
+       "y": 0.33
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.576,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.35,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.576,
+     "endTime": 0.924
+    },
+    {
+     "name": "Estocada",
+     "state": "HM_Thrust",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@AttackPolearm01.fbx",
+     "length": 1.367,
+     "speed": 1.4,
+     "damage": 13,
+     "windows": [
+      {
+       "x": 0.241,
+       "y": 0.318
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.561,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.158,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.561,
+     "endTime": 0.839
+    },
+    {
+     "name": "Corte alto",
+     "state": "Attack1",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash1.anim",
+     "length": 0.583,
+     "speed": 1.2,
+     "damage": 13,
+     "windows": [
+      {
+       "x": 0.585,
+       "y": 0.815
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.943,
+     "chainStart": 0.286,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.764,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.35,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.116,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.943,
+     "endTime": 0.98
+    },
+    {
+     "name": "Corte ascendente",
+     "state": "Attack8",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash8.anim",
+     "length": 0.333,
+     "speed": 1.0,
+     "damage": 13,
+     "windows": [
+      {
+       "x": 0.335,
+       "y": 0.665
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.95,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.733,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.3,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.089,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.95,
+     "endTime": 0.98
+    },
+    {
+     "name": "Meia-lua",
+     "state": "Attack3",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash3.anim",
+     "length": 1.083,
+     "speed": 1.15,
+     "damage": 20,
+     "windows": [
+      {
+       "x": 0.308,
+       "y": 0.461
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.589,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.431,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 2.0,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.652,
+     "endTime": 0.95
+    }
+   ],
+   "heavy": [
+    {
+     "name": "Golpe forte",
+     "state": "Attack4",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash4.anim",
+     "length": 0.75,
+     "speed": 1.0,
+     "damage": 22,
+     "windows": [
+      {
+       "x": 0.674,
+       "y": 0.774
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.867,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.486,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.0,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.95
+    },
+    {
+     "name": "Giro saltado",
+     "state": "Attack2",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash2.anim",
+     "length": 0.917,
+     "speed": 1.0,
+     "damage": 10,
+     "windows": [
+      {
+       "x": 0.367,
+       "y": 0.524
+      },
+      {
+       "x": 0.585,
+       "y": 0.667
+      },
+      {
+       "x": 0.712,
+       "y": 0.888
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.945,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.732,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.5,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.185,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.945,
+     "endTime": 0.98
+    },
+    {
+     "name": "Estocada longa",
+     "state": "Attack7",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash7.anim",
+     "length": 1.25,
+     "speed": 1.2,
+     "damage": 24,
+     "windows": [
+      {
+       "x": 0.345,
+       "y": 0.455
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.507,
+     "chainStart": 0.133,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.32,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.0,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.142,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.628,
+     "endTime": 0.947
+    },
+    {
+     "name": "Ciclone",
+     "state": "Attack6",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash6.anim",
+     "length": 1.167,
+     "speed": 1.05,
+     "damage": 17,
+     "windows": [
+      {
+       "x": 0.2,
+       "y": 0.32
+      },
+      {
+       "x": 0.38,
+       "y": 0.5
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.608,
+     "chainStart": 0.114,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.369,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 3.0,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.076,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.662,
+     "endTime": 0.95
+    }
+   ],
+   "delayed": [
+    {
+     "name": "Corte de baixo",
+     "state": "Q-Sword-Regular-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-A.fbx",
+     "length": 0.433,
+     "speed": 1.0,
+     "damage": 14,
+     "windows": [
+      {
+       "x": 0.447,
+       "y": 0.669
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.923,
+     "chainStart": 0.115,
+     "recoveryState": "Q-Sword-Regular-A-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Regular-A-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.811,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.5,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.115,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.923,
+     "endTime": 0.98
+    },
+    {
+     "name": "Corte rasteiro",
+     "state": "Q-Sword-Regular-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-B.fbx",
+     "length": 0.533,
+     "speed": 1.0,
+     "damage": 15,
+     "windows": [
+      {
+       "x": 0.391,
+       "y": 0.546
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.656,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Regular-B-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Regular-B-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.052,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.5,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.85,
+     "endTime": 0.98
+    },
+    {
+     "name": "Corte giratório",
+     "state": "Q-Sword-Regular-C",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-C.fbx",
+     "length": 2,
+     "speed": 1.1,
+     "damage": 28,
+     "windows": [
+      {
+       "x": 0.285,
+       "y": 0.357
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.423,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.53,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 3.5,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.456,
+     "endTime": 0.66
+    }
+   ],
+   "air": [
+    {
+     "name": "Corte aéreo",
+     "state": "Q-Sword-Aerial-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-A.fbx",
+     "length": 0.4,
+     "speed": 1.0,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.723
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.917,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.55,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.967
+    },
+    {
+     "name": "Corte aéreo 2",
+     "state": "Q-Sword-Aerial-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-B.fbx",
+     "length": 0.567,
+     "speed": 1.0,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.426,
+       "y": 0.662
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.765,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.6,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.95
+    },
+    {
+     "name": "Roda de lâmina",
+     "state": "Attack9",
+     "clip": "Assets/Animations/Golpes/slash9-aereo.anim",
+     "length": 0.833,
+     "speed": 1.0,
+     "damage": 16,
+     "windows": [
+      {
+       "x": 0.36,
+       "y": 0.66
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.68,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 0.4,
+     "rootTravel": 1.859,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": true,
+     "reaction": 4,
+     "launchHeight": 0.0,
+     "transition": 0.189,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.7,
+     "endTime": 0.74
+    }
+   ],
+   "launcher": {
+    "name": "Lançador",
+    "state": "Q-Sword-UpperCut",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-UpperCut.fbx",
+    "length": 0.7,
+    "speed": 1.0,
+    "damage": 10,
+    "windows": [
+     {
+      "x": 0.199,
+      "y": 0.444
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.72,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 3.4,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.75,
+     "y": 1.25,
+     "z": 0.9
+    },
+    "verticalRootMotion": true,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.9,
+    "endTime": 0.98
+   },
+   "slam": {
+    "name": "Queda da lua",
+    "state": "Attack5",
+    "clip": "Assets/Animations/Golpes/slash5-queda.anim",
+    "length": 0.833,
+    "speed": 1.0,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.2,
+      "y": 0.38
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 0.0,
+    "rootTravel": 6.094,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": false,
+    "reaction": 4,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.5,
+    "slamHoldTime": 0.21,
+    "slamImpactTime": 0.3,
+    "slamRadius": 3.2,
+    "recoveryTime": 0.55,
+    "endTime": 0.85
+   },
+   "dash": {
+    "name": "Investida",
+    "state": "SprintAttackArmed",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Run-Forward-Attack1.FBX",
+    "length": 0.8,
+    "speed": 1.15,
+    "damage": 16,
+    "windows": [
+     {
+      "x": 0.24,
+      "y": 0.42
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 10.0,
+    "twoHanded": true,
+    "knockback": 1.0,
+    "heavy": false,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.12,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.55,
+    "endTime": 0.8
+   },
+   "stinger": {
+    "name": "Estocada relâmpago",
+    "state": "Attack7",
+    "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash7.anim",
+    "length": 1.25,
+    "speed": 1.6,
+    "damage": 22,
+    "windows": [
+     {
+      "x": 0.345,
+      "y": 0.455
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.609,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.32,
+    "carrySpeed": 13.0,
+    "twoHanded": false,
+    "knockback": 1.6,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.07,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.685,
+    "endTime": 0.95
+   },
+   "charged": {
+    "name": "Corte carregado",
+    "state": "HM_Sweep",
+    "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/2H/HumanM@Attack2H01.fbx",
+    "length": 1.6,
+    "speed": 1.25,
+    "damage": 38,
+    "windows": [
+     {
+      "x": 0.308,
+      "y": 0.369
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.463,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": true,
+    "knockback": 3.5,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.51,
+    "endTime": 0.779
+   },
+   "counter": {
+    "name": "Resposta",
+    "state": "HM_Thrust",
+    "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@AttackPolearm01.fbx",
+    "length": 1.367,
+    "speed": 1.6,
+    "damage": 24,
+    "windows": [
+     {
+      "x": 0.241,
+      "y": 0.329
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.469,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": true,
+    "knockback": 1.2,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.54,
+    "endTime": 0.917
+   },
+   "finisher": {
+    "name": "Três luas",
+    "state": "Q-Sword-Regular-Combo",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-Combo.fbx",
+    "length": 3,
+    "speed": 1.15,
+    "damage": 24,
+    "windows": [
+     {
+      "x": 0.052,
+      "y": 0.104
+     },
+     {
+      "x": 0.213,
+      "y": 0.265
+     },
+     {
+      "x": 0.485,
+      "y": 0.537
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.583,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 2.304,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 3.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.316,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.606,
+    "endTime": 0.764
+   },
+   "slide": {
+    "name": "Corte rasante",
+    "state": "Attack8",
+    "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash8.anim",
+    "length": 0.333,
+    "speed": 0.9,
+    "damage": 16,
+    "windows": [
+     {
+      "x": 0.335,
+      "y": 0.665
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.733,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.3,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 2.2,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.8,
+     "y": 1.25,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   },
+   "wall": {
+    "name": "Salto da parede",
+    "state": "Attack9",
+    "clip": "Assets/Animations/Golpes/slash9-aereo.anim",
+    "length": 0.833,
+    "speed": 1.0,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.1,
+      "y": 0.3
+     },
+     {
+      "x": 0.4,
+      "y": 0.66
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.68,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 0.4,
+    "rootTravel": 1.859,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.4,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.85,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.12,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.7,
+    "endTime": 0.74
+   }
+  },
+  {
+   "asset": "EspadaLonga",
+   "displayName": "Espada Longa",
+   "stance": 1,
+   "pose": 1.0,
+   "attackRange": 2.6,
+   "idealDistance": 1.8,
+   "hitArcRange": 2.6,
+   "stances": [
+    {
+     "state": "Stance-Combatidlepolearm01",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@CombatIdlePolearm01.fbx"
+    },
+    {
+     "state": "Stance-DeffensiveStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/deffensive stance.anim"
+    },
+    {
+     "state": "Stance-DamagedTiredStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/damaged (tired) stance.anim"
+    }
+   ],
+   "light": [
+    {
+     "name": "Corte da garça",
+     "state": "2H-Attack7",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack7.FBX",
+     "length": 1.2,
+     "speed": 1.25,
+     "damage": 14,
+     "windows": [
+      {
+       "x": 0.17,
+       "y": 0.31
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.375,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.497,
+     "endTime": 0.839
+    },
+    {
+     "name": "Passo e giro",
+     "state": "2H-Attack8",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack8.FBX",
+     "length": 1.2,
+     "speed": 1.35,
+     "damage": 14,
+     "windows": [
+      {
+       "x": 0.36,
+       "y": 0.459
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.528,
+     "chainStart": 0.111,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.16,
+     "rhythm": {
+      "x": 0.8,
+      "y": 0.904,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.662,
+     "endTime": 0.95
+    },
+    {
+     "name": "Saque baixo",
+     "state": "2H-Attack9",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack9.FBX",
+     "length": 1.2,
+     "speed": 1.3,
+     "damage": 15,
+     "windows": [
+      {
+       "x": 0.263,
+       "y": 0.348
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.403,
+     "chainStart": 0.153,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.081,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.543,
+     "endTime": 0.897
+    },
+    {
+     "name": "Corte ascendente",
+     "state": "2H-Attack4",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack4.FBX",
+     "length": 1.2,
+     "speed": 1.35,
+     "damage": 16,
+     "windows": [
+      {
+       "x": 0.36,
+       "y": 0.459
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.528,
+     "chainStart": 0.056,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.5,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.178,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.106,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.662,
+     "endTime": 0.95
+    },
+    {
+     "name": "Corte descendente",
+     "state": "2H-Attack5",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack5.FBX",
+     "length": 1.2,
+     "speed": 1.3,
+     "damage": 24,
+     "windows": [
+      {
+       "x": 0.332,
+       "y": 0.413
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.543,
+     "chainStart": 0.194,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 1.2,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.102,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.274,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.608,
+     "endTime": 0.95
+    }
+   ],
+   "heavy": [
+    {
+     "name": "Varredura baixa",
+     "state": "2H-Attack3",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack3.FBX",
+     "length": 1.2,
+     "speed": 1.2,
+     "damage": 20,
+     "windows": [
+      {
+       "x": 0.304,
+       "y": 0.418
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.472,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.9,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.598,
+     "endTime": 0.928
+    },
+    {
+     "name": "Giro do vento",
+     "state": "2H-Attack2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack2.FBX",
+     "length": 1.2,
+     "speed": 1.2,
+     "damage": 22,
+     "windows": [
+      {
+       "x": 0.318,
+       "y": 0.432
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.514,
+     "chainStart": 0.181,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.9,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.11,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.612,
+     "endTime": 0.942
+    },
+    {
+     "name": "Corte do carrasco",
+     "state": "2H-Attack1",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack1.FBX",
+     "length": 1.2,
+     "speed": 1.15,
+     "damage": 32,
+     "windows": [
+      {
+       "x": 0.36,
+       "y": 0.432
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.547,
+     "chainStart": 0.208,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 4.0,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.127,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.604,
+     "endTime": 0.923
+    }
+   ],
+   "delayed": [
+    {
+     "name": "Arco largo",
+     "state": "2H-Attack6",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack6.FBX",
+     "length": 1.2,
+     "speed": 1.25,
+     "damage": 18,
+     "windows": [
+      {
+       "x": 0.304,
+       "y": 0.418
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.653,
+     "chainStart": 0.083,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 0.7,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.143,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.653,
+     "endTime": 0.947
+    },
+    {
+     "name": "Ponta ascendente",
+     "state": "2H-Attack10",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack10.FBX",
+     "length": 1.2,
+     "speed": 1.2,
+     "damage": 28,
+     "windows": [
+      {
+       "x": 0.429,
+       "y": 0.504
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.624,
+     "chainStart": 0.139,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": true,
+     "knockback": 1.6,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.129,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.684,
+     "endTime": 0.95
+    }
+   ],
+   "air": [
+    {
+     "name": "Corte aéreo 2",
+     "state": "Q-Sword-Aerial-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-B.fbx",
+     "length": 0.567,
+     "speed": 0.95,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.426,
+       "y": 0.662
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.912,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.6,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.913,
+     "endTime": 0.962
+    },
+    {
+     "name": "Corte aéreo",
+     "state": "Q-Sword-Aerial-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-A.fbx",
+     "length": 0.4,
+     "speed": 0.95,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.723
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.917,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.55,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.967
+    },
+    {
+     "name": "Redemoinho aéreo",
+     "state": "Q-Sword-Aerial-Spin",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+     "length": 1,
+     "speed": 0.95,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.185,
+       "y": 0.298
+      },
+      {
+       "x": 0.668,
+       "y": 0.815
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.92,
+     "chainStart": 0.1,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.7,
+     "transition": 0.072,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.95
+    }
+   ],
+   "launcher": {
+    "name": "Lançador",
+    "state": "Q-Sword-UpperCut",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-UpperCut.fbx",
+    "length": 0.7,
+    "speed": 1.0,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.175,
+      "y": 0.444
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.72,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 3.4,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.75,
+     "y": 1.25,
+     "z": 0.9
+    },
+    "verticalRootMotion": true,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.9,
+    "endTime": 0.98
+   },
+   "slam": {
+    "name": "Golpe de queda",
+    "state": "Q-Sword-GroundPound",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-GroundPound.fbx",
+    "length": 1.167,
+    "speed": 1.0,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.12,
+      "y": 0.32
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": false,
+    "reaction": 4,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.5,
+    "slamHoldTime": 0.18,
+    "slamImpactTime": 0.29,
+    "slamRadius": 3.6,
+    "recoveryTime": 0.55,
+    "endTime": 0.85
+   },
+   "dash": {
+    "name": "Investida",
+    "state": "SprintAttackArmed",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Run-Forward-Attack1.FBX",
+    "length": 0.8,
+    "speed": 1.15,
+    "damage": 16,
+    "windows": [
+     {
+      "x": 0.24,
+      "y": 0.42
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 10.0,
+    "twoHanded": true,
+    "knockback": 1.0,
+    "heavy": false,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.12,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.55,
+    "endTime": 0.8
+   },
+   "stinger": {
+    "name": "Lança",
+    "state": "HM_Thrust",
+    "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@AttackPolearm01.fbx",
+    "length": 1.367,
+    "speed": 1.45,
+    "damage": 24,
+    "windows": [
+     {
+      "x": 0.253,
+      "y": 0.333
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.46,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 11.0,
+    "twoHanded": true,
+    "knockback": 1.8,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.524,
+    "endTime": 0.871
+   },
+   "charged": {
+    "name": "Montanha",
+    "state": "2H-Attack11",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack11.FBX",
+    "length": 1.2,
+    "speed": 1.2,
+    "damage": 44,
+    "windows": [
+     {
+      "x": 0.513,
+      "y": 0.588
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.708,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 4.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.768,
+    "endTime": 0.95
+   },
+   "counter": {
+    "name": "Troca de lado",
+    "state": "2H-Attack8",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack8.FBX",
+    "length": 1.2,
+    "speed": 1.35,
+    "damage": 26,
+    "windows": [
+     {
+      "x": 0.36,
+      "y": 0.459
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.594,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": true,
+    "knockback": 1.2,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 0.904,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.662,
+    "endTime": 0.95
+   },
+   "finisher": {
+    "name": "Sentença",
+    "state": "2H-Attack11",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack11.FBX",
+    "length": 1.2,
+    "speed": 1.0,
+    "damage": 60,
+    "windows": [
+     {
+      "x": 0.513,
+      "y": 0.575
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.675,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 3.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.725,
+    "endTime": 0.95
+   },
+   "slide": {
+    "name": "Ceifada",
+    "state": "2H-Attack3",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack3.FBX",
+    "length": 1.2,
+    "speed": 1.4,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.304,
+      "y": 0.418
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.558,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": true,
+    "knockback": 0.4,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 2.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.8,
+     "y": 1.25,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.628,
+    "endTime": 0.95
+   },
+   "wall": {
+    "name": "Redemoinho aéreo",
+    "state": "Q-Sword-Aerial-Spin",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+    "length": 1,
+    "speed": 1.0,
+    "damage": 11,
+    "windows": [
+     {
+      "x": 0.185,
+      "y": 0.298
+     },
+     {
+      "x": 0.668,
+      "y": 0.815
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.4,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.85,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.12,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   }
+  },
+  {
+   "asset": "Espadao",
+   "displayName": "Espadão",
+   "stance": 2,
+   "pose": 0.0,
+   "attackRange": 2.6,
+   "idealDistance": 1.9,
+   "hitArcRange": 2.7,
+   "stances": [
+    {
+     "state": "Stance-Combatidle2h01",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/2H/HumanM@CombatIdle2H01.fbx"
+    },
+    {
+     "state": "Stance-Combatidlepolearm01",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@CombatIdlePolearm01.fbx"
+    },
+    {
+     "state": "Stance-DamagedTiredStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/damaged (tired) stance.anim"
+    }
+   ],
+   "light": [
+    {
+     "name": "Golpe pesado",
+     "state": "Q-Sword-Heavy-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-A.fbx",
+     "length": 0.733,
+     "speed": 1.0,
+     "damage": 20,
+     "windows": [
+      {
+       "x": 0.59,
+       "y": 0.75
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.864,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Heavy-A-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Heavy-A-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.362,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.8,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.914,
+     "endTime": 0.98
+    },
+    {
+     "name": "Retorno pesado",
+     "state": "Q-Sword-Heavy-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-B.fbx",
+     "length": 0.5,
+     "speed": 1.0,
+     "damage": 20,
+     "windows": [
+      {
+       "x": 0.685,
+       "y": 0.882
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.933,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Heavy-B-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Heavy-B-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.737,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.8,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.933,
+     "endTime": 0.98
+    },
+    {
+     "name": "Giro pesado",
+     "state": "Q-Sword-Heavy-C",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-C.fbx",
+     "length": 0.7,
+     "speed": 1.0,
+     "damage": 26,
+     "windows": [
+      {
+       "x": 0.628,
+       "y": 0.848
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.92,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Heavy-C-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Heavy-C-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.679,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.2,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.98
+    }
+   ],
+   "heavy": [
+    {
+     "name": "Machadada",
+     "state": "HM_Sweep",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/2H/HumanM@Attack2H01.fbx",
+     "length": 1.6,
+     "speed": 1.1,
+     "damage": 28,
+     "windows": [
+      {
+       "x": 0.308,
+       "y": 0.369
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.417,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.2,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.493,
+     "endTime": 0.735
+    },
+    {
+     "name": "Golpe devastador",
+     "state": "Q-Sword-Heavy-D",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-D.fbx",
+     "length": 2.333,
+     "speed": 1.0,
+     "damage": 38,
+     "windows": [
+      {
+       "x": 0.221,
+       "y": 0.286
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.338,
+     "chainStart": 0.021,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.388,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 4.5,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.195,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.364,
+     "endTime": 0.534
+    }
+   ],
+   "delayed": [
+    {
+     "name": "Volta do carrasco",
+     "state": "Q-Sword-Regular-C",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-C.fbx",
+     "length": 2,
+     "speed": 1.0,
+     "damage": 36,
+     "windows": [
+      {
+       "x": 0.285,
+       "y": 0.357
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.417,
+     "chainStart": 0.167,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.53,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 4.0,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.189,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.447,
+     "endTime": 0.637
+    }
+   ],
+   "air": [
+    {
+     "name": "Corte aéreo",
+     "state": "Q-Sword-Aerial-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-A.fbx",
+     "length": 0.4,
+     "speed": 0.9,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.723
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.917,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.55,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.967
+    },
+    {
+     "name": "Corte aéreo 2",
+     "state": "Q-Sword-Aerial-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-B.fbx",
+     "length": 0.567,
+     "speed": 0.9,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.426,
+       "y": 0.662
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.912,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.6,
+     "transition": 0.081,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.912,
+     "endTime": 0.962
+    },
+    {
+     "name": "Redemoinho aéreo",
+     "state": "Q-Sword-Aerial-Spin",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+     "length": 1,
+     "speed": 0.9,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.185,
+       "y": 0.298
+      },
+      {
+       "x": 0.668,
+       "y": 0.815
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.92,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.7,
+     "transition": 0.083,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.95
+    }
+   ],
+   "launcher": {
+    "name": "Lançador",
+    "state": "Q-Sword-UpperCut",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-UpperCut.fbx",
+    "length": 0.7,
+    "speed": 1.0,
+    "damage": 14,
+    "windows": [
+     {
+      "x": 0.175,
+      "y": 0.444
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.72,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 3.4,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.75,
+     "y": 1.25,
+     "z": 0.9
+    },
+    "verticalRootMotion": true,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.9,
+    "endTime": 0.98
+   },
+   "slam": {
+    "name": "Golpe de queda",
+    "state": "Q-Sword-GroundPound",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-GroundPound.fbx",
+    "length": 1.167,
+    "speed": 1.0,
+    "damage": 26,
+    "windows": [
+     {
+      "x": 0.12,
+      "y": 0.32
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": false,
+    "reaction": 4,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.5,
+    "slamHoldTime": 0.18,
+    "slamImpactTime": 0.29,
+    "slamRadius": 4.5,
+    "recoveryTime": 0.55,
+    "endTime": 0.85
+   },
+   "dash": {
+    "name": "Investida",
+    "state": "Q-Sword-Dash",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Dash.fbx",
+    "length": 1.567,
+    "speed": 1.0,
+    "damage": 22,
+    "windows": [
+     {
+      "x": 0.155,
+      "y": 0.238
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.315,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 3.631,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.5,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.353,
+    "endTime": 0.582
+   },
+   "stinger": {
+    "name": "Aríete",
+    "state": "HM_Thrust",
+    "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Polearm/HumanM@AttackPolearm01.fbx",
+    "length": 1.367,
+    "speed": 1.2,
+    "damage": 30,
+    "windows": [
+     {
+      "x": 0.253,
+      "y": 0.319
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.425,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 10.0,
+    "twoHanded": false,
+    "knockback": 3.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.477,
+    "endTime": 0.773
+   },
+   "charged": {
+    "name": "Terremoto",
+    "state": "Q-Sword-Heavy-D",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-D.fbx",
+    "length": 2.333,
+    "speed": 0.95,
+    "damage": 62,
+    "windows": [
+     {
+      "x": 0.221,
+      "y": 0.286
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.335,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.388,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 5.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.36,
+    "endTime": 0.524
+   },
+   "counter": {
+    "name": "Contragolpe",
+    "state": "Q-Sword-Heavy-B",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-B.fbx",
+    "length": 0.5,
+    "speed": 1.15,
+    "damage": 34,
+    "windows": [
+     {
+      "x": 0.685,
+      "y": 0.882
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "Q-Sword-Heavy-B-Rec",
+    "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Heavy-B-Rec.fbx",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.737,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.6,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.98
+   },
+   "finisher": {
+    "name": "Demolição",
+    "state": "Q-Sword-Heavy-Combo",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-Combo.fbx",
+    "length": 4.333,
+    "speed": 1.4,
+    "damage": 26,
+    "windows": [
+     {
+      "x": 0.07,
+      "y": 0.138
+     },
+     {
+      "x": 0.243,
+      "y": 0.292
+     },
+     {
+      "x": 0.389,
+      "y": 0.45
+     },
+     {
+      "x": 0.573,
+      "y": 0.619
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.658,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 5.236,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 4.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.293,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.677,
+    "endTime": 0.817
+   },
+   "slide": {
+    "name": "Arrasto",
+    "state": "Q-Sword-Heavy-A",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-A.fbx",
+    "length": 0.733,
+    "speed": 1.1,
+    "damage": 22,
+    "windows": [
+     {
+      "x": 0.59,
+      "y": 0.75
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "Q-Sword-Heavy-A-Rec",
+    "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Heavy-A-Rec.fbx",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.362,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.5,
+    "heavy": true,
+    "reaction": 2,
+    "launchHeight": 1.8,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.98
+   },
+   "wall": {
+    "name": "Redemoinho aéreo",
+    "state": "Q-Sword-Aerial-Spin",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+    "length": 1,
+    "speed": 0.9,
+    "damage": 14,
+    "windows": [
+     {
+      "x": 0.185,
+      "y": 0.298
+     },
+     {
+      "x": 0.668,
+      "y": 0.815
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.4,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.85,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.12,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   }
+  },
+  {
+   "asset": "Adagas",
+   "displayName": "Adagas",
+   "stance": 2,
+   "pose": 0.0,
+   "attackRange": 1.6,
+   "idealDistance": 1.15,
+   "hitArcRange": 1.8,
+   "stances": [
+    {
+     "state": "Stance-Combatidle1h01",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@CombatIdle1H01.fbx"
+    },
+    {
+     "state": "Stance-SwordIdle",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Idle.fbx"
+    },
+    {
+     "state": "Stance-DamagedTiredStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/damaged (tired) stance.anim"
+    }
+   ],
+   "light": [
+    {
+     "name": "Talho",
+     "state": "Q-Sword-Light-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Light-A.fbx",
+     "length": 0.367,
+     "speed": 1.15,
+     "damage": 6,
+     "windows": [
+      {
+       "x": 0.39,
+       "y": 0.83
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.909,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Light-A-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Light-A-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.309,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.15,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.98
+    },
+    {
+     "name": "Talho de volta",
+     "state": "Q-Sword-Light-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Light-B.fbx",
+     "length": 0.433,
+     "speed": 1.15,
+     "damage": 6,
+     "windows": [
+      {
+       "x": 0.447,
+       "y": 0.646
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.923,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Sword-Light-B-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Light-B-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.356,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.15,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.105,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.923,
+     "endTime": 0.98
+    },
+    {
+     "name": "Avanço cruzado",
+     "state": "Q-Sword-Light-C",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Light-C.fbx",
+     "length": 0.867,
+     "speed": 1.2,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.592
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.808,
+     "chainStart": 0.019,
+     "recoveryState": "Q-Sword-Light-C-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Light-C-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.394,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.25,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.85,
+     "endTime": 0.98
+    },
+    {
+     "name": "Lâminas cruzadas",
+     "state": "Q-Sword-Light-D",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Light-D.fbx",
+     "length": 1.667,
+     "speed": 1.15,
+     "damage": 12,
+     "windows": [
+      {
+       "x": 0.115,
+       "y": 0.195
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.3,
+     "chainStart": 0.01,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.62,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.2,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.103,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.319,
+     "endTime": 0.562
+    }
+   ],
+   "heavy": [
+    {
+     "name": "Gancho com adaga",
+     "state": "Q-Melee-Hook",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Hook.fbx",
+     "length": 0.467,
+     "speed": 1.0,
+     "damage": 11,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.646
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.893,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Melee-Hook-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Hook-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.349,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.7,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.903,
+     "endTime": 0.98
+    },
+    {
+     "name": "Joelhada voadora",
+     "state": "Q-Melee-Knee",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Knee.fbx",
+     "length": 0.867,
+     "speed": 1.0,
+     "damage": 15,
+     "windows": [
+      {
+       "x": 0.293,
+       "y": 0.379
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.518,
+     "chainStart": 0.173,
+     "recoveryState": "Q-Melee-Knee-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Knee-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.269,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 3.0,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.083,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.85,
+     "endTime": 0.98
+    }
+   ],
+   "delayed": [
+    {
+     "name": "Garra direita",
+     "state": "HM_Slash",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@Attack1H01_R.fbx",
+     "length": 1.1,
+     "speed": 1.5,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.19,
+       "y": 0.33
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.576,
+     "chainStart": 0.091,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.07,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.576,
+     "endTime": 0.95
+    },
+    {
+     "name": "Garra esquerda",
+     "state": "HM_SlashLeft",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@Attack1H01_L.fbx",
+     "length": 1.1,
+     "speed": 1.5,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.2,
+       "y": 0.33
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.576,
+     "chainStart": 0.106,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.07,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.576,
+     "endTime": 0.95
+    },
+    {
+     "name": "Rasgo",
+     "state": "Q-Sword-Dash",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Dash.fbx",
+     "length": 1.567,
+     "speed": 1.2,
+     "damage": 16,
+     "windows": [
+      {
+       "x": 0.166,
+       "y": 0.238
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.33,
+     "chainStart": 0.011,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 3.631,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.5,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.162,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.376,
+     "endTime": 0.641
+    }
+   ],
+   "air": [
+    {
+     "name": "Corte aéreo",
+     "state": "Q-Sword-Aerial-A",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-A.fbx",
+     "length": 0.4,
+     "speed": 1.2,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.71
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.917,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.55,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.967
+    },
+    {
+     "name": "Corte aéreo 2",
+     "state": "Q-Sword-Aerial-B",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-B.fbx",
+     "length": 0.567,
+     "speed": 1.2,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.426,
+       "y": 0.662
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.912,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.6,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.962
+    },
+    {
+     "name": "Redemoinho aéreo",
+     "state": "Q-Sword-Aerial-Spin",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+     "length": 1,
+     "speed": 1.2,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.185,
+       "y": 0.282
+      },
+      {
+       "x": 0.685,
+       "y": 0.815
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.92,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.7,
+     "transition": 0.082,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.92,
+     "endTime": 0.95
+    }
+   ],
+   "launcher": {
+    "name": "Lançador",
+    "state": "Q-Sword-UpperCut",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-UpperCut.fbx",
+    "length": 0.7,
+    "speed": 1.0,
+    "damage": 8,
+    "windows": [
+     {
+      "x": 0.199,
+      "y": 0.444
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.72,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 3.4,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.75,
+     "y": 1.25,
+     "z": 0.9
+    },
+    "verticalRootMotion": true,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.9,
+    "endTime": 0.98
+   },
+   "slam": {
+    "name": "Golpe de queda",
+    "state": "Q-Sword-GroundPound",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-GroundPound.fbx",
+    "length": 1.167,
+    "speed": 1.0,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.12,
+      "y": 0.32
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": false,
+    "reaction": 4,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.5,
+    "slamHoldTime": 0.18,
+    "slamImpactTime": 0.29,
+    "slamRadius": 2.8,
+    "recoveryTime": 0.55,
+    "endTime": 0.85
+   },
+   "dash": {
+    "name": "Investida",
+    "state": "Q-Sword-Dash",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Dash.fbx",
+    "length": 1.567,
+    "speed": 1.15,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.166,
+      "y": 0.238
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.326,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 3.631,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.8,
+    "heavy": false,
+    "reaction": 0,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.371,
+    "endTime": 0.626
+   },
+   "stinger": {
+    "name": "Bote",
+    "state": "Q-Sword-Light-D",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Light-D.fbx",
+    "length": 1.667,
+    "speed": 1.35,
+    "damage": 16,
+    "windows": [
+     {
+      "x": 0.115,
+      "y": 0.195
+     }
+    ],
+    "hitBone": 17,
+    "comboTime": 0.3,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.62,
+    "carrySpeed": 14.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.07,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.341,
+    "endTime": 0.618
+   },
+   "charged": {
+    "name": "Dança das lâminas",
+    "state": "Attack2",
+    "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash2.anim",
+    "length": 0.917,
+    "speed": 1.15,
+    "damage": 13,
+    "windows": [
+     {
+      "x": 0.367,
+      "y": 0.524
+     },
+     {
+      "x": 0.603,
+      "y": 0.697
+     },
+     {
+      "x": 0.712,
+      "y": 0.888
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.732,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.8,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   },
+   "counter": {
+    "name": "Pelas costas",
+    "state": "Q-Sword-Light-C",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Light-C.fbx",
+    "length": 0.867,
+    "speed": 1.4,
+    "damage": 20,
+    "windows": [
+     {
+      "x": 0.485,
+      "y": 0.606
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.8,
+    "chainStart": 0.0,
+    "recoveryState": "Q-Sword-Light-C-Rec",
+    "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Light-C-Rec.fbx",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.394,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.8,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.245,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.85,
+    "endTime": 0.98
+   },
+   "finisher": {
+    "name": "Mil cortes",
+    "state": "Q-Sword-Light-Combo",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Light-Combo.fbx",
+    "length": 3.4,
+    "speed": 1.25,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.034,
+      "y": 0.098
+     },
+     {
+      "x": 0.161,
+      "y": 0.211
+     },
+     {
+      "x": 0.367,
+      "y": 0.417
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.461,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 3.729,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 2.5,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.394,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.483,
+    "endTime": 0.636
+   },
+   "slide": {
+    "name": "Rasteira cortante",
+    "state": "Q-Sword-Regular-A",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Regular-A.fbx",
+    "length": 0.433,
+    "speed": 1.2,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.447,
+      "y": 0.654
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "Q-Sword-Regular-A-Rec",
+    "recoveryClip": "Assets/Animations/Quaternius/Q-Sword-Regular-A-Rec.fbx",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.811,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 2.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.8,
+     "y": 1.25,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.98
+   },
+   "wall": {
+    "name": "Redemoinho aéreo",
+    "state": "Q-Sword-Aerial-Spin",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Aerial-Spin.fbx",
+    "length": 1,
+    "speed": 1.2,
+    "damage": 8,
+    "windows": [
+     {
+      "x": 0.185,
+      "y": 0.282
+     },
+     {
+      "x": 0.685,
+      "y": 0.815
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.4,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.85,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.12,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   }
+  },
+  {
+   "asset": "Punhos",
+   "displayName": "Punhos",
+   "stance": 0,
+   "pose": 0.0,
+   "attackRange": 1.15,
+   "idealDistance": 1.0,
+   "hitArcRange": 1.45,
+   "stances": [
+    {
+     "state": "Stance-Combatidle01",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/HumanM@CombatIdle01.fbx"
+    },
+    {
+     "state": "Stance-Idle",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Idle.FBX"
+    },
+    {
+     "state": "Stance-DamagedTiredStance",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/damaged (tired) stance.anim"
+    }
+   ],
+   "light": [
+    {
+     "name": "Jab",
+     "state": "UnarmedL2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-L2.FBX",
+     "length": 0.8,
+     "speed": 1.2,
+     "damage": 6,
+     "windows": [
+      {
+       "x": 0.297,
+       "y": 0.432
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.521,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.702,
+     "endTime": 0.95
+    },
+    {
+     "name": "Direto",
+     "state": "UnarmedR2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-R2.FBX",
+     "length": 0.8,
+     "speed": 1.2,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.318,
+       "y": 0.431
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.521,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.145,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.701,
+     "endTime": 0.95
+    },
+    {
+     "name": "Gancho curto",
+     "state": "UnarmedL1",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-L1.FBX",
+     "length": 0.8,
+     "speed": 1.2,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.339,
+       "y": 0.453
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.542,
+     "chainStart": 0.188,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.081,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.722,
+     "endTime": 0.95
+    },
+    {
+     "name": "Cruzado",
+     "state": "UnarmedR3",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-R3.FBX",
+     "length": 0.8,
+     "speed": 1.2,
+     "damage": 7,
+     "windows": [
+      {
+       "x": 0.339,
+       "y": 0.452
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.542,
+     "chainStart": 0.188,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.25,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.081,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.722,
+     "endTime": 0.95
+    },
+    {
+     "name": "Soco de baixo",
+     "state": "UnarmedL3",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-L3.FBX",
+     "length": 0.8,
+     "speed": 1.2,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.402,
+       "y": 0.514
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.604,
+     "chainStart": 0.229,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.3,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.092,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.784,
+     "endTime": 0.95
+    },
+    {
+     "name": "Soco final",
+     "state": "UnarmedR1",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-R1.FBX",
+     "length": 0.8,
+     "speed": 1.1,
+     "damage": 13,
+     "windows": [
+      {
+       "x": 0.36,
+       "y": 0.463
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.628,
+     "chainStart": 0.104,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.9,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.131,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.711,
+     "endTime": 0.95
+    }
+   ],
+   "heavy": [
+    {
+     "name": "Gancho pesado",
+     "state": "Q-Melee-Hook",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Hook.fbx",
+     "length": 0.467,
+     "speed": 1.0,
+     "damage": 12,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.646
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.893,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Melee-Hook-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Hook-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.349,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.7,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.1,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.903,
+     "endTime": 0.98
+    },
+    {
+     "name": "Joelhada voadora",
+     "state": "Q-Melee-Knee",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Knee.fbx",
+     "length": 0.867,
+     "speed": 1.0,
+     "damage": 14,
+     "windows": [
+      {
+       "x": 0.273,
+       "y": 0.36
+      }
+     ],
+     "hitBone": 4,
+     "comboTime": 0.423,
+     "chainStart": 0.154,
+     "recoveryState": "Q-Melee-Knee-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Knee-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 1.269,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.8,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.083,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.85,
+     "endTime": 0.98
+    },
+    {
+     "name": "Chute de costas",
+     "state": "C-Chute-Costas",
+     "clip": "Assets/Animations/Combate/C-Chute-Costas.fbx",
+     "length": 1.333,
+     "speed": 1.3,
+     "damage": 20,
+     "windows": [
+      {
+       "x": 0.5,
+       "y": 0.72
+      }
+     ],
+     "hitBone": 5,
+     "comboTime": 0.837,
+     "chainStart": 0.025,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.376,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 3.5,
+     "heavy": true,
+     "reaction": 3,
+     "launchHeight": 0.0,
+     "transition": 0.19,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.896,
+     "endTime": 0.95
+    }
+   ],
+   "delayed": [
+    {
+     "name": "Jab seco",
+     "state": "Q-Punch-Jab",
+     "clip": "Assets/Animations/Quaternius/Q-Punch-Jab.fbx",
+     "length": 0.867,
+     "speed": 1.5,
+     "damage": 6,
+     "windows": [
+      {
+       "x": 0.139,
+       "y": 0.269
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.365,
+     "chainStart": 0.077,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.2,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.07,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.58,
+     "endTime": 0.95
+    },
+    {
+     "name": "Direto seco",
+     "state": "Q-Punch-Cross",
+     "clip": "Assets/Animations/Quaternius/Q-Punch-Cross.fbx",
+     "length": 1,
+     "speed": 1.5,
+     "damage": 9,
+     "windows": [
+      {
+       "x": 0.152,
+       "y": 0.264
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.35,
+     "chainStart": 0.083,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.0,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.3,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.0,
+     "transition": 0.07,
+     "rhythm": {
+      "x": 0.8,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.534,
+     "endTime": 0.95
+    },
+    {
+     "name": "Gancho de corpo",
+     "state": "Q-Melee-Hook",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Hook.fbx",
+     "length": 0.467,
+     "speed": 1.0,
+     "damage": 15,
+     "windows": [
+      {
+       "x": 0.485,
+       "y": 0.646
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.903,
+     "chainStart": 0.0,
+     "recoveryState": "Q-Melee-Hook-Rec",
+     "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Hook-Rec.fbx",
+     "rootMotionScale": 1.0,
+     "rootTravel": 0.349,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 1.2,
+     "heavy": true,
+     "reaction": 1,
+     "launchHeight": 0.0,
+     "transition": 0.116,
+     "rhythm": {
+      "x": 0.55,
+      "y": 1.4,
+      "z": 0.6
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 1.0,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.903,
+     "endTime": 0.98
+    }
+   ],
+   "air": [
+    {
+     "name": "Soco voador",
+     "state": "SprintAttackUnarmed",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Run-Forward-Attack1-Right.FBX",
+     "length": 0.8,
+     "speed": 1.25,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.277,
+       "y": 0.394
+      }
+     ],
+     "hitBone": 18,
+     "comboTime": 0.479,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 0.15,
+     "rootTravel": 3.371,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.55,
+     "transition": 0.08,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.58,
+     "endTime": 0.6
+    },
+    {
+     "name": "Soco voador 2",
+     "state": "SprintAttackUnarmedLeft",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Run-Forward-Attack1-Left.FBX",
+     "length": 0.8,
+     "speed": 1.25,
+     "damage": 8,
+     "windows": [
+      {
+       "x": 0.277,
+       "y": 0.394
+      }
+     ],
+     "hitBone": 17,
+     "comboTime": 0.479,
+     "chainStart": 0.146,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 0.15,
+     "rootTravel": 3.371,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": false,
+     "reaction": 0,
+     "launchHeight": 0.6,
+     "transition": 0.07,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.58,
+     "endTime": 0.6
+    },
+    {
+     "name": "Joelhada aérea",
+     "state": "Q-Melee-Knee",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Knee.fbx",
+     "length": 0.867,
+     "speed": 1.2,
+     "damage": 10,
+     "windows": [
+      {
+       "x": 0.273,
+       "y": 0.377
+      }
+     ],
+     "hitBone": 4,
+     "comboTime": 0.543,
+     "chainStart": 0.0,
+     "recoveryState": "",
+     "recoveryClip": "",
+     "rootMotionScale": 0.4,
+     "rootTravel": 1.269,
+     "carrySpeed": 0.0,
+     "twoHanded": false,
+     "knockback": 0.4,
+     "heavy": true,
+     "reaction": 0,
+     "launchHeight": 0.7,
+     "transition": 0.158,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.2,
+      "z": 0.8
+     },
+     "verticalRootMotion": false,
+     "airGravityScale": 0.12,
+     "slamHoldTime": 0.0,
+     "slamImpactTime": 0.0,
+     "slamRadius": 0.0,
+     "recoveryTime": 0.593,
+     "endTime": 0.8
+    }
+   ],
+   "launcher": {
+    "name": "Uppercut",
+    "state": "Q-Melee-Uppercut",
+    "clip": "Assets/Animations/Quaternius/Q-Melee-Uppercut.fbx",
+    "length": 1.067,
+    "speed": 1.15,
+    "damage": 9,
+    "windows": [
+     {
+      "x": 0.126,
+      "y": 0.296
+     }
+    ],
+    "hitBone": 17,
+    "comboTime": 0.409,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.277,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 2.4,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.8,
+     "y": 1.25,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.465,
+    "endTime": 0.777
+   },
+   "slam": {
+    "name": "Golpe de queda",
+    "state": "Q-Sword-GroundPound",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-GroundPound.fbx",
+    "length": 1.167,
+    "speed": 1.0,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.12,
+      "y": 0.32
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": false,
+    "reaction": 4,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 1.0,
+     "y": 1.0,
+     "z": 1.0
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.5,
+    "slamHoldTime": 0.18,
+    "slamImpactTime": 0.29,
+    "slamRadius": 2.8,
+    "recoveryTime": 0.55,
+    "endTime": 0.85
+   },
+   "dash": {
+    "name": "Investida",
+    "state": "SprintAttackUnarmed",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Run-Forward-Attack1-Right.FBX",
+    "length": 0.8,
+    "speed": 1.15,
+    "damage": 9,
+    "windows": [
+     {
+      "x": 0.277,
+      "y": 0.384
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 0.0,
+    "rootTravel": 3.371,
+    "carrySpeed": 10.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": false,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.12,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.55,
+    "endTime": 0.8
+   },
+   "dashAlternate": {
+    "name": "Investida de esquerda",
+    "state": "SprintAttackUnarmedLeft",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Run-Forward-Attack1-Left.FBX",
+    "length": 0.8,
+    "speed": 1.15,
+    "damage": 9,
+    "windows": [
+     {
+      "x": 0.277,
+      "y": 0.384
+     }
+    ],
+    "hitBone": 17,
+    "comboTime": 0.5,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 0.0,
+    "rootTravel": 3.371,
+    "carrySpeed": 10.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": false,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.12,
+    "rhythm": {
+     "x": 0.9,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.55,
+    "endTime": 0.8
+   },
+   "stinger": {
+    "name": "Joelhada relâmpago",
+    "state": "Q-Melee-Knee",
+    "clip": "Assets/Animations/Quaternius/Q-Melee-Knee.fbx",
+    "length": 0.867,
+    "speed": 1.25,
+    "damage": 16,
+    "windows": [
+     {
+      "x": 0.273,
+      "y": 0.382
+     }
+    ],
+    "hitBone": 4,
+    "comboTime": 0.555,
+    "chainStart": 0.0,
+    "recoveryState": "Q-Melee-Knee-Rec",
+    "recoveryClip": "Assets/Animations/Quaternius/Q-Melee-Knee-Rec.fbx",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.269,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 2.5,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.85,
+    "endTime": 0.98
+   },
+   "charged": {
+    "name": "Chute giratório",
+    "state": "C-Chute-Giratorio",
+    "clip": "Assets/Animations/Combate/C-Chute-Giratorio.fbx",
+    "length": 1.4,
+    "speed": 1.3,
+    "damage": 30,
+    "windows": [
+     {
+      "x": 0.54,
+      "y": 0.73
+     }
+    ],
+    "hitBone": 5,
+    "comboTime": 0.841,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.45,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 4.0,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.897,
+    "endTime": 0.95
+   },
+   "counter": {
+    "name": "Chute alto",
+    "state": "C-Chute-Alto",
+    "clip": "Assets/Animations/Combate/C-Chute-Alto.fbx",
+    "length": 1.233,
+    "speed": 1.3,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.16,
+      "y": 0.34
+     }
+    ],
+    "hitBone": 6,
+    "comboTime": 0.466,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.165,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 1.2,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.53,
+    "endTime": 0.875
+   },
+   "finisher": {
+    "name": "Surra",
+    "state": "Q-Melee-Combo",
+    "clip": "Assets/Animations/Quaternius/Q-Melee-Combo.fbx",
+    "length": 2.267,
+    "speed": 1.1,
+    "damage": 18,
+    "windows": [
+     {
+      "x": 0.1,
+      "y": 0.142
+     },
+     {
+      "x": 0.394,
+      "y": 0.51
+     },
+     {
+      "x": 0.63,
+      "y": 0.672
+     },
+     {
+      "x": 0.85,
+      "y": 0.878
+     }
+    ],
+    "hitBone": 18,
+    "comboTime": 0.92,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 1.237,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 2.5,
+    "heavy": true,
+    "reaction": 3,
+    "launchHeight": 0.0,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.55,
+     "y": 1.4,
+     "z": 0.6
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.92,
+    "endTime": 0.95
+   },
+   "slide": {
+    "name": "Soco rasante",
+    "state": "UnarmedL3",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Attack-L3.FBX",
+    "length": 0.8,
+    "speed": 1.3,
+    "damage": 10,
+    "windows": [
+     {
+      "x": 0.402,
+      "y": 0.524
+     }
+    ],
+    "hitBone": 17,
+    "comboTime": 0.719,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 1.0,
+    "rootTravel": 0.0,
+    "carrySpeed": 0.0,
+    "twoHanded": false,
+    "knockback": 0.2,
+    "heavy": false,
+    "reaction": 2,
+    "launchHeight": 1.8,
+    "transition": 0.1,
+    "rhythm": {
+     "x": 0.8,
+     "y": 1.25,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 1.0,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.816,
+    "endTime": 0.95
+   },
+   "wall": {
+    "name": "Soco da parede",
+    "state": "SprintAttackUnarmedLeft",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Run-Forward-Attack1-Left.FBX",
+    "length": 0.8,
+    "speed": 1.15,
+    "damage": 12,
+    "windows": [
+     {
+      "x": 0.277,
+      "y": 0.384
+     }
+    ],
+    "hitBone": 17,
+    "comboTime": 0.557,
+    "chainStart": 0.0,
+    "recoveryState": "",
+    "recoveryClip": "",
+    "rootMotionScale": 0.0,
+    "rootTravel": 3.371,
+    "carrySpeed": 8.0,
+    "twoHanded": false,
+    "knockback": 1.0,
+    "heavy": true,
+    "reaction": 1,
+    "launchHeight": 0.4,
+    "transition": 0.08,
+    "rhythm": {
+     "x": 0.85,
+     "y": 1.2,
+     "z": 0.8
+    },
+    "verticalRootMotion": false,
+    "airGravityScale": 0.12,
+    "slamHoldTime": 0.0,
+    "slamImpactTime": 0.0,
+    "slamRadius": 0.0,
+    "recoveryTime": 0.58,
+    "endTime": 0.6
+   }
+  }
+ ],
+ "enemies": [
+  {
+   "asset": "Comum",
+   "guards": [
+    {
+     "state": "GuardShield",
+     "clip": "Assets/Animations/Quaternius/Q-Shield-Idle.fbx"
+    },
+    {
+     "state": "Idle",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@CombatIdle1H01.fbx"
+    },
+    {
+     "state": "F-GuardOpen",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/HumanF@CombatIdle01.fbx"
+    }
+   ],
+   "attacks": [
+    {
+     "name": "Corte",
+     "state": "Attack",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@Attack1H01_R.fbx",
+     "window": {
+      "x": 0.212,
+      "y": 0.303
+     },
+     "speed": 1.0,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 3,
+     "glint": ""
+    },
+    {
+     "name": "Pancada de escudo",
+     "state": "M-ShieldPush",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/Shield/HumanM@AttackShield01.fbx",
+     "window": {
+      "x": 0.241,
+      "y": 0.37
+     },
+     "speed": 1.0,
+     "damage": 0.8,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": "LeftHand"
+    },
+    {
+     "name": "Empurrão de escudo",
+     "state": "ShieldBash",
+     "clip": "Assets/Animations/Quaternius/Q-Shield-Bash.fbx",
+     "window": {
+      "x": 0.06,
+      "y": 0.156
+     },
+     "speed": 0.8,
+     "damage": 0.7,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": "LeftHand"
+    },
+    {
+     "name": "Soco de escudo",
+     "state": "AttackLeft",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@Attack1H01_L.fbx",
+     "window": {
+      "x": 0.227,
+      "y": 0.318
+     },
+     "speed": 1.0,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 2,
+     "glint": "LeftHand"
+    },
+    {
+     "name": "Estocada",
+     "state": "F-Thrust",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/Polearm/HumanF@AttackPolearm01.fbx",
+     "window": {
+      "x": 0.256,
+      "y": 0.337
+     },
+     "speed": 1.1,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": true,
+     "weight": 1,
+     "glint": ""
+    },
+    {
+     "name": "Investida com escudo",
+     "state": "ShieldDash",
+     "clip": "Assets/Animations/Quaternius/Q-Shield-Dash.fbx",
+     "window": {
+      "x": 0.061,
+      "y": 0.142
+     },
+     "speed": 0.9,
+     "damage": 1.1,
+     "kind": 1,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": "LeftHand"
+    },
+    {
+     "name": "Machadada",
+     "state": "Overhead",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Attack.fbx",
+     "window": {
+      "x": 0.261,
+      "y": 0.32
+     },
+     "speed": 0.9,
+     "damage": 1.6,
+     "kind": 2,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": ""
+    }
+   ],
+   "deaths": [
+    {
+     "state": "M-Death",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/HumanM@Death01.fbx"
+    },
+    {
+     "state": "Knockdown",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Knockdown1.FBX"
+    }
+   ],
+   "hitFront": [
+    {
+     "state": "HitFront",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-F1.FBX"
+    },
+    {
+     "state": "HitDamage",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Male/Combat/HumanM@CombatDamage01.fbx"
+    },
+    {
+     "state": "HitFront2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-F2.FBX"
+    }
+   ],
+   "hitHeavy": [
+    {
+     "state": "ShieldBreak",
+     "clip": "Assets/Animations/Quaternius/Q-Shield-Break.fbx"
+    },
+    {
+     "state": "HitHeavy",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Knockback-Back2.FBX"
+    }
+   ],
+   "hitBack": {
+    "state": "HitBack",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-B1.FBX"
+   },
+   "hitLeft": {
+    "state": "HitLeft",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-L1.FBX"
+   },
+   "hitRight": {
+    "state": "HitRight",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-R1.FBX"
+   },
+   "shrug": {
+    "state": "",
+    "clip": ""
+   },
+   "getUp": {
+    "state": "",
+    "clip": ""
+   },
+   "stunned": {
+    "state": "Stunned",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Stunned.FBX"
+   },
+   "moveState": "MoveShield",
+   "showShield": true,
+   "weaponScale": 1.0
+  },
+  {
+   "asset": "Ágil",
+   "guards": [
+    {
+     "state": "F-Guard",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/1H/HumanF@CombatIdle1H01.fbx"
+    }
+   ],
+   "attacks": [
+    {
+     "name": "Talho",
+     "state": "F-SlashR",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/1H/HumanF@Attack1H01_R.fbx",
+     "window": {
+      "x": 0.212,
+      "y": 0.312
+     },
+     "speed": 1.1,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 2.2,
+     "glint": ""
+    },
+    {
+     "name": "Talho de esquerda",
+     "state": "F-SlashL",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/1H/HumanF@Attack1H01_L.fbx",
+     "window": {
+      "x": 0.227,
+      "y": 0.327
+     },
+     "speed": 1.1,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": true,
+     "weight": 1,
+     "glint": ""
+    },
+    {
+     "name": "Giro saltado",
+     "state": "Leap",
+     "clip": "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/slash2.anim",
+     "window": {
+      "x": 0.418,
+      "y": 0.511
+     },
+     "speed": 0.85,
+     "damage": 1.3,
+     "kind": 1,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": true,
+     "weight": 1,
+     "glint": ""
+    },
+    {
+     "name": "Gancho",
+     "state": "AttackHook",
+     "clip": "Assets/Animations/Quaternius/Q-Melee-Hook.fbx",
+     "window": {
+      "x": 0.5,
+      "y": 0.661
+     },
+     "speed": 0.75,
+     "damage": 0.9,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1.3,
+     "glint": "RightHand"
+    },
+    {
+     "name": "Rasgo",
+     "state": "Rush",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Dash.fbx",
+     "window": {
+      "x": 0.191,
+      "y": 0.243
+     },
+     "speed": 0.8,
+     "damage": 1.5,
+     "kind": 2,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": ""
+    }
+   ],
+   "deaths": [
+    {
+     "state": "F-Death",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/HumanF@Death01.fbx"
+    }
+   ],
+   "hitFront": [
+    {
+     "state": "HitChest",
+     "clip": "Assets/Animations/Quaternius/Q-Hit-Chest.fbx"
+    },
+    {
+     "state": "F-Damage",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/HumanF@CombatDamage01.fbx"
+    },
+    {
+     "state": "HitHead",
+     "clip": "Assets/Animations/Quaternius/Q-Hit-Head.fbx"
+    }
+   ],
+   "hitHeavy": [
+    {
+     "state": "HitHeavy2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Knockback-Back1.FBX"
+    }
+   ],
+   "hitBack": {
+    "state": "HitBack",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-B1.FBX"
+   },
+   "hitLeft": {
+    "state": "HitLeft",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-L1.FBX"
+   },
+   "hitRight": {
+    "state": "HitRight",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-GetHit-R1.FBX"
+   },
+   "shrug": {
+    "state": "",
+    "clip": ""
+   },
+   "getUp": {
+    "state": "",
+    "clip": ""
+   },
+   "stunned": {
+    "state": "Stunned",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Stunned.FBX"
+   },
+   "moveState": "Move",
+   "showShield": false,
+   "weaponScale": 1.0
+  },
+  {
+   "asset": "Bruto",
+   "guards": [
+    {
+     "state": "F-Guard2H",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/2H/HumanF@CombatIdle2H01.fbx"
+    },
+    {
+     "state": "F-GuardPole",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/Polearm/HumanF@CombatIdlePolearm01.fbx"
+    }
+   ],
+   "attacks": [
+    {
+     "name": "Empurrão",
+     "state": "F-Shield",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/Shield/HumanF@AttackShield01.fbx",
+     "window": {
+      "x": 0.241,
+      "y": 0.37
+     },
+     "speed": 0.95,
+     "damage": 0.8,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1.4,
+     "glint": "LeftHand"
+    },
+    {
+     "name": "Varredura",
+     "state": "Sweep",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Attack3.FBX",
+     "window": {
+      "x": 0.361,
+      "y": 0.432
+     },
+     "speed": 0.85,
+     "damage": 1.0,
+     "kind": 0,
+     "rhythm": {
+      "x": 0.85,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": true,
+     "weight": 1,
+     "glint": ""
+    },
+    {
+     "name": "Machadada",
+     "state": "F-Chop",
+     "clip": "Assets/Kevin Iglesias/Human Animations/Animations/Female/Combat/2H/HumanF@Attack2H01.fbx",
+     "window": {
+      "x": 0.333,
+      "y": 0.405
+     },
+     "speed": 1.15,
+     "damage": 1.1,
+     "kind": 1,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": ""
+    },
+    {
+     "name": "Esmagar",
+     "state": "Smash",
+     "clip": "Assets/Animations/Quaternius/Q-Sword-Heavy-D.fbx",
+     "window": {
+      "x": 0.257,
+      "y": 0.309
+     },
+     "speed": 1.2,
+     "damage": 1.5,
+     "kind": 2,
+     "rhythm": {
+      "x": 0.7,
+      "y": 1.25,
+      "z": 0.8
+     },
+     "chained": false,
+     "weight": 1,
+     "glint": ""
+    }
+   ],
+   "deaths": [
+    {
+     "state": "Q-Death",
+     "clip": "Assets/Animations/Quaternius/Q-Death.fbx"
+    },
+    {
+     "state": "2H-Knockdown",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Knockdown1.FBX"
+    }
+   ],
+   "hitFront": [
+    {
+     "state": "2H-HitF1",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-GetHit-F1.FBX"
+    },
+    {
+     "state": "2H-HitF2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-GetHit-F2.FBX"
+    }
+   ],
+   "hitHeavy": [
+    {
+     "state": "2H-Knock1",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Knockback-Back1.FBX"
+    },
+    {
+     "state": "2H-Knock2",
+     "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Knockback-Back2.FBX"
+    }
+   ],
+   "hitBack": {
+    "state": "2H-HitB",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-GetHit-B1.FBX"
+   },
+   "hitLeft": {
+    "state": "2H-HitL",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-GetHit-L1.FBX"
+   },
+   "hitRight": {
+    "state": "2H-HitR",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-GetHit-R1.FBX"
+   },
+   "shrug": {
+    "state": "ArmorBlock",
+    "clip": "Assets/Animations/Quaternius/Q-Sword-Block.fbx"
+   },
+   "getUp": {
+    "state": "2H-GetUp",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/2Hand-Sword/RPG-Character@2Hand-Sword-Getup1.FBX"
+   },
+   "stunned": {
+    "state": "Stunned",
+    "clip": "Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Animations/Unarmed/RPG-Character@Unarmed-Stunned.FBX"
+   },
+   "moveState": "Move",
+   "showShield": false,
+   "weaponScale": 1.45
+  }
+ ]
+}

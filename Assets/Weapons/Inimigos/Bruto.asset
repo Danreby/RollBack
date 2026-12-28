@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde2b52debccf204183d049df422f9a2, type: 3}
+  m_Name: Bruto
+  m_EditorClassIdentifier: 
+  profile: Bruto
+  attacks:
+  - name: "Empurr\xE3o"
+    state: F-Shield
+    clip: {fileID: 3094330708855449807, guid: 6683d02f31b83724daa4714c986bd1f5, type: 3}
+    hitWindow: {x: 0.241, y: 0.37}
+    speed: 0.95
+    damage: 0.8
+    kind: 0
+    chained: 0
+    weight: 1.4
+    glintBone: 17
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Varredura
+    state: Sweep
+    clip: {fileID: 7400000, guid: 018ce46eeecfeae4abb8016f2c6841ca, type: 3}
+    hitWindow: {x: 0.361, y: 0.432}
+    speed: 0.85
+    damage: 1
+    kind: 0
+    chained: 1
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Machadada
+    state: F-Chop
+    clip: {fileID: 3094330708855449807, guid: 48fa84abc2c3a744e8561044d83beb93, type: 3}
+    hitWindow: {x: 0.333, y: 0.405}
+    speed: 1.15
+    damage: 1.1
+    kind: 1
+    chained: 0
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.7, y: 1.25, z: 0.8}
+  - name: Esmagar
+    state: Smash
+    clip: {fileID: 7400000, guid: 727a7ecc8721b3ca13519ca793e515ce, type: 3}
+    hitWindow: {x: 0.257, y: 0.309}
+    speed: 1.2
+    damage: 1.5
+    kind: 2
+    chained: 0
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.7, y: 1.25, z: 0.8}
+  guards:
+  - state: F-Guard2H
+    clip: {fileID: 3094330708855449807, guid: 1ad5e2c82dc0082448aa849151560b5d, type: 3}
+  - state: F-GuardPole
+    clip: {fileID: 3094330708855449807, guid: a49687cd25f3bf543a12433d4e815a73, type: 3}
+  moveState: Move
+  hitFront:
+  - state: 2H-HitF1
+    clip: {fileID: 7400000, guid: 861c5aaef9829104d9122fa96811dfb9, type: 3}
+  - state: 2H-HitF2
+    clip: {fileID: 7400000, guid: f8cbd01bd5b649048bf365e4ece13d69, type: 3}
+  hitBack:
+    state: 2H-HitB
+    clip: {fileID: 7400000, guid: c4a6316ca6c9fdc46bb89081e20406a0, type: 3}
+  hitLeft:
+    state: 2H-HitL
+    clip: {fileID: 7400000, guid: 0dd762bba3f94304ba04bda41e983fd2, type: 3}
+  hitRight:
+    state: 2H-HitR
+    clip: {fileID: 7400000, guid: f8f52c7095ad58f4493880a61c998ea1, type: 3}
+  hitHeavy:
+  - state: 2H-Knock1
+    clip: {fileID: 7400000, guid: 03a1982862fcaba4db62d74a5596d8fe, type: 3}
+  - state: 2H-Knock2
+    clip: {fileID: 7400000, guid: d66336446112a1942a204cd1780bc422, type: 3}
+  shrug:
+    state: ArmorBlock
+    clip: {fileID: 7400000, guid: 977a889e3c240ed99b02308e6182c29b, type: 3}
+  stunned:
+    state: Stunned
+    clip: {fileID: 7400000, guid: 5b3833fc8bf3c7d4eb21a48c14ead54b, type: 3}
+  deaths:
+  - state: Q-Death
+    clip: {fileID: 7400000, guid: 121c25e881492f367a9cd41d68107ff3, type: 3}
+  - state: 2H-Knockdown
+    clip: {fileID: 7400000, guid: 35512810a6874a749a590d405f34fa4a, type: 3}
+  getUpState: 2H-GetUp
+  showShield: 0
+  weaponScale: 1.45

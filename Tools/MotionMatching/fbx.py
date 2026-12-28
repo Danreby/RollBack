@@ -9,10 +9,12 @@ import numpy as np
 from collections import defaultdict
 
 class Node:
-    __slots__ = ('name', 'props', 'children', 'ptypes')
-    def __init__(self, name, props, children, ptypes=None):
+    __slots__ = ('name', 'props', 'children', 'ptypes', 'has_list')
+    def __init__(self, name, props, children, ptypes=None, has_list=False):
         self.name, self.props, self.children = name, props, children
         self.ptypes = ptypes if ptypes is not None else [None] * len(props)
+        # O nó termina com o marcador de fim de lista, mesmo sem filhos (ex.: AnimationLayer)
+        self.has_list = has_list
     def find(self, name):
         for c in self.children:
             if c.name == name:
@@ -70,15 +72,15 @@ def _read_node(data, o, wide):
         props.append(p)
         ptypes.append(t)
     children = []
-    sentinel = 25 if wide else 13
-    while o < end - sentinel or (o < end and end - o > sentinel):
+    has_list = False
+    while o < end:
         c, o2 = _read_node(data, o, wide)
         if c is None:
-            o = o2
+            has_list = True
             break
         children.append(c)
         o = o2
-    return Node(name, props, children, ptypes), end
+    return Node(name, props, children, ptypes, has_list), end
 
 def read(path):
     data = open(path, 'rb').read()
@@ -87,17 +89,18 @@ def read(path):
     wide = version >= 7500
     o = 27
     top = []
+    foot_id = None
     while o < len(data):
         n, o2 = _read_node(data, o, wide)
         if n is None:
+            foot_id = data[o2:o2 + 16]
             break
         top.append(n)
         o = o2
-    return Node('<root>', [version], top)
+    return Node('<root>', [version, foot_id], top)
 
 # ---- Escrita ----
 
-_FOOT_ID = b'\xfa\xbc\xab\x09\xd0\xc8\xd4\x66\xb1\x76\xfb\x83\x1c\xf7\x26\x7e'
 _FOOT_MAGIC = b'\xf8\x5a\x8c\x6a\xde\xf5\xd9\x7e\xec\xe9\x0c\xe3\x75\x8f\x29\x0b'
 
 def _encode_prop(t, v):
@@ -120,7 +123,7 @@ def _encode_prop(t, v):
         return t.encode() + struct.pack('<I', len(raw)) + raw
     raise ValueError('tipo de propriedade desconhecido %r' % t)
 
-def _encode_node(node, offset, wide, is_last=False):
+def _encode_node(node, offset, wide):
     """Bytes do nó começando em 'offset' (o deslocamento final é absoluto no arquivo)."""
     props = b''.join(_encode_prop(t, v) for t, v in zip(node.ptypes, node.props))
     name = node.name.encode('ascii')
@@ -129,25 +132,32 @@ def _encode_node(node, offset, wide, is_last=False):
     body_start = offset + head + len(name) + len(props)
     body = b''
     pos = body_start
-    for k, c in enumerate(node.children):
-        b = _encode_node(c, pos, wide, k == len(node.children) - 1)
+    for c in node.children:
+        b = _encode_node(c, pos, wide)
         body += b
         pos += len(b)
-    if node.children or (not node.props and not is_last):
+    # Sem o marcador na AnimationLayer a Unity abre o arquivo mas não acha nenhuma animação
+    if node.children or node.has_list:
         body += sentinel
         pos += len(sentinel)
     fmt = '<QQQ' if wide else '<III'
     return struct.pack(fmt, pos, len(node.ptypes), len(props)) + bytes([len(name)]) + name + props + body
 
 def write(path, root):
-    """Grava a árvore (root.props[0] = versão) como FBX binário."""
-    version = root.props[0]
+    """Grava a árvore de 'read' (root.props = versão e assinatura do rodapé) como FBX binário.
+
+    A assinatura é calculada a partir do FileId e do CreationTime. Como os dois são copiados do
+    arquivo clonado, a assinatura dele também tem de ser: com outra, a Unity recusa o arquivo
+    ("File is corrupted").
+    """
+    version, foot_id = root.props
+    assert foot_id and len(foot_id) == 16, 'FBX de origem sem assinatura no rodapé'
     wide = version >= 7500
     out = bytearray(b'Kaydara FBX Binary  \x00\x1a\x00' + struct.pack('<I', version))
-    for k, c in enumerate(root.children):
-        out += _encode_node(c, len(out), wide, k == len(root.children) - 1)
+    for c in root.children:
+        out += _encode_node(c, len(out), wide)
     out += b'\0' * (25 if wide else 13)
-    out += _FOOT_ID + b'\0' * 4
+    out += foot_id + b'\0' * 4
     pad = ((len(out) + 15) & ~15) - len(out)
     out += b'\0' * (pad if pad else 16)
     out += struct.pack('<I', version) + b'\0' * 120 + _FOOT_MAGIC

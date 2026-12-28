@@ -27,6 +27,10 @@ public class ThirdPersonCamera : MonoBehaviour
     public LayerMask collisionMask = ~0;
     public float collisionRadius = 0.25f;
     public float collisionPadding = 0.1f;
+    [Tooltip("Obstáculo mais fino que isto (m), com a câmera livre atrás dele, só puxa a câmera depois de thinGrace")]
+    public float thinObstacle = 1.5f;
+    [Tooltip("Tempo (s) que um poste pode passar na frente da câmera sem ela pular para perto")]
+    public float thinGrace = 0.4f;
 
     [Header("Tremor")]
     [Tooltip("Deslocamento máximo do tremor, em metros")]
@@ -47,28 +51,52 @@ public class ThirdPersonCamera : MonoBehaviour
 
     [Header("Velocidade")]
     [Tooltip("Graus a mais de campo de visão correndo na velocidade máxima. 0 desliga")]
-    public float sprintFovBoost = 10f;
+    public float sprintFovBoost = 20f;
     [Tooltip("Graus extras de campo de visão que \"estouram\" ao começar a disparada e voltam logo")]
-    public float sprintFovPunch = 5f;
-    [Tooltip("Disparando a câmera também se afasta um pouco (metros a mais na velocidade máxima)")]
-    public float sprintDistanceBoost = 1.2f;
+    public float sprintFovPunch = 9f;
+    [Tooltip("Metros a mais de distância na velocidade máxima. Negativo aproxima: com o campo de visão mais aberto " +
+             "o personagem fica do mesmo tamanho e o cenário passa mais rápido")]
+    public float sprintDistanceBoost = -3f;
+    [Tooltip("Quanto a câmera desce na velocidade máxima (m): perto do chão a velocidade parece maior")]
+    public float sprintPivotDrop = 0.7f;
+    [Tooltip("Inclinação (graus, para baixo) que a câmera busca na disparada quando está olhando mais de cima: " +
+             "quase na horizontal, o chão passa rente à lente")]
+    public float sprintPitch = 5f;
+    [Tooltip("Arrancada: a câmera fica para trás este tanto (m) e depois alcança o personagem")]
+    public float burstDistance = 1.5f;
+    [Tooltip("Tempo (s) que a câmera leva para alcançar o personagem depois da arrancada")]
+    public float burstRecovery = 0.55f;
+    [Tooltip("Disparada sem mexer no mouse: a câmera gira até ficar atrás do personagem (graus/s, no máximo). 0 desliga")]
+    public float sprintFollowSpeed = 75f;
+    [Tooltip("Tempo (s) sem mexer no mouse para a câmera voltar a girar sozinha")]
+    public float sprintFollowDelay = 0.6f;
+    [Tooltip("Nas curvas a câmera abre espaço (m) para o lado aonde o personagem vai")]
+    public float turnLookAhead = 0.9f;
     [Tooltip("Quão rápido o campo de visão acompanha a velocidade")]
     public float fovSharpness = 4f;
 
     [Header("Disparada: a câmera acompanha a corrida")]
     [Tooltip("Quanto a câmera \"afunda\" a cada passo na disparada (m), sincronizado com o contato dos pés")]
-    public float stepBob = 0.16f;
+    public float stepBob = 0.13f;
     [Tooltip("Balanço lateral alternado a cada passo (graus)")]
-    public float stepRoll = 0.9f;
+    public float stepRoll = 1.1f;
     [Tooltip("Vibração contínua na velocidade máxima (m)")]
     public float runVibration = 0.025f;
     public float runVibrationFrequency = 17f;
     [Tooltip("Inclinação da câmera para dentro das curvas: graus por (grau/s de giro) na velocidade máxima")]
-    public float turnBank = 0.012f;
-    public float maxTurnBank = 5f;
+    public float turnBank = 0.03f;
+    public float maxTurnBank = 7f;
     [Tooltip("A câmera fica para trás ao acelerar e adianta ao frear (m por m/s²)")]
     public float accelerationLag = 0.03f;
     public float maxAccelerationLag = 0.9f;
+    [Header("Cena de finalização")]
+    [Tooltip("Distância (m) da câmera quando enquadra dois personagens de perto")]
+    public float frameDistance = 4.2f;
+    public float framePitch = 9f;
+    [Tooltip("Graus que o campo de visão fecha enquanto enquadra os dois")]
+    public float frameZoom = 8f;
+
+    private const float BobStep = 1f / 120f;
 
     private static ThirdPersonCamera instance;
 
@@ -76,6 +104,8 @@ public class ThirdPersonCamera : MonoBehaviour
     private float baseFov;
     private ThirdPersonController targetController;
     private TargetLock targetLock;
+    private ParkourController parkour;
+    private float parkourRoll;
     private float pitchOffset;
     private float speedFactor;
 
@@ -87,8 +117,15 @@ public class ThirdPersonCamera : MonoBehaviour
     private float lastTargetYaw;
     private Vector3 lastTargetVelocity;
     private Vector3 lagOffset;
-    private float fovPunch;
+    private float burst;            // 1 no instante da arrancada, cai até 0
+    private float burstShown;       // o mesmo, com subida rápida em vez de instantânea
+    private float smoothedFov;
+    private float lastMouseTime = -999f;
+    private float lookAhead;
+    private float frameBlend;
+    private float frameYaw;
     private bool wasSprinting;
+    private float thinTime;
 
     private float yaw;
     private float pitch = 15f;
@@ -101,6 +138,8 @@ public class ThirdPersonCamera : MonoBehaviour
     public float Yaw => yaw;
     // 0 = correndo ou mais devagar, 1 = disparada na velocidade máxima (usado pelos efeitos de velocidade)
     public float SpeedFactor => speedFactor;
+    // 1 no instante em que a disparada engata, caindo até 0 enquanto a câmera alcança o personagem
+    public float Burst => burst;
 
     public static void Shake(float amount)
     {
@@ -124,10 +163,13 @@ public class ThirdPersonCamera : MonoBehaviour
         cam = GetComponent<Camera>();
         if (cam != null)
             baseFov = cam.fieldOfView;
+        if (!TryGetComponent<CameraClearance>(out _))
+            gameObject.AddComponent<CameraClearance>();
         if (target != null)
         {
             targetController = target.GetComponent<ThirdPersonController>();
             targetLock       = target.GetComponent<TargetLock>();
+            parkour          = target.GetComponent<ParkourController>();
             targetSteps      = target.GetComponent<AnimationEventSink>();
             if (targetSteps != null)
                 targetSteps.Footstep += OnFootstep;
@@ -153,6 +195,41 @@ public class ThirdPersonCamera : MonoBehaviour
         rollTarget   = stepSide * stepRoll * speedFactor;
     }
 
+    // Enquadra dois personagens por alguns instantes (finalizações): chega perto, desce e vai para o lado.
+    public static void Frame(Transform first, Transform second, float seconds)
+    {
+        if (instance == null || first == null || second == null)
+            return;
+        if (instance.frameBlend <= 0f)
+            instance.frameSide = 0f; // o lado é escolhido uma vez por cena, para a câmera não trocar no meio
+        instance.frameFirst  = first;
+        instance.frameSecond = second;
+        instance.frameUntil  = Time.unscaledTime + seconds;
+    }
+
+    // Fecha o campo de visão por um instante (graus) e solta: aparo, golpe carregado, corte forte.
+    public static void Punch(float degrees)
+    {
+        if (instance != null)
+            instance.zoomPunch = Mathf.Max(instance.zoomPunch, degrees);
+    }
+
+    // Empurrão curto numa direção do mundo (a do golpe) que volta sozinho. strength: deslocamento em metros
+    public static void Kick(Vector3 direction, float strength)
+    {
+        if (instance != null)
+            instance.kickVelocity = Vector3.ClampMagnitude(instance.kickVelocity + direction.normalized * (strength * KickImpulse), 0.5f * KickImpulse);
+    }
+
+    // Mola criticamente amortecida: um impulso v desloca no máximo v / (e * 18)
+    private const float KickStiffness = 324f, KickDamping = 36f, KickImpulse = 49f;
+    private Vector3 kickOffset, kickVelocity;
+
+    private Transform frameFirst, frameSecond;
+    private Vector3 framePivot;
+    private float frameUntil, frameSide, frameExtra;
+    private float zoomPunch;
+
     // Apertar "travar" sem inimigo por perto: a câmera gira para trás do personagem.
     public static void RecenterBehindTarget()
     {
@@ -172,7 +249,7 @@ public class ThirdPersonCamera : MonoBehaviour
         pivotVelocity   = Vector3.zero;
         currentDistance = distance;
         lagOffset       = Vector3.zero;
-        bob = bobVelocity = roll = rollTarget = bank = 0f;
+        bob = bobVelocity = roll = rollTarget = bank = lookAhead = burst = burstShown = 0f;
         lastTargetYaw   = target.eulerAngles.y;
         if (targetController != null)
             lastTargetVelocity = targetController.PlanarVelocity;
@@ -184,25 +261,29 @@ public class ThirdPersonCamera : MonoBehaviour
             return;
 
         HandleCursor();
-        // Tempo real: a câmera continua suave durante o hit stop.
-        float dt = Time.unscaledDeltaTime;
+        // Tempo real: a câmera continua suave durante o hit stop. Gravando com passo fixo (captureDeltaTime),
+        // o tempo real não tem relação com o do jogo e a câmera ficaria para trás.
+        float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
         bool locked = targetLock != null && targetLock.IsLocked;
 
         if (Cursor.lockState == CursorLockMode.Locked)
         {
-            float mouseY = Input.GetAxis("Mouse Y") * sensitivity * (invertY ? -1f : 1f);
+            float mouseX = Input.GetAxis("Mouse X") * sensitivity * GameSettings.Sensitivity;
+            float mouseY = Input.GetAxis("Mouse Y") * sensitivity * GameSettings.Sensitivity * (invertY ? -1f : 1f);
+            if (Mathf.Abs(mouseX) + Mathf.Abs(mouseY) > 0.02f)
+                lastMouseTime = Time.unscaledTime;
             if (locked)
                 pitchOffset = Mathf.Clamp(pitchOffset - mouseY, -20f, 35f); // o mouse X troca de alvo (TargetLock)
             else
             {
-                yaw   += Input.GetAxis("Mouse X") * sensitivity;
+                yaw   += mouseX;
                 pitch -= mouseY;
             }
             distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * zoomSpeed, minDistance, maxDistance);
         }
 
         Vector3 desiredPivot = target.position + Vector3.up * pivotHeight;
-        float frameDistance  = distance;
+        float wantedDistance = distance;
         if (locked)
         {
             // Atrás do player, olhando para o alvo
@@ -221,7 +302,7 @@ public class ThirdPersonCamera : MonoBehaviour
             float wantedPitch = lockOnPitch - elevation * 0.7f + pitchOffset;
             pitch = Mathf.LerpAngle(pitch, wantedPitch, blend);
             desiredPivot += Vector3.Lerp(Vector3.zero, toAim, lockOnPivotBias);
-            frameDistance += Mathf.Min(separation * lockOnDistancePerMeter, lockOnMaxExtraDistance);
+            wantedDistance += Mathf.Min(separation * lockOnDistancePerMeter, lockOnMaxExtraDistance);
         }
         else
         {
@@ -231,25 +312,41 @@ public class ThirdPersonCamera : MonoBehaviour
         }
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
+        float shownPitch = pitch;
         if (targetController != null)
         {
             Vector3 v = targetController.Controller.velocity;
             v.y = 0f;
             float wanted = Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, v.magnitude);
-            speedFactor  = Mathf.Lerp(speedFactor, wanted, 1f - Mathf.Exp(-2.5f * dt));
-            frameDistance += sprintDistanceBoost * speedFactor;
+            speedFactor  = Mathf.Lerp(speedFactor, wanted * GameSettings.SpeedEffect, 1f - Mathf.Exp(-3.2f * dt));
             UpdateSpeedMotion(dt);
+            if (!locked)
+                FollowSprint(v, dt);
+            wantedDistance = Mathf.Max(minDistance, wantedDistance + sprintDistanceBoost * speedFactor)
+                             + burstDistance * burstShown * GameSettings.SpeedEffect;
+            desiredPivot += Vector3.down * (sprintPivotDrop * speedFactor)
+                            + Quaternion.Euler(0f, yaw, 0f) * Vector3.right * lookAhead;
+            // Só abaixa quem está olhando de cima; o ângulo guardado não muda, então volta sozinho ao parar
+            shownPitch = pitch - Mathf.Max(0f, pitch - sprintPitch) * 0.75f * speedFactor;
         }
+        ApplyFrame(dt, ref desiredPivot, ref wantedDistance, ref shownPitch, out float shownYaw);
 
         pivot = followSmoothTime > 0f
             ? Vector3.SmoothDamp(pivot, desiredPivot + lagOffset, ref pivotVelocity, followSmoothTime, Mathf.Infinity, dt)
             : desiredPivot + lagOffset;
 
-        Quaternion rotation = Quaternion.Euler(pitch, yaw, bank + roll);
+        // Correndo na parede a câmera tomba para o lado de fora, junto com o corpo
+        parkourRoll = Mathf.Lerp(parkourRoll, parkour != null ? parkour.CameraRoll * GameSettings.SpeedEffect : 0f, 1f - Mathf.Exp(-7f * dt));
+        Quaternion rotation = Quaternion.Euler(shownPitch, shownYaw, (bank + roll + parkourRoll) * (1f - frameBlend));
         Vector3 back        = rotation * Vector3.back;
 
         // Aproxima na hora (para nunca atravessar nada) e afasta suavemente.
-        float allowed   = GetAllowedDistance(pivot, back, frameDistance);
+        float allowed   = GetAllowedDistance(pivot, back, wantedDistance);
+        // Um poste que passa correndo entre a câmera e o personagem não é motivo para ela pular para perto
+        bool thin = allowed < wantedDistance - 0.05f && IsThinObstacle(pivot, back, allowed, wantedDistance);
+        thinTime  = thin ? thinTime + dt : 0f;
+        if (thin && thinTime < thinGrace)
+            allowed = wantedDistance;
         currentDistance = allowed < currentDistance
             ? allowed
             : Mathf.Lerp(currentDistance, allowed, 1f - Mathf.Exp(-6f * dt));
@@ -257,7 +354,7 @@ public class ThirdPersonCamera : MonoBehaviour
         Vector3 position = pivot + back * currentDistance;
 
         // Disparada: tranco de cada passo + vibração (mais forte quanto mais rápido)
-        position += rotation * Vector3.up * bob;
+        position += rotation * Vector3.up * (bob * GameSettings.SpeedEffect);
         if (speedFactor > 0.01f && runVibration > 0f)
         {
             float t = Time.unscaledTime * runVibrationFrequency;
@@ -269,21 +366,87 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             float t       = Time.unscaledTime * 30f;
             Vector3 noise = new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0f);
-            position     += rotation * noise * (2f * shakeTrauma * shakeMagnitude);
-            rotation     *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(t, t) - 0.5f) * 4f * shakeTrauma);
+            position     += rotation * noise * (2f * shakeTrauma * shakeMagnitude * GameSettings.Shake);
+            rotation     *= Quaternion.Euler(0f, 0f, (Mathf.PerlinNoise(t, t) - 0.5f) * 4f * shakeTrauma * GameSettings.Shake);
             shakeTrauma   = Mathf.Max(0f, shakeTrauma - shakeDecay * dt);
         }
 
+        for (float left = Mathf.Min(dt, 0.1f); left > 0f; left -= BobStep)
+        {
+            float step    = Mathf.Min(left, BobStep);
+            kickVelocity += (-KickStiffness * kickOffset - KickDamping * kickVelocity) * step;
+            kickOffset   += kickVelocity * step;
+        }
+        position += kickOffset * GameSettings.Shake;
+
         transform.SetPositionAndRotation(position, rotation);
         UpdateFieldOfView(dt);
+    }
+
+    // Disparada: sem a mão no mouse a câmera gira devagar até ficar atrás do personagem, e abre espaço para o
+    // lado aonde ele vai. Correndo na direção da câmera ela não gira: a volta completa só atrapalharia.
+    private void FollowSprint(Vector3 velocity, float dt)
+    {
+        float angle = velocity.sqrMagnitude > 1f
+            ? Mathf.DeltaAngle(yaw, Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg) : 0f;
+        float side  = Mathf.Sin(angle * Mathf.Deg2Rad);
+        lookAhead   = Mathf.Lerp(lookAhead, side * turnLookAhead * speedFactor, 1f - Mathf.Exp(-3f * dt));
+
+        if (targetController.IsSprinting && Time.unscaledTime - lastMouseTime > sprintFollowDelay)
+            yaw += side * Mathf.InverseLerp(170f, 110f, Mathf.Abs(angle)) * sprintFollowSpeed * speedFactor * dt;
+    }
+
+    // Finalização: os dois quase de perfil, de perto e de baixo. Entra e sai misturando com o quadro normal.
+    private void ApplyFrame(float dt, ref Vector3 wantedPivot, ref float wantedDistance, ref float shownPitch, out float shownYaw)
+    {
+        shownYaw = yaw;
+        bool framing = Time.unscaledTime < frameUntil && frameFirst != null && frameSecond != null;
+        if (framing)
+        {
+            Vector3 axis = frameSecond.position - frameFirst.position;
+            axis.y       = 0f;
+            framePivot   = (frameFirst.position + frameSecond.position) * 0.5f + Vector3.up * (pivotHeight * 0.75f);
+            frameExtra   = axis.magnitude * 0.5f;
+            if (axis.sqrMagnitude > 0.01f)
+            {
+                float line = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg;
+                if (frameSide == 0f)
+                    frameSide = ChooseFrameSide(line);
+                frameYaw = line + 62f * frameSide;
+            }
+        }
+        frameBlend = Mathf.MoveTowards(frameBlend, framing ? 1f : 0f, dt / (framing ? 0.18f : 0.4f));
+        if (frameBlend <= 0f)
+            return;
+
+        float k        = Mathf.SmoothStep(0f, 1f, frameBlend);
+        wantedPivot    = Vector3.Lerp(wantedPivot, framePivot, k);
+        wantedDistance = Mathf.Lerp(wantedDistance, frameDistance + frameExtra, k);
+        shownPitch     = Mathf.LerpAngle(shownPitch, framePitch, k);
+        shownYaw       = Mathf.LerpAngle(yaw, frameYaw, k);
+    }
+
+    // Dos dois lados possíveis, o que tem espaço; empatando, o mais perto de onde a câmera já está
+    private float ChooseFrameSide(float line)
+    {
+        float Room(float side) => GetAllowedDistance(framePivot, Quaternion.Euler(framePitch, line + 62f * side, 0f) * Vector3.back, frameDistance);
+        float right = Room(1f), left = Room(-1f);
+        if (Mathf.Abs(right - left) > 0.6f)
+            return right > left ? 1f : -1f;
+        return Mathf.Abs(Mathf.DeltaAngle(yaw, line + 62f)) <= Mathf.Abs(Mathf.DeltaAngle(yaw, line - 62f)) ? 1f : -1f;
     }
 
     // Movimentos da câmera que vêm da velocidade do personagem (fora o tranco dos passos, que vem dos eventos).
     private void UpdateSpeedMotion(float dt)
     {
         // Mola do tranco dos passos (um pouco menos que criticamente amortecida: afunda e volta com um leve repique)
-        bobVelocity += (-220f * bob - 22f * bobVelocity) * dt;
-        bob         += bobVelocity * dt;
+        // Em passos curtos: com um engasgo (dt grande) a integração direta explodiria e a câmera daria um salto.
+        for (float left = Mathf.Min(dt, 0.1f); left > 0f; left -= BobStep)
+        {
+            float step   = Mathf.Min(left, BobStep);
+            bobVelocity += (-220f * bob - 22f * bobVelocity) * step;
+            bob         += bobVelocity * step;
+        }
         rollTarget   = Mathf.MoveTowards(rollTarget, 0f, stepRoll * 2.5f * dt);
         roll         = Mathf.Lerp(roll, rollTarget, 1f - Mathf.Exp(-12f * dt));
 
@@ -304,17 +467,18 @@ public class ThirdPersonCamera : MonoBehaviour
         }
         lastTargetVelocity = velocity;
 
-        // "Estouro" do campo de visão ao engatar a disparada
+        // Arrancada: o personagem escapa da câmera, o campo de visão estoura e ela alcança em seguida
         bool sprinting = targetController.IsSprinting && velocity.magnitude > targetController.moveSpeed * 0.8f;
         if (sprinting && !wasSprinting)
-            fovPunch = sprintFovPunch;
+            burst = 1f;
         wasSprinting = sprinting;
-        fovPunch = Mathf.MoveTowards(fovPunch, 0f, sprintFovPunch * 1.4f * dt);
+        burst      = Mathf.MoveTowards(burst, 0f, dt / Mathf.Max(0.05f, burstRecovery));
+        burstShown = Mathf.Lerp(burstShown, Mathf.SmoothStep(0f, 1f, burst), 1f - Mathf.Exp(-18f * dt));
     }
 
     private void UpdateFieldOfView(float dt)
     {
-        if (cam == null || sprintFovBoost <= 0f)
+        if (cam == null)
             return;
 
         float boost = 0f;
@@ -322,9 +486,13 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             Vector3 velocity = targetController.Controller.velocity;
             velocity.y = 0f;
-            boost = sprintFovBoost * Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, velocity.magnitude);
+            boost = sprintFovBoost * GameSettings.SpeedEffect * Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, velocity.magnitude);
         }
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, baseFov + boost + fovPunch, 1f - Mathf.Exp(-fovSharpness * dt));
+        // Só a parte que acompanha a velocidade é suavizada: a arrancada e o golpe precisam estourar na hora
+        smoothedFov = Mathf.Lerp(smoothedFov, boost, 1f - Mathf.Exp(-fovSharpness * dt));
+        zoomPunch   = Mathf.Lerp(zoomPunch, 0f, 1f - Mathf.Exp(-9f * dt));
+        cam.fieldOfView = baseFov + smoothedFov + sprintFovPunch * burstShown * GameSettings.SpeedEffect
+                          - zoomPunch * GameSettings.Shake - frameZoom * Mathf.SmoothStep(0f, 1f, frameBlend);
     }
 
     private float GetAllowedDistance(Vector3 origin, Vector3 direction, float maxDistance)
@@ -343,6 +511,30 @@ public class ThirdPersonCamera : MonoBehaviour
         return Mathf.Max(allowed, 0.5f);
     }
 
+    // Fino e com espaço livre do outro lado, onde a câmera quer ficar
+    private bool IsThinObstacle(Vector3 origin, Vector3 direction, float allowed, float wanted)
+    {
+        Vector3 end = origin + direction * wanted;
+        int inside  = Physics.OverlapSphereNonAlloc(end, collisionRadius, overlaps, collisionMask, QueryTriggerInteraction.Ignore);
+        bool slim = false;
+        for (int i = 0; i < inside; i++)
+        {
+            if (IsIgnored(overlaps[i]))
+                continue;
+            // O próprio poste cruzando a câmera: ela o atravessa em vez de dar um tranco no último instante
+            Vector3 size = overlaps[i].bounds.size;
+            if (Mathf.Max(size.x, size.z) > thinObstacle)
+                return false;
+            slim = true;
+        }
+        if (slim)
+            return true;
+        float fromBehind = GetAllowedDistance(end, -direction, wanted);
+        return fromBehind < wanted && wanted - allowed - fromBehind < thinObstacle;
+    }
+
+    private readonly Collider[] overlaps = new Collider[8];
+
     private bool IsIgnored(Collider col)
     {
         // Personagens (player, bonecos) e objetos soltos (espada caída) não empurram a câmera.
@@ -354,9 +546,17 @@ public class ThirdPersonCamera : MonoBehaviour
         return body != null && !body.isKinematic;
     }
 
+    // Com um menu aberto o mouse fica solto; o Esc é do menu (GameMenu)
     private void HandleCursor()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (GameMenu.IsOpen)
+        {
+            if (Cursor.lockState == CursorLockMode.Locked)
+                SetCursorLocked(false);
+        }
+        else if (GameMenu.JustClosed)
+            SetCursorLocked(true);
+        else if (!GameMenu.Exists && Input.GetKeyDown(KeyCode.Escape))
             SetCursorLocked(false);
         else if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0) && Application.isFocused)
             SetCursorLocked(true);

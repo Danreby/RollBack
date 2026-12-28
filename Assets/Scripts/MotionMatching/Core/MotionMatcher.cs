@@ -44,6 +44,7 @@ namespace MotionMatching
         public Vec3 Velocity;
         public Vec3 DesiredVelocity;
         public Quat DesiredRotation = Quat.Identity;
+        public bool Strafing;    // de frente para um alvo: só aí valem os passos de lado e para trás
         public readonly Vec3[] TrajectoryPositions = new Vec3[3];
         public readonly Quat[] TrajectoryRotations = new Quat[3];
     }
@@ -72,6 +73,7 @@ namespace MotionMatching
         public float InertializationHalflife = 0.1f;
         public int IgnoreSurroundingFrames = 8;
         public float TransitionCostBias = 0.01f;
+        public float IdleDriftLimit = 2f;            // modo aprendido parado: custo a partir do qual a pose é refeita
         // Abaixo disto (m/s), sem input, o personagem é considerado parado (entra no idle)
         public float MovingSpeedThreshold = 0.8f;
         public float VelocityChangeThreshold = 50f;
@@ -143,6 +145,7 @@ namespace MotionMatching
         private float searchTimer;
         private Vec3 rootOffset;
         private Vec3 lastSimPosition;
+        private Quat lastSimRotation = Quat.Identity;
         private bool hasLastSim;
         private Vec3 lastDesiredVelocity, lastDesiredVelocityChange;
         private Quat lastDesiredRotation = Quat.Identity;
@@ -166,6 +169,11 @@ namespace MotionMatching
             public Vec3 point, target, offset, offsetVelocity;
         }
         private readonly Contact[] contacts = new Contact[2];
+        private readonly Vec3[] footDeltas = new Vec3[2];   // correção de cada pé neste frame
+        private const float MaxLegStretch = 0.997f;         // parte do comprimento da perna que o IK usa
+        private const float MaxHipsDrop = 0.15f;            // m
+        private const float HipsDropHalflife = 0.08f;       // s
+        private float hipsDrop;
         private readonly Vec3[] kneeAxes = new Vec3[2];   // eixo de dobra do joelho no espaço da coxa
 
         public MotionMatcher(MotionDatabase db)
@@ -213,6 +221,7 @@ namespace MotionMatching
             if (!hasLastSim)
             {
                 lastSimPosition = sim.Position;
+                lastSimRotation = sim.Rotation;
                 hasLastSim = true;
             }
 
@@ -227,17 +236,19 @@ namespace MotionMatching
             if (matching || external == null)
                 UpdateMatching(dt, sim, desiredStance);
             else
-                UpdateExternal(dt, external);
+                UpdateExternal(dt, sim, external);
 
             UpdateFootLocking(dt, sim);
             UpdateOutputFeatures(dt, sim);
             lastSimPosition = sim.Position;
+            lastSimRotation = sim.Rotation;
         }
 
         // ------------------------------------------------------------ Motion Matching
 
         private void UpdateMatching(float dt, SimulationState sim, int desiredStance)
         {
+            externalCut = false;
             bool entering = !IsMatching;
             Source wanted = UseLearned && Db.HasNetworks ? Source.Learned : Source.Database;
             if (wanted != matchingSource)
@@ -268,7 +279,7 @@ namespace MotionMatching
             if (search)
             {
                 BuildQuery(sim, entering);
-                bool transition = wanted == Source.Learned ? SearchLearned(entering) : SearchDatabase(entering);
+                bool transition = wanted == Source.Learned ? SearchLearned(entering, sim) : SearchDatabase(entering, sim.Strafing);
                 if (transition)
                 {
                     // pose do novo trecho no instante atual (com velocidades) -> inertialização
@@ -297,15 +308,34 @@ namespace MotionMatching
             UpdateInertializer(source, dt);
         }
 
-        private void UpdateExternal(float dt, MotionPose external)
+        // A pose do Animator vai mudar de uma vez no próximo Update: dissolve a diferença por inertialização
+        public void SmoothNextCut() { externalCut = true; }
+        private bool externalCut;
+
+        private void UpdateExternal(float dt, SimulationState sim, MotionPose external)
         {
-            if (IsMatching || !hasPreviousOutput)
+            if (externalCut)
+            {
+                // a velocidade medida entre as duas poses do corte não existe na animação
+                for (int i = 0; i < nb; i++)
+                    external.AngularVelocities[i] = Vec3.Zero;
+                external.HipsVelocity = Vec3.Zero;
+                // A raiz pode ter virado de uma vez junto com o corte, com um clipe que já começa virado (chute da
+                // parede): a pose exibida é a mesma no mundo, então aqui ela passa para a direção nova
+                Quat turned = sim.Rotation.Inverse * lastSimRotation;
+                inertialized.Rotations[Db.Hips] = (turned * inertialized.Rotations[Db.Hips]).Normalized;
+                inertialized.AngularVelocities[Db.Hips] = turned * inertialized.AngularVelocities[Db.Hips];
+                inertialized.HipsPosition = turned * inertialized.HipsPosition;
+                inertialized.HipsVelocity = turned * inertialized.HipsVelocity;
+            }
+            if (IsMatching || !hasPreviousOutput || externalCut)
             {
                 // Animator assumiu (golpe, esquiva, pulo): a diferença decai a partir da pose exibida
                 if (hasPreviousOutput)
                     BeginTransition(external);
                 IsMatching = false;
                 matchingSource = Source.None;
+                externalCut = false;
             }
             CurrentSource = Source.External;
             sourceContacts[0] = sourceContacts[1] = false;
@@ -365,17 +395,19 @@ namespace MotionMatching
             return cost;
         }
 
-        // Busca exaustiva no banco (só nos trechos da postura pedida)
-        private bool SearchDatabase(bool entering)
+        // Busca exaustiva no banco (só nos trechos da postura pedida). Fora da mira travada os passos de
+        // lado ficam de fora: numa curva fechada eles apareciam por alguns frames e quebravam a corrida.
+        private bool SearchDatabase(bool entering, bool strafing)
         {
             int current = NearestFrame();
             int currentRange = Db.FrameRange[current];
-            bool currentValid = !entering && matchingSource == Source.Database && Db.RangeStance[currentRange] == stance;
+            bool currentValid = !entering && matchingSource == Source.Database && Db.RangeStance[currentRange] == stance
+                                && (strafing || Db.RangeKind[currentRange] != MotionDatabase.StrafeKind);
             float bestCost = currentValid ? Cost(Db.Features, current * nf, Query, float.MaxValue) - TransitionCostBias : float.MaxValue;
             int best = -1;
             for (int r = 0; r < Db.RangeCount; r++)
             {
-                if (Db.RangeStance[r] != stance)
+                if (Db.RangeStance[r] != stance || (!strafing && Db.RangeKind[r] == MotionDatabase.StrafeKind))
                     continue;
                 int start = Db.RangeStart[r], stop = Db.RangeStop[r], length = stop - start;
                 for (int f = start; f < stop; f++)
@@ -404,7 +436,7 @@ namespace MotionMatching
         }
 
         // Learned Motion Matching: o Projector devolve as features/latentes do frame mais parecido
-        private bool SearchLearned(bool entering)
+        private bool SearchLearned(bool entering, SimulationState sim)
         {
             Db.Projector.Evaluate(Query, projOut);
             float projected = 0f, current = 0f;
@@ -416,7 +448,11 @@ namespace MotionMatching
                 current += e * e;
             }
             LastSearchCost = projected;
-            if (!entering && matchingSource == Source.Learned && projected + TransitionCostBias >= current)
+            // A consulta usa os pés da própria pose exibida, então o erro que o Stepper acumula não
+            // aparece em "current". Parado, isso deformava a pose aos poucos: a distância até a
+            // pose real mais próxima ("projected") denuncia a deriva e obriga a voltar para ela.
+            bool drifted = sim.DesiredVelocity.Length < 0.05f && projected > IdleDriftLimit;
+            if (!entering && !drifted && matchingSource == Source.Learned && projected + TransitionCostBias >= current)
                 return false;
             Array.Copy(projOut, 0, X, 0, nf);
             Array.Copy(projOut, nf, Z, 0, Z.Length);
@@ -679,11 +715,44 @@ namespace MotionMatching
                 // nada atravessa o chão (inertialização entre poses com alturas de quadril diferentes)
                 if (IsMatching && shown.y < ground)
                     shown.y = ground;
-                Vec3 delta = shown - inputPosition;
-                if (delta.SqrLength > 1e-8f)
-                    SolveLeg(f, delta, sim);
+                footDeltas[f] = shown - inputPosition;
             }
+            LowerHips(dt, sim);
+            for (int f = 0; f < 2; f++)
+                if (footDeltas[f].SqrLength > 1e-8f || KneeBentBackwards(f))
+                    SolveLeg(f, footDeltas[f], sim);
             relockFeet = false;
+        }
+
+        // Pé travado mais longe do que a perna alcança: o quadril baixa o que falta, como numa pessoa que
+        // termina o passo. Sem isso a perna ficava esticada no limite e arrastava o pé pelo chão.
+        private void LowerHips(float dt, SimulationState sim)
+        {
+            float needed = 0f;
+            for (int f = 0; f < 2; f++)
+            {
+                if (!contacts[f].locked)
+                    continue;
+                Vec3 hip = fkPos[f == 0 ? Db.LeftUpperLeg : Db.RightUpperLeg];
+                Vec3 knee = fkPos[f == 0 ? Db.LeftLowerLeg : Db.RightLowerLeg];
+                Vec3 foot = fkPos[f == 0 ? Db.LeftFoot : Db.RightFoot];
+                float reach = ((knee - hip).Length + (foot - knee).Length) * MaxLegStretch;
+                Vec3 to = hip - (foot + footDeltas[f]);
+                float flat = to.x * to.x + to.z * to.z;
+                if (flat < reach * reach)
+                    needed = Math.Max(needed, to.y - (float)Math.Sqrt(reach * reach - flat));
+            }
+            needed = Math.Min(needed, MaxHipsDrop);
+            // Desce junto com a necessidade e volta aos poucos
+            hipsDrop = Math.Max(needed, needed + (hipsDrop - needed) * (float)Math.Exp(-0.693f * dt / HipsDropHalflife));
+            if (hipsDrop < 1e-4f)
+                return;
+            Vec3 drop = new Vec3(0f, -hipsDrop, 0f);
+            Output.HipsPosition += sim.Rotation.Inverse * drop;
+            for (int i = Db.Hips; i < nb; i++)
+                fkPos[i] += drop;
+            footDeltas[0] = footDeltas[0] - drop;
+            footDeltas[1] = footDeltas[1] - drop;
         }
 
         private static void Lock(ref Contact c, Vec3 at, float animatedHeight, float ground)
@@ -724,7 +793,11 @@ namespace MotionMatching
             // Eixo de dobra do joelho fixo na coxa (anatômico): com a perna quase esticada o plano
             // atual da perna é instável e o joelho poderia "virar" para o lado de um frame para o outro.
             Vec3 axis = fkRot[hip] * kneeAxes[side];
+            // Com sinal: na mistura de duas animações o joelho pode passar do ponto reto. Medido sem sinal,
+            // isso parecia uma dobra normal, e o IK empurrava o joelho ainda mais para trás.
             float current = Angle(ba, bc);
+            if (Vec3.Dot(Vec3.Cross(ba, bc), axis) < 0f)
+                current = 2f * (float)Math.PI - current;
             float desired = (float)Math.Acos(Clamp((lab * lab + lbc * lbc - lat * lat) / (2f * lab * lbc), -1f, 1f));
             Quat kneeTurn = Quat.FromAngleAxis(desired - current, axis);
             Quat kneeWorld = kneeTurn * fkRot[knee];
@@ -742,6 +815,14 @@ namespace MotionMatching
             fkRot[knee] = kneeWorld;
             fkPos[knee] = a + hipTurn * (b - a);
             fkPos[foot] = t;
+        }
+
+        private bool KneeBentBackwards(int side)
+        {
+            int hip = side == 0 ? Db.LeftUpperLeg : Db.RightUpperLeg;
+            Vec3 knee = fkPos[side == 0 ? Db.LeftLowerLeg : Db.RightLowerLeg];
+            Vec3 foot = fkPos[side == 0 ? Db.LeftFoot : Db.RightFoot];
+            return Vec3.Dot(Vec3.Cross(fkPos[hip] - knee, foot - knee), fkRot[hip] * kneeAxes[side]) < 0f;
         }
 
         // Média, no espaço da coxa, do eixo em torno do qual o joelho dobra nos frames do banco

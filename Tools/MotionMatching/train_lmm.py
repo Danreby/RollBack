@@ -16,9 +16,8 @@ import sys
 import time
 import argparse
 import numpy as np
-import jax
-import jax.numpy as jnp
-import optax
+import torch
+import torch.nn.functional as F
 import quat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,14 +29,13 @@ HIDDEN = {'compressor': 512, 'decompressor': 384, 'stepper': 384, 'projector': 3
 
 # ---------------------------------------------------------------- redes
 
-def init_mlp(key, sizes):
-    """Inicialização igual à nn.Linear do PyTorch: U(-1/sqrt(fan_in), 1/sqrt(fan_in))."""
+def init_mlp(sizes):
+    """Inicialização da nn.Linear do PyTorch: U(-1/sqrt(fan_in), 1/sqrt(fan_in)). Pesos [entrada, saída]."""
     params = []
     for fan_in, fan_out in zip(sizes[:-1], sizes[1:]):
-        key, kw, kb = jax.random.split(key, 3)
         bound = 1.0 / np.sqrt(fan_in)
-        params.append((jax.random.uniform(kw, (fan_in, fan_out), minval=-bound, maxval=bound),
-                       jax.random.uniform(kb, (fan_out,), minval=-bound, maxval=bound)))
+        params.append((torch.empty(fan_in, fan_out).uniform_(-bound, bound).requires_grad_(),
+                       torch.empty(fan_out).uniform_(-bound, bound).requires_grad_()))
     return params
 
 
@@ -49,11 +47,8 @@ def mlp(params, x, act):
     return x
 
 
-def make_optimizer(lr, iters, decay_every=1000, gamma=0.99):
-    # AdamW com AMSGrad e decaimento exponencial (como no código original)
-    schedule = optax.exponential_decay(lr, decay_every, gamma, staircase=True)
-    return optax.chain(optax.scale_by_amsgrad(), optax.add_decayed_weights(0.001),
-                       optax.scale_by_learning_rate(schedule))
+def tensor(a):
+    return torch.from_numpy(np.ascontiguousarray(a))
 
 
 # ---------------------------------------------------------------- dados
@@ -65,20 +60,31 @@ def load():
 
 def rot6_to_matrix(x):
     """[..., 3, 2] (duas colunas) -> matriz ortonormal [..., 3, 3] (Gram-Schmidt)."""
-    c0 = x[..., 0] / jnp.sqrt(jnp.sum(x[..., 0] ** 2, axis=-1, keepdims=True) + 1e-8)
-    c2 = jnp.cross(c0, x[..., 1])
-    c2 = c2 / jnp.sqrt(jnp.sum(c2 ** 2, axis=-1, keepdims=True) + 1e-8)
-    c1 = jnp.cross(c2, c0)
-    return jnp.stack([c0, c1, c2], axis=-1)
+    c0 = x[..., 0] / torch.sqrt((x[..., 0] ** 2).sum(-1, keepdim=True) + 1e-8)
+    c2 = torch.linalg.cross(c0, x[..., 1])
+    c2 = c2 / torch.sqrt((c2 ** 2).sum(-1, keepdim=True) + 1e-8)
+    c1 = torch.linalg.cross(c2, c0)
+    return torch.stack([c0, c1, c2], dim=-1)
 
 
 def fk_matrix(lrot, lpos, parents):
-    grot, gpos = [lrot[..., 0, :, :]], [lpos[..., 0, :]]
+    """Cinemática direta por nível da hierarquia (todos os ossos da mesma profundidade de uma vez)."""
+    depth = [0] * len(parents)
     for i in range(1, len(parents)):
-        p = parents[i]
-        gpos.append(jnp.einsum('...ij,...j->...i', grot[p], lpos[..., i, :]) + gpos[p])
-        grot.append(grot[p] @ lrot[..., i, :, :])
-    return jnp.stack(grot, axis=-3), jnp.stack(gpos, axis=-2)
+        depth[i] = depth[parents[i]] + 1
+    rows, row = [0], {0: 0}                                  # ordem em que os ossos ficam prontos
+    grot, gpos = lrot[..., 0:1, :, :], lpos[..., 0:1, :]
+    for level in range(1, max(depth) + 1):
+        bones = [i for i in range(len(parents)) if depth[i] == level]
+        up = [row[parents[i]] for i in bones]
+        prot = grot[..., up, :, :]
+        gpos = torch.cat([gpos, (prot @ lpos[..., bones, :, None])[..., 0] + gpos[..., up, :]], dim=-2)
+        grot = torch.cat([grot, prot @ lrot[..., bones, :, :]], dim=-3)
+        for i in bones:
+            row[i] = len(rows)
+            rows.append(i)
+    order = [row[i] for i in range(len(parents))]
+    return grot[..., order, :, :], gpos[..., order, :]
 
 
 class Data:
@@ -151,35 +157,32 @@ def train_decompressor(data, iters, seed=1234, batch=64, lr=1e-3):
     nb = data.nb
     parents = data.parents
     nfeat = data.X.shape[1]
-    key = jax.random.PRNGKey(seed)
-    kc, kd = jax.random.split(key)
+    torch.manual_seed(seed)
     params = {
-        'compressor': init_mlp(kc, [data.Cin.shape[1]] + [HIDDEN['compressor']] * 3 + [NLATENT]),
-        'decompressor': init_mlp(kd, [nfeat + NLATENT, HIDDEN['decompressor'], data.Dout.shape[1]]),
+        'compressor': init_mlp([data.Cin.shape[1]] + [HIDDEN['compressor']] * 3 + [NLATENT]),
+        'decompressor': init_mlp([nfeat + NLATENT, HIDDEN['decompressor'], data.Dout.shape[1]]),
     }
-    opt = make_optimizer(lr, iters)
-    opt_state = opt.init(params)
 
-    J = {k: jnp.asarray(v) for k, v in dict(
+    J = {k: tensor(v) for k, v in dict(
         X=data.X, Cin=data.Cin, Ypos=data.Ypos, Ytxy=data.Ytxy, Qpos=data.Qpos, Qtxy=data.Qtxy,
         Yrvel=data.Yrvel, Yrang=data.Yrang, contacts=data.contacts, Cmean=data.Cmean, Cstd=data.Cstd,
         Dmean=data.Dmean, Dstd=data.Dstd, bind=data.bind).items()}
 
     def decode(params, idx):
-        Z = mlp(params['compressor'], (J['Cin'][idx] - J['Cmean']) / J['Cstd'], jax.nn.elu)
-        Y = mlp(params['decompressor'], jnp.concatenate([J['X'][idx], Z], -1), jax.nn.relu) * J['Dstd'] + J['Dmean']
+        Z = mlp(params['compressor'], (J['Cin'][idx] - J['Cmean']) / J['Cstd'], F.elu)
+        Y = mlp(params['decompressor'], torch.cat([J['X'][idx], Z], -1), F.relu) * J['Dstd'] + J['Dmean']
         return Z, Y
 
     def loss_fn(params, idx):
         Z, Y = decode(params, idx)                                   # idx: [B, 2]
         hips, txy, rvel, rang, contacts = split_decompressed(Y, nb)
-        Ytil_txy = jnp.concatenate([J['Ytxy'][idx][:, :, 0:1], txy], axis=2)
-        Ytil_pos = jnp.concatenate([J['Ypos'][idx][:, :, 0:1], hips[:, :, None],
-                                    jnp.broadcast_to(J['bind'][2:], idx.shape + J['bind'][2:].shape)], axis=2)
+        Ytil_txy = torch.cat([J['Ytxy'][idx][:, :, 0:1], txy], dim=2)
+        Ytil_pos = torch.cat([J['Ypos'][idx][:, :, 0:1], hips[:, :, None],
+                                    J['bind'][2:].expand(tuple(idx.shape) + tuple(J['bind'][2:].shape))], dim=2)
         Grot, Gpos = fk_matrix(rot6_to_matrix(Ytil_txy), Ytil_pos, parents)
-        R0 = jnp.swapaxes(Grot[:, :, 0:1], -1, -2)
+        R0 = Grot[:, :, 0:1].transpose(-1, -2)
         Qtil_rot = R0 @ Grot
-        Qtil_pos = jnp.einsum('...ij,...j->...i', R0, Gpos - Gpos[:, :, 0:1])
+        Qtil_pos = (R0 @ (Gpos - Gpos[:, :, 0:1])[..., None])[..., 0]
         Qtil_txy = Qtil_rot[..., :2]
 
         gnd_hips, gnd_txy = J['Ypos'][idx][:, :, 1], J['Ytxy'][idx]
@@ -188,42 +191,45 @@ def train_decompressor(data, iters, seed=1234, batch=64, lr=1e-3):
         def d(a):
             return (a[:, 1] - a[:, 0]) / DT
 
-        loss = (jnp.mean(75.0 * jnp.abs(gnd_hips - hips))
-                + jnp.mean(10.0 * jnp.abs(gnd_txy - Ytil_txy))
-                + jnp.mean(2.0 * jnp.abs(J['Yrvel'][idx] - rvel))
-                + jnp.mean(2.0 * jnp.abs(J['Yrang'][idx] - rang))
-                + jnp.mean(2.0 * jnp.abs(J['contacts'][idx] - contacts))
-                + jnp.mean(15.0 * jnp.abs(gnd_Qpos - Qtil_pos))
-                + jnp.mean(5.0 * jnp.abs(gnd_Qtxy - Qtil_txy))
-                + jnp.mean(10.0 * jnp.abs(d(gnd_hips) - d(hips)))
-                + jnp.mean(1.75 * jnp.abs(d(gnd_txy) - d(Ytil_txy)))
-                + jnp.mean(2.0 * jnp.abs(d(gnd_Qpos) - d(Qtil_pos)))
-                + jnp.mean(0.75 * jnp.abs(d(gnd_Qtxy) - d(Qtil_txy)))
-                + jnp.mean(0.1 * jnp.abs(Z)) + jnp.mean(0.1 * jnp.square(Z))
-                + jnp.mean(0.01 * jnp.abs(d(Z))))
+        loss = (torch.mean(75.0 * torch.abs(gnd_hips - hips))
+                + torch.mean(10.0 * torch.abs(gnd_txy - Ytil_txy))
+                + torch.mean(2.0 * torch.abs(J['Yrvel'][idx] - rvel))
+                + torch.mean(2.0 * torch.abs(J['Yrang'][idx] - rang))
+                + torch.mean(2.0 * torch.abs(J['contacts'][idx] - contacts))
+                + torch.mean(15.0 * torch.abs(gnd_Qpos - Qtil_pos))
+                + torch.mean(5.0 * torch.abs(gnd_Qtxy - Qtil_txy))
+                + torch.mean(10.0 * torch.abs(d(gnd_hips) - d(hips)))
+                + torch.mean(1.75 * torch.abs(d(gnd_txy) - d(Ytil_txy)))
+                + torch.mean(2.0 * torch.abs(d(gnd_Qpos) - d(Qtil_pos)))
+                + torch.mean(0.75 * torch.abs(d(gnd_Qtxy) - d(Qtil_txy)))
+                + torch.mean(0.1 * torch.abs(Z)) + torch.mean(0.1 * torch.square(Z))
+                + torch.mean(0.01 * torch.abs(d(Z))))
         return loss
-
-    @jax.jit
-    def step(params, opt_state, idx):
-        loss, grads = jax.value_and_grad(loss_fn)(params, idx)
-        updates, opt_state = opt.update(grads, opt_state, params)
-        return optax.apply_updates(params, updates), opt_state, loss
 
     rng = np.random.default_rng(seed)
     n = len(data.X)
-    params = run_loop('decompressor', step, params, opt_state, iters,
+    params = run_loop('decompressor', loss_fn, params, lr, iters,
                       lambda: (lambda i: np.stack([i, data.next[i]], 1))(rng.integers(0, n, batch)))
 
-    Z = np.asarray(mlp(params['compressor'], (J['Cin'] - J['Cmean']) / J['Cstd'], jax.nn.elu))
+    with torch.no_grad():
+        Z = mlp(params['compressor'], (J['Cin'] - J['Cmean']) / J['Cstd'], F.elu).numpy()
     return params, Z
 
 
-def run_loop(name, step, params, opt_state, iters, make_batch, report=1000):
+def run_loop(name, loss_fn, params, lr, iters, make_batch, report=1000):
+    # AdamW com AMSGrad e decaimento exponencial (como no código original)
+    layers = [layer for net in params.values() for layer in net] if isinstance(params, dict) else params
+    opt = torch.optim.AdamW([p for layer in layers for p in layer], lr=lr, amsgrad=True, weight_decay=0.001)
+    schedule = torch.optim.lr_scheduler.StepLR(opt, 1000, 0.99)
     t0, rolling = time.time(), None
     for i in range(iters):
-        params, opt_state, loss = step(params, opt_state, make_batch())
+        opt.zero_grad()
+        loss = loss_fn(params, tensor(make_batch()))
+        loss.backward()
+        opt.step()
+        schedule.step()
         if i % 100 == 0:
-            l = float(loss)
+            l = loss.item()
             rolling = l if rolling is None else rolling * 0.95 + l * 0.05
         if i % report == 0 or i == iters - 1:
             print(f"[{name}] {i:7d} loss {rolling:.4f}  ({time.time() - t0:.0f}s)", flush=True)
@@ -243,29 +249,21 @@ def train_stepper(data, Z, iters, seed=1234, batch=64, window=20, lr=1e-3):
     mean_out = np.concatenate([dX.mean(0), dZ.mean(0)]).astype(np.float32)
     std_out = np.concatenate([np.full(nfeat, dX.std()), np.full(NLATENT, dZ.std())]).astype(np.float32)
 
-    params = init_mlp(jax.random.PRNGKey(seed), [nfeat + NLATENT, HIDDEN['stepper'], HIDDEN['stepper'], nfeat + NLATENT])
-    opt = make_optimizer(lr, iters)
-    opt_state = opt.init(params)
-    JX, JZ = jnp.asarray(X), jnp.asarray(Z.astype(np.float32))
-    mi, si, mo, so = map(jnp.asarray, (mean_in, std_in, mean_out, std_out))
+    params = init_mlp([nfeat + NLATENT, HIDDEN['stepper'], HIDDEN['stepper'], nfeat + NLATENT])
+    JX, JZ = tensor(X), tensor(Z.astype(np.float32))
+    mi, si, mo, so = map(tensor, (mean_in, std_in, mean_out, std_out))
 
     def loss_fn(params, idx):                                      # idx: [B, window]
         Xg, Zg = JX[idx], JZ[idx]
         xs, zs = [Xg[:, 0]], [Zg[:, 0]]
         for _ in range(1, window):
-            out = mlp(params, (jnp.concatenate([xs[-1], zs[-1]], -1) - mi) / si, jax.nn.relu) * so + mo
+            out = mlp(params, (torch.cat([xs[-1], zs[-1]], -1) - mi) / si, F.relu) * so + mo
             xs.append(xs[-1] + DT * out[:, :nfeat])
             zs.append(zs[-1] + DT * out[:, nfeat:])
-        Xt, Zt = jnp.stack(xs, 1), jnp.stack(zs, 1)
+        Xt, Zt = torch.stack(xs, 1), torch.stack(zs, 1)
         dv = lambda a: (a[:, 1:] - a[:, :-1]) / DT
-        return (jnp.mean(2.0 * jnp.abs(Xg - Xt)) + jnp.mean(7.5 * jnp.abs(Zg - Zt))
-                + jnp.mean(0.2 * jnp.abs(dv(Xg) - dv(Xt))) + jnp.mean(0.5 * jnp.abs(dv(Zg) - dv(Zt))))
-
-    @jax.jit
-    def step(params, opt_state, idx):
-        loss, grads = jax.value_and_grad(loss_fn)(params, idx)
-        updates, opt_state = opt.update(grads, opt_state, params)
-        return optax.apply_updates(params, updates), opt_state, loss
+        return (torch.mean(2.0 * torch.abs(Xg - Xt)) + torch.mean(7.5 * torch.abs(Zg - Zt))
+                + torch.mean(0.2 * torch.abs(dv(Xg) - dv(Xt))) + torch.mean(0.5 * torch.abs(dv(Zg) - dv(Zt))))
 
     # janelas seguindo o próximo frame (os ciclos dão a volta)
     chains = np.zeros((len(X), window), int)
@@ -273,7 +271,7 @@ def train_stepper(data, Z, iters, seed=1234, batch=64, window=20, lr=1e-3):
     for k in range(1, window):
         chains[:, k] = nxt[chains[:, k - 1]]
     rng = np.random.default_rng(seed)
-    params = run_loop('stepper', step, params, opt_state, iters, lambda: chains[rng.integers(0, len(X), batch)])
+    params = run_loop('stepper', loss_fn, params, lr, iters, lambda: chains[rng.integers(0, len(X), batch)])
     return params, dict(mean_in=mean_in, std_in=std_in, mean_out=mean_out, std_out=std_out)
 
 
@@ -304,7 +302,7 @@ def predict_trajectory(v0, a0, vd, yaw0, w0, yawd, hv, hr, times):
 
 def random_trajectories(n, rng):
     """Trajetórias (espaço do personagem, virado para +Z) parecidas com as do jogo."""
-    speeds = np.array([0.0, 2.4, 4.8, 7.0, 12.5])
+    speeds = np.array([0.0, 2.0, 4.8, 7.0, 12.5])
     def pick_speed(k):
         base = speeds[rng.integers(0, len(speeds), k)]
         return np.where(base > 0, base * rng.uniform(0.6, 1.15, k), 0.0) * (rng.random(k) > 0.05)
@@ -353,28 +351,20 @@ def train_projector(data, Z, iters, seed=1234, batch=64, lr=1e-3, pool=400000):
     mean_out = np.concatenate([X.mean(0), Z.mean(0)]).astype(np.float32)
     std_out = np.concatenate([np.full(nfeat, X.std()), np.full(NLATENT, Z.std())]).astype(np.float32)
 
-    params = init_mlp(jax.random.PRNGKey(seed), [nfeat] + [HIDDEN['projector']] * 4 + [nfeat + NLATENT])
-    opt = make_optimizer(lr, iters)
-    opt_state = opt.init(params)
-    JX, JZ = jnp.asarray(X), jnp.asarray(Z.astype(np.float32))
-    Xsq = jnp.sum(JX ** 2, -1)
-    mi, si, mo, so = map(jnp.asarray, (mean_in, std_in, mean_out, std_out))
+    params = init_mlp([nfeat] + [HIDDEN['projector']] * 4 + [nfeat + NLATENT])
+    JX, JZ = tensor(X), tensor(Z.astype(np.float32))
+    Xsq = (JX ** 2).sum(-1)
+    mi, si, mo, so = map(tensor, (mean_in, std_in, mean_out, std_out))
 
     def loss_fn(params, query):
-        dist = jnp.sum(query ** 2, -1, keepdims=True) - 2 * query @ JX.T + Xsq[None]
-        ngh = jnp.argmin(dist, -1)
+        dist = (query ** 2).sum(-1, keepdim=True) - 2 * query @ JX.T + Xsq[None]
+        ngh = dist.argmin(-1)
         Xg, Zg = JX[ngh], JZ[ngh]
-        out = mlp(params, (query - mi) / si, jax.nn.relu) * so + mo
+        out = mlp(params, (query - mi) / si, F.relu) * so + mo
         Xt, Zt = out[:, :nfeat], out[:, nfeat:]
-        Dg = jnp.sqrt(jnp.sum((Xg - query) ** 2, -1) + 1e-8)
-        Dt = jnp.sqrt(jnp.sum((Xt - query) ** 2, -1) + 1e-8)
-        return jnp.mean(1.0 * jnp.abs(Xg - Xt)) + jnp.mean(5.0 * jnp.abs(Zg - Zt)) + jnp.mean(0.3 * jnp.abs(Dg - Dt))
-
-    @jax.jit
-    def step(params, opt_state, query):
-        loss, grads = jax.value_and_grad(loss_fn)(params, query)
-        updates, opt_state = opt.update(grads, opt_state, params)
-        return optax.apply_updates(params, updates), opt_state, loss
+        Dg = torch.sqrt(((Xg - query) ** 2).sum(-1) + 1e-8)
+        Dt = torch.sqrt(((Xt - query) ** 2).sum(-1) + 1e-8)
+        return torch.mean(1.0 * torch.abs(Xg - Xt)) + torch.mean(5.0 * torch.abs(Zg - Zt)) + torch.mean(0.3 * torch.abs(Dg - Dt))
 
     def make_batch():
         i = rng.integers(0, len(X), batch)
@@ -394,14 +384,14 @@ def train_projector(data, Z, iters, seed=1234, batch=64, lr=1e-3, pool=400000):
         q[flip, cols] = onehot[flip]
         return q.astype(np.float32)
 
-    params = run_loop('projector', step, params, opt_state, iters, make_batch)
+    params = run_loop('projector', loss_fn, params, lr, iters, make_batch)
     return params, dict(mean_in=mean_in, std_in=std_in, mean_out=mean_out, std_out=std_out)
 
 
 # ---------------------------------------------------------------- main
 
 def to_numpy(params):
-    return [(np.asarray(w), np.asarray(b)) for w, b in params]
+    return [(w.detach().numpy(), b.detach().numpy()) for w, b in params]
 
 
 def save_mlp(path, layers, norm, **extra):
@@ -419,9 +409,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('stage', nargs='?', default='all', choices=['decompressor', 'stepper', 'projector', 'all'])
     ap.add_argument('--iters', type=int, default=None)
+    ap.add_argument('--threads', type=int, default=4)
     args = ap.parse_args()
+    torch.set_num_threads(args.threads)
     data = Data(load())
-    print(f"banco: {len(data.X)} frames, {data.nb} ossos, {data.X.shape[1]} features; jax {jax.devices()}")
+    print(f"banco: {len(data.X)} frames, {data.nb} ossos, {data.X.shape[1]} features; torch {torch.__version__}, {torch.get_num_threads()} threads")
 
     if args.stage in ('decompressor', 'all'):
         params, Z = train_decompressor(data, args.iters or 80000)

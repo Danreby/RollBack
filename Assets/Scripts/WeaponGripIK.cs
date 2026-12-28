@@ -35,6 +35,8 @@ public class WeaponGripIK : MonoBehaviour
 
     private Animator animator;
     private PlayerCombat combat;
+    private WeaponSheath sheath;
+    private WeaponDraw draw;
     private int gripLayer = -1;
     private float actionWeight;
     private Transform upperArm, lowerArm, hand, indexRoot, littleRoot;
@@ -64,6 +66,8 @@ public class WeaponGripIK : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         combat   = GetComponent<PlayerCombat>();
+        sheath   = GetComponent<WeaponSheath>();
+        draw     = GetComponent<WeaponDraw>();
         if (animator == null || !animator.isHuman)
             return;
 
@@ -88,8 +92,11 @@ public class WeaponGripIK : MonoBehaviour
     {
         // Roda antes da avaliação do Animator neste frame
         if (gripLayer >= 0 && combat != null)
-            animator.SetLayerWeight(gripLayer, combat.WeaponBlend);
+            animator.SetLayerWeight(gripLayer, combat.WeaponBlend * HandsOnWeapon);
     }
+
+    // 0 com a arma nas costas (parkour, sacar e guardar): os dedos e a mão de apoio ficam com a animação
+    private float HandsOnWeapon => (sheath != null ? 1f - sheath.Weight : 1f) * (draw != null ? draw.HandWeight : 1f);
 
     private void LateUpdate()
     {
@@ -97,7 +104,7 @@ public class WeaponGripIK : MonoBehaviour
         MirrorFingers(weapon);
 
         bool rigReady = hand != null && upperArm != null && lowerArm != null && indexRoot != null && littleRoot != null;
-        bool allowed  = offHandIK && weapon != null && weapon.allowOffHandGrip && weapon.offhand == null && rigReady
+        bool allowed  = offHandIK && weapon != null && weapon.allowOffHandGrip && weapon.offhand == null && rigReady && HandsOnWeapon >= 1f
                         && (!combat.IsAttacking || (combat.CurrentAttack != null && combat.CurrentAttack.twoHanded));
         actionWeight = Mathf.MoveTowards(actionWeight, allowed ? 1f : 0f, blendSpeed * Time.deltaTime);
         if (actionWeight <= 0f || weapon == null || !rigReady)
@@ -117,7 +124,7 @@ public class WeaponGripIK : MonoBehaviour
             return;
 
         Quaternion handRotation = hand.rotation;
-        SolveTwoBone(upperArm, lowerArm, hand, hand.position - axis * (along * weight));
+        TwoBoneIK.Solve(upperArm, lowerArm, hand, hand.position - axis * (along * weight));
         // A mão mantém a orientação da animação: o punho só desliza pelo cabo
         hand.rotation = handRotation;
     }
@@ -128,7 +135,7 @@ public class WeaponGripIK : MonoBehaviour
         if (rightFingers == null)
             return;
         bool dual = weapon != null && weapon.offhand != null && weapon.offhand != weapon;
-        mirrorWeight = Mathf.MoveTowards(mirrorWeight, dual ? combat.WeaponBlend : 0f, blendSpeed * Time.deltaTime);
+        mirrorWeight = Mathf.MoveTowards(mirrorWeight, dual ? combat.WeaponBlend * HandsOnWeapon : 0f, blendSpeed * Time.deltaTime);
         if (mirrorWeight <= 0f)
             return;
         for (int i = 0; i < rightFingers.Length; i++)
@@ -139,29 +146,5 @@ public class WeaponGripIK : MonoBehaviour
             Quaternion q = r.localRotation;
             l.localRotation = Quaternion.Slerp(l.localRotation, new Quaternion(-q.x, -q.y, q.z, q.w), mirrorWeight);
         }
-    }
-
-    // IK analítico de dois ossos: ajusta o cotovelo para a distância ombro-alvo e gira o braço até o alvo.
-    private static void SolveTwoBone(Transform upper, Transform lower, Transform end, Vector3 target)
-    {
-        Vector3 a = upper.position, b = lower.position, c = end.position;
-        float lab = Vector3.Distance(a, b);
-        float lbc = Vector3.Distance(b, c);
-        if (lab < 1e-4f || lbc < 1e-4f)
-            return;
-        float lat = Mathf.Clamp(Vector3.Distance(a, target), Mathf.Abs(lab - lbc) + 1e-4f, lab + lbc - 1e-4f);
-
-        // Cotovelo: abre/fecha no plano atual do braço
-        Vector3 ba = a - b, bc = c - b;
-        Vector3 bendAxis = Vector3.Cross(ba, bc);
-        if (bendAxis.sqrMagnitude > 1e-10f)
-        {
-            float current = Vector3.Angle(ba, bc);
-            float desired = Mathf.Acos(Mathf.Clamp((lab * lab + lbc * lbc - lat * lat) / (2f * lab * lbc), -1f, 1f)) * Mathf.Rad2Deg;
-            lower.rotation = Quaternion.AngleAxis(desired - current, bendAxis.normalized) * lower.rotation;
-        }
-
-        // Ombro: aponta o braço (já com o cotovelo no ângulo certo) para o alvo
-        upper.rotation = Quaternion.FromToRotation(end.position - a, target - a) * upper.rotation;
     }
 }

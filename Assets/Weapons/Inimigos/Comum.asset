@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde2b52debccf204183d049df422f9a2, type: 3}
+  m_Name: Comum
+  m_EditorClassIdentifier: 
+  profile: Comum
+  attacks:
+  - name: Corte
+    state: Attack
+    clip: {fileID: 3094330708855449807, guid: ef751e951ed91ed4fbc94d82726c9eed, type: 3}
+    hitWindow: {x: 0.212, y: 0.303}
+    speed: 1
+    damage: 1
+    kind: 0
+    chained: 0
+    weight: 3
+    glintBone: 0
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Pancada de escudo
+    state: M-ShieldPush
+    clip: {fileID: 3094330708855449807, guid: 39df77266a31a2547b7cc6c67a54a62c, type: 3}
+    hitWindow: {x: 0.241, y: 0.37}
+    speed: 1
+    damage: 0.8
+    kind: 0
+    chained: 0
+    weight: 1
+    glintBone: 17
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: "Empurr\xE3o de escudo"
+    state: ShieldBash
+    clip: {fileID: 7400000, guid: 3a195dc1fa1a5926e738da0669f2e074, type: 3}
+    hitWindow: {x: 0.06, y: 0.156}
+    speed: 0.8
+    damage: 0.7
+    kind: 0
+    chained: 0
+    weight: 1
+    glintBone: 17
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Soco de escudo
+    state: AttackLeft
+    clip: {fileID: 3094330708855449807, guid: fcae9c41b8da9dc46974f5351a44bb66, type: 3}
+    hitWindow: {x: 0.227, y: 0.318}
+    speed: 1
+    damage: 1
+    kind: 0
+    chained: 0
+    weight: 2
+    glintBone: 17
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Estocada
+    state: F-Thrust
+    clip: {fileID: 3094330708855449807, guid: 8427f593ea039e74fb73c8088e896c9a, type: 3}
+    hitWindow: {x: 0.256, y: 0.337}
+    speed: 1.1
+    damage: 1
+    kind: 0
+    chained: 1
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+  - name: Investida com escudo
+    state: ShieldDash
+    clip: {fileID: 7400000, guid: e87e812af496a5fed142697224dc9044, type: 3}
+    hitWindow: {x: 0.061, y: 0.142}
+    speed: 0.9
+    damage: 1.1
+    kind: 1
+    chained: 0
+    weight: 1
+    glintBone: 17
+    rhythm: {x: 0.7, y: 1.25, z: 0.8}
+  - name: Machadada
+    state: Overhead
+    clip: {fileID: 7400000, guid: f06d287397cc97171302dd757dd958a4, type: 3}
+    hitWindow: {x: 0.261, y: 0.32}
+    speed: 0.9
+    damage: 1.6
+    kind: 2
+    chained: 0
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.7, y: 1.25, z: 0.8}
+  guards:
+  - state: GuardShield
+    clip: {fileID: 7400000, guid: b38efb09953d3bc85ae77a1068242081, type: 3}
+  - state: Idle
+    clip: {fileID: 3094330708855449807, guid: d4532f1415d75034a8a42ade4be07f5c, type: 3}
+  - state: F-GuardOpen
+    clip: {fileID: 3094330708855449807, guid: 6abe61edacb78c74489739f89ec126bc, type: 3}
+  moveState: MoveShield
+  hitFront:
+  - state: HitFront
+    clip: {fileID: 7400000, guid: 77214854f62866c4db0d2b1999fcdf96, type: 3}
+  - state: HitDamage
+    clip: {fileID: 3094330708855449807, guid: e191b1e6013333f4f8fcf7db4018a4d2, type: 3}
+  - state: HitFront2
+    clip: {fileID: 7400000, guid: acbe57a104d8c114c8487055894b3188, type: 3}
+  hitBack:
+    state: HitBack
+    clip: {fileID: 7400000, guid: f2283fcc1389144489d8a3ed7a005b1c, type: 3}
+  hitLeft:
+    state: HitLeft
+    clip: {fileID: 7400000, guid: e6b48830c0e82694daca1c0281422e0e, type: 3}
+  hitRight:
+    state: HitRight
+    clip: {fileID: 7400000, guid: 4a8c4ee06f0c2c942b970ffc15726000, type: 3}
+  hitHeavy:
+  - state: ShieldBreak
+    clip: {fileID: 7400000, guid: 2027d86b92a32731980c4767713efc0b, type: 3}
+  - state: HitHeavy
+    clip: {fileID: 7400000, guid: 00da53bccc2999e4f82c7868a620854c, type: 3}
+  shrug:
+    state: 
+    clip: {fileID: 0}
+  stunned:
+    state: Stunned
+    clip: {fileID: 7400000, guid: 5b3833fc8bf3c7d4eb21a48c14ead54b, type: 3}
+  deaths:
+  - state: M-Death
+    clip: {fileID: -6298473264308222846, guid: 467a90ea10589e644a7cd6578adc8fb7, type: 3}
+  - state: Knockdown
+    clip: {fileID: 7400000, guid: 7f0b16d67db4d0349993822251b989b3, type: 3}
+  getUpState: 
+  showShield: 1
+  weaponScale: 1

@@ -149,7 +149,8 @@ public class TargetLock : MonoBehaviour
 
     private void UpdateFlick(float mouseX)
     {
-        if (flickThreshold <= 0f || Time.time < flickCooldownUntil)
+        // Frame sem movimento não conta como mudança de lado (acima de ~125 FPS o mouse não manda evento todo frame)
+        if (flickThreshold <= 0f || mouseX == 0f || Time.time < flickCooldownUntil)
             return;
         if (Time.time - flickTime > 0.15f || Mathf.Sign(mouseX) != Mathf.Sign(flickAccum))
         {

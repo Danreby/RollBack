@@ -27,11 +27,14 @@ using UnityEngine;
 // Arsenal: as armas pegas (F) ficam guardadas; 1 = punhos, 2..5 = armas, G larga a arma da mão.
 [RequireComponent(typeof(ThirdPersonController))]
 [DefaultExecutionOrder(-50)]
-public class PlayerCombat : MonoBehaviour
+public partial class PlayerCombat : MonoBehaviour
 {
-    private enum ActionState { None, Attack, Recovery, Dodge, Stagger, Down }
+    private enum ActionState { None, Attack, Recovery, Dodge, Stagger, Down, Scripted }
     private enum Chain { Light, Heavy, Air, Special }
     private enum SlamPhase { None, Rising, Diving, Impact }
+
+    [Tooltip("Tempo (s) em guarda depois do último golpe dado ou recebido, desarmado")]
+    public float combatStanceTime = 5f;
 
     [Header("Golpes")]
     [Tooltip("Golpes sem arma")]
@@ -43,7 +46,7 @@ public class PlayerCombat : MonoBehaviour
 
     [Header("Distância de ataque")]
     [Tooltip("Velocidade máxima do avanço automático até o alvo (m/s)")]
-    public float lungeSpeed = 9f;
+    public float lungeTopSpeed = 15f;
     [Tooltip("Só avança sozinho até alvos mais perto que isso")]
     public float lungeMaxDistance = 5f;
     [Tooltip("Menor fração do passo da animação mantida ao encurtar (menos que isso e os pés deslizam demais)")]
@@ -142,10 +145,14 @@ public class PlayerCombat : MonoBehaviour
     private ThirdPersonController controller;
     private PlayerInputReader input;
     private Animator animator;
+    private MotionMatchingLocomotion locomotion;
+    private ParkourController parkour;
     private Health health;
     private MeleeWeapon weapon;
     private readonly List<MeleeWeapon> arsenal = new List<MeleeWeapon>();
     private readonly List<WeaponPickup> nearbyPickups = new List<WeaponPickup>();
+    private WeaponPickup promptPickup;
+    private string promptText;
 
     private ActionState state;
     private Chain chain;
@@ -173,6 +180,9 @@ public class PlayerCombat : MonoBehaviour
     private Vector3 hurtKnockVelocity;
     private bool gettingUp;
     private float perfectDodgeReadyTime;
+    private bool alternateDash; // investida dos punhos: esquerda e direita se revezam
+    private PlayerDefense defense;
+    private float staggerCancelTime;
 
     // Quão rápido (m/s por segundo) o embalo herdado de um ataque em corrida se dissipa
     private const float momentumDecay = 35f;
@@ -209,10 +219,14 @@ public class PlayerCombat : MonoBehaviour
     // 0 = mão aberta, 1 = mão fechada na arma (transição suave ao pegar/largar)
     public float WeaponBlend => weaponBlend;
     public WeaponMoveset CurrentMoveset => weapon != null && weapon.moveset != null ? weapon.moveset : unarmedMoveset;
+    // Mira travada ou luta recente: desarmado, o personagem fica em guarda em vez de à vontade
+    public bool InCombat => controller.LockTarget != null || Time.time < combatUntil;
     // Postura da locomoção (Motion Matching): 0 desarmado, 1 espada de duas mãos, 2 arma de uma mão
     public int LocomotionStance => CurrentMoveset != null ? CurrentMoveset.locomotionStance : 0;
     // Alvo que o próximo golpe vai mirar (o HUD mostra um marcador nele)
     public Health PreviewTarget { get; private set; }
+
+    private float combatUntil;
 
     private bool AttackBuffered   => Time.time <= attackBufferedUntil;
     private bool HeavyBuffered    => Time.time <= heavyBufferedUntil;
@@ -225,6 +239,9 @@ public class PlayerCombat : MonoBehaviour
         controller = GetComponent<ThirdPersonController>();
         input      = GetComponent<PlayerInputReader>();
         animator   = GetComponent<Animator>();
+        locomotion = GetComponent<MotionMatchingLocomotion>();
+        parkour    = GetComponent<ParkourController>();
+        defense    = GetComponent<PlayerDefense>();
         health     = GetComponent<Health>();
         if (targetLock == null)
             targetLock = GetComponent<TargetLock>();
@@ -250,9 +267,10 @@ public class PlayerCombat : MonoBehaviour
 
     // ---- Pedidos (input do jogador ou código/testes) ----
 
-    public void RequestAttack()   { attackBufferedUntil   = Time.time + inputBufferTime; }
-    public void RequestHeavy()    { heavyBufferedUntil    = Time.time + inputBufferTime; }
-    public void RequestLauncher() { launcherBufferedUntil = Time.time + inputBufferTime; }
+    // Só um golpe fica guardado: o último botão apertado vence
+    public void RequestAttack()   { ClearAttackBuffers(); attackBufferedUntil   = Time.time + inputBufferTime; }
+    public void RequestHeavy()    { ClearAttackBuffers(); heavyBufferedUntil    = Time.time + inputBufferTime; }
+    public void RequestLauncher() { ClearAttackBuffers(); launcherBufferedUntil = Time.time + inputBufferTime; }
     public void RequestDodge()    { dodgeBufferedUntil    = Time.time + inputBufferTime * 0.6f; }
 
     private void ClearAttackBuffers()
@@ -260,6 +278,7 @@ public class PlayerCombat : MonoBehaviour
         attackBufferedUntil   = -1f;
         heavyBufferedUntil    = -1f;
         launcherBufferedUntil = -1f;
+        strikeFromInput       = false;
     }
 
     // ---- Arsenal ----
@@ -293,7 +312,7 @@ public class PlayerCombat : MonoBehaviour
     {
         if (next != null && !arsenal.Contains(next))
             return;
-        if (state != ActionState.None)
+        if (!KeepComboOnSwitch() && state != ActionState.None)
             EndAction(0.15f);
         if (weapon != null)
             weapon.SetTrail(false);
@@ -302,6 +321,7 @@ public class PlayerCombat : MonoBehaviour
             if (w != null && w.TryGetComponent(out WeaponPickup pickup))
                 pickup.SetHolstered(w != weapon);
         WeaponChanged?.Invoke(weapon);
+        ShowWeaponSwitch();
     }
 
     // Tecla numérica: 1 = punhos, as outras são o atalho de cada arma (MeleeWeapon.slot)
@@ -351,19 +371,27 @@ public class PlayerCombat : MonoBehaviour
             }
         }
 
-        bool canPick = nearest != null && free && controller.IsGrounded;
-        CombatHUD.SetPrompt(this, canPick ? $"[F] Pegar {nearest.Weapon.DisplayName}" : null);
+        // Com um inimigo de postura quebrada ao alcance, o F é da finalização
+        bool canPick = nearest != null && free && controller.IsGrounded && (defense == null || !defense.CanFinish);
+        if (canPick && nearest != promptPickup)
+        {
+            // O texto só é montado quando a arma mais próxima muda (não a cada frame)
+            promptPickup = nearest;
+            promptText   = $"[F] Pegar {nearest.Weapon.DisplayName}";
+        }
+        CombatHUD.SetPrompt(this, canPick ? promptText : null);
         if (input == null)
             return;
         if (canPick && input.InteractPressed)
         {
+            input.InteractPressed = false; // o mesmo F não pode também entrar na arena
             nearest.Equip(this);
             return;
         }
         if (input.DropPressed && weapon != null && free)
             DropWeapon(weapon);
-        else if (input.WeaponSlotPressed > 0 && (free || (state == ActionState.Attack && NormalizedTime >= currentAttack.recoveryTime)))
-            SwitchToSlot(input.WeaponSlotPressed);
+        else
+            UpdateSlotInput(free);
     }
 
     // ---- Loop ----
@@ -373,8 +401,6 @@ public class PlayerCombat : MonoBehaviour
         if (input != null)
         {
             if (input.AttackPressed)   RequestAttack();
-            if (input.HeavyPressed)    RequestHeavy();
-            if (input.LauncherPressed) RequestLauncher();
             if (input.DodgePressed)    RequestDodge();
         }
 
@@ -382,6 +408,7 @@ public class PlayerCombat : MonoBehaviour
         UpdateWeaponBlend(Time.deltaTime);
         if (controller.IsGrounded && state != ActionState.Attack)
             airAttacksUsed = 0;
+        UpdateOffense(Time.deltaTime);
         PreviewTarget = state == ActionState.None ? FindTarget(DesiredDirection()) : attackTarget;
 
         switch (state)
@@ -404,11 +431,23 @@ public class PlayerCombat : MonoBehaviour
             case ActionState.Down:
                 UpdateDown(Time.deltaTime);
                 break;
+            // Scripted: quem conduz é o passo fantasma ou a finalização
         }
 
-        // Logo depois de levar um golpe (ou caído) não apanha de novo
-        if (health != null && (Time.time < hurtInvulnerableUntil || state == ActionState.Down))
-            health.Invulnerable = true;
+        RefreshInvulnerability();
+    }
+
+    // Único lugar que decide se o player pode apanhar: no meio da esquiva, logo depois de levar um
+    // golpe ou caído ele é invencível; fora disso, nunca (recalculado todo frame, não "gruda" ligado).
+    private void RefreshInvulnerability()
+    {
+        if (health == null)
+            return;
+        float n = NormalizedTime;
+        bool dodging = state == ActionState.Dodge && n >= dodgeInvulnerability.x && n <= dodgeInvulnerability.y;
+        bool climbing = parkour != null && parkour.IsCommitted;
+        health.Invulnerable = dodging || climbing || state == ActionState.Down || state == ActionState.Scripted
+                              || Time.time < hurtInvulnerableUntil;
     }
 
     private void LateUpdate()
@@ -421,11 +460,11 @@ public class PlayerCombat : MonoBehaviour
         }
 
         float n    = NormalizedTime;
-        int window = FindActiveWindow(currentAttack, lastNormalizedTime, n);
+        int window = windowsClosed ? -1 : FindActiveWindow(currentAttack, lastNormalizedTime, n);
         lastNormalizedTime = n;
 
         if (weapon != null)
-            weapon.SetTrail(IsNearAnyWindow(currentAttack, n) || slamPhase == SlamPhase.Diving);
+            weapon.SetTrail(!windowsClosed && (IsNearAnyWindow(currentAttack, n) || slamPhase == SlamPhase.Diving));
 
         if (window != swingWindow)
         {
@@ -435,7 +474,9 @@ public class PlayerCombat : MonoBehaviour
                 blades[i].hasPrev    = false;
                 blades[i].hasPrevTip = false;
             }
-            hitThisWindow.Clear();
+            // Na queda, quem a onda de choque já acertou não apanha de novo da lâmina
+            if (slamPhase != SlamPhase.Impact)
+                hitThisWindow.Clear();
             if (window >= 0)
                 SwingStarted?.Invoke();
         }
@@ -454,6 +495,7 @@ public class PlayerCombat : MonoBehaviour
                 blade.prevB   = blade.b;
                 blade.hasPrev = true;
             }
+            NoteCut(blade.prevB, blade.b);
             Sweep(blade.prevA, blade.prevB, blade.a, blade.b, blade.radius);
             blade.prevA = blade.a;
             blade.prevB = blade.b;
@@ -467,12 +509,15 @@ public class PlayerCombat : MonoBehaviour
     private void TryStartFromNeutral()
     {
         WeaponMoveset set = CurrentMoveset;
+        // Na parede, escorregando ou carregando o pulo, atacar larga o movimento; subindo uma beirada, espera acabar
+        if (parkour != null && parkour.IsActive && (AnyAttackBuffered || DodgeBuffered) && !parkour.YieldToCombat(AnyAttackBuffered))
+            return;
         if (DodgeBuffered && CanStartDodge())
         {
             StartDodge();
             return;
         }
-        if (set == null || !AnyAttackBuffered)
+        if (set == null || !AnyAttackBuffered || StartVariant(set))
             return;
 
         if (controller.IsGrounded)
@@ -485,10 +530,10 @@ public class PlayerCombat : MonoBehaviour
                 if (dash != null)
                     StartAttack(dash, Chain.Special, 0);
                 else
-                    StartChain(Chain.Light, 0);
+                    StartChain(Chain.Light, ResumeIndex());
             }
             else if (HeavyBuffered)
-                StartChain(Chain.Heavy, 0);
+                StartChain(Chain.Heavy, ResumeIndex());
         }
         else
         {
@@ -537,7 +582,9 @@ public class PlayerCombat : MonoBehaviour
             return null;
         Vector3 velocity = controller.Controller.velocity;
         velocity.y = 0f;
-        return velocity.magnitude >= dashAttackMinSpeed ? set.dashAttack : null;
+        if (velocity.magnitude < dashAttackMinSpeed)
+            return null;
+        return alternateDash && IsValid(set.dashAttackAlternate) ? set.dashAttackAlternate : set.dashAttack;
     }
 
     private void StartAttack(AttackData attack, Chain which, int index)
@@ -547,22 +594,26 @@ public class PlayerCombat : MonoBehaviour
 
         // O embalo de um ataque em corrida não some de uma vez ao encadear o próximo golpe.
         carryMomentum = state == ActionState.Attack ? transform.forward * CarrySpeed() : Vector3.zero;
+        // Emendado em outro golpe, o clipe entra depois da volta à guarda que ele tem no começo
+        float entry = state == ActionState.Attack ? attack.chainStart : 0f;
+        if (CurrentMoveset != null && (attack == CurrentMoveset.dashAttack || attack == CurrentMoveset.dashAttackAlternate))
+            alternateDash = attack == CurrentMoveset.dashAttack;
         bool grounded = controller.IsGrounded;
+        BeginVariantState(attack, which, index);
 
+        combatUntil = Time.time + combatStanceTime;
         ResetSwing();
         state               = ActionState.Attack;
         chain               = which;
         comboIndex          = index;
         currentAttack       = attack;
-        actionTime          = 0f;
+        actionTime          = entry * attack.Duration;
         playbackRate        = 1f;
-        lastNormalizedTime  = 0f;
+        lastNormalizedTime  = entry;
         actionDuration      = attack.Duration;
         stepScale           = 1f;
         slamPhase           = attack.IsSlam ? SlamPhase.Rising : SlamPhase.None;
         ClearAttackBuffers();
-        if (health != null)
-            health.Invulnerable = false;
 
         // Mira: o alvo travado, ou o mais próximo na direção do input (ou da frente do personagem).
         steerDirection = DesiredDirection();
@@ -570,7 +621,7 @@ public class PlayerCombat : MonoBehaviour
         attackPushable = attackTarget != null ? attackTarget.GetComponent<IPushable>() : null;
         UpdateSteerDirection();
 
-        controller.SetActionLock(true, attack.rootMotionScale, attack.verticalRootMotion);
+        controller.SetActionLock(true, attack.rootMotionScale, attack.verticalRootMotion && !riseOnHold);
         if (!grounded || attack.IsSlam)
         {
             // No ar: cada golpe dá um pequeno impulso para cima e a gravidade fica fraca enquanto ele dura;
@@ -578,6 +629,7 @@ public class PlayerCombat : MonoBehaviour
             controller.GravityScale = attack.airGravityScale;
             float fade = 1f - airAttacksUsed / (float)(maxAirAttacks + 1);
             float pop  = attack.IsSlam ? airPopVelocity * 2f : airPopVelocity * fade;
+            controller.FloatRiseSpeed = pop;
             if (controller.VerticalVelocity < pop)
                 controller.SetVerticalVelocity(pop);
             airAttacksUsed++;
@@ -586,7 +638,7 @@ public class PlayerCombat : MonoBehaviour
         if (animator != null)
         {
             animator.SetFloat(ActionSpeedHash, attack.speed);
-            animator.CrossFadeInFixedTime(attack.stateName, attack.transitionDuration, 0, 0f);
+            animator.CrossFadeInFixedTime(attack.stateName, attack.transitionDuration, 0, entry * (attack.clip != null ? attack.clip.length : 0f));
         }
         AttackStarted?.Invoke(attack, index);
     }
@@ -595,17 +647,19 @@ public class PlayerCombat : MonoBehaviour
 
     private void UpdateAttack(float dt)
     {
+        ApplyRhythm();
         actionTime += dt * playbackRate;
         float n = NormalizedTime;
         AttackData attack = currentAttack;
-        carryMomentum = Vector3.MoveTowards(carryMomentum, Vector3.zero, momentumDecay * dt);
+        carryMomentum = Vector3.MoveTowards(carryMomentum, Vector3.zero, momentumDrag * dt);
+        KeepTarget(n);
 
         // Alinha com o alvo só antes do golpe sair; depois a direção fica travada.
         float steerEnd = attack.FirstHitWindowStart;
-        if (n < steerEnd)
+        if (n < steerEnd || dash != Dash.None)
         {
             UpdateSteerDirection();
-            controller.SetFacing(steerDirection, attackTurnSpeed);
+            controller.SetFacing(steerDirection, charging ? chargeTurnSpeed : attackTurnSpeed);
         }
         else
             controller.ClearFacing();
@@ -613,16 +667,14 @@ public class PlayerCombat : MonoBehaviour
         // Perto do alvo: o passo da animação é encurtado (FilterActionMotion) para terminar na distância ideal.
         // Longe (e antes do golpe sair): avança até a distância de ataque, para o golpe conectar.
         // O ataque em corrida já chega no embalo, então não avança sozinho.
-        WeaponMoveset set = CurrentMoveset;
-        float range    = set != null ? set.attackRange : 2f;
         float distance = DistanceToTarget(out Vector3 toTarget);
-        stepScale = ComputeStepScale(attack, n, distance);
-        if (attack.carrySpeed <= 0f && slamPhase == SlamPhase.None && n < steerEnd && distance > range && distance < lungeMaxDistance)
-            controller.Nudge(toTarget * Mathf.Min(lungeSpeed * dt, distance - range));
+        stepScale = dash != Dash.None ? 0f : ComputeStepScale(attack, n, distance);
+        UpdateApproach(dt, n, distance, toTarget);
 
         if (slamPhase == SlamPhase.Rising || slamPhase == SlamPhase.Diving)
         {
             UpdateSlam();
+            TrackSlam(dt, distance, toTarget);
             return;
         }
         else if (chain == Chain.Air && controller.IsGrounded && actionTime > 0.1f)
@@ -632,14 +684,8 @@ public class PlayerCombat : MonoBehaviour
             return;
         }
 
-        if (TryContinueCombo(attack, n))
+        if (UpdateVariant(attack, n, dt) || TryContinueCombo(attack, n) || TryCancelAttack(attack, n))
             return;
-
-        if (DodgeBuffered && n >= attack.LastHitWindowEnd && CanStartDodge())
-        {
-            StartDodge();
-            return;
-        }
 
         bool wantsToMove = controller.HasMoveInput || (input != null && input.JumpPressed);
         if (n >= attack.recoveryTime && wantsToMove)
@@ -657,10 +703,21 @@ public class PlayerCombat : MonoBehaviour
         }
     }
 
+    // O golpe não toca em velocidade constante: segura na preparação, estala no corte e assenta depois.
+    // O Animator recebe a mesma velocidade no mesmo frame, então janela de acerto e pose não se separam.
+    private void ApplyRhythm()
+    {
+        if (slamPhase != SlamPhase.None)
+            return;
+        playbackRate = AttackRhythm.Rate(currentAttack, NormalizedTime) * HoldRate(NormalizedTime);
+        if (animator != null)
+            animator.SetFloat(ActionSpeedHash, currentAttack.speed * playbackRate);
+    }
+
     // Encadeia o próximo golpe se houver clique guardado e já for hora.
     private bool TryContinueCombo(AttackData attack, float n)
     {
-        if (!AnyAttackBuffered || n < attack.comboTime)
+        if (!AnyAttackBuffered || n < ComboTime(attack))
             return false;
         WeaponMoveset set = CurrentMoveset;
         if (set == null)
@@ -691,6 +748,8 @@ public class PlayerCombat : MonoBehaviour
             return false;
         }
 
+        if (ContinueVariant(set, attack, n))
+            return true;
         // Cancelar no lançador no meio de uma sequência (estilo DMC)
         if (LauncherBuffered && chain != Chain.Special && IsValid(set.launcher))
         {
@@ -708,7 +767,9 @@ public class PlayerCombat : MonoBehaviour
         if (chain == wanted)
         {
             index = comboIndex + 1;
-            if (index >= attacks.Length)
+            if (index >= attacks.Length && switchedWeapon)
+                index = attacks.Length - 1; // a outra arma tem uma sequência mais curta: entra no finalizador dela
+            else if (index >= attacks.Length)
             {
                 // Depois do finalizador, a sequência recomeça só quando a recuperação acaba
                 if (n < attack.recoveryTime)
@@ -761,6 +822,7 @@ public class PlayerCombat : MonoBehaviour
         if (animator != null)
         {
             animator.SetFloat(ActionSpeedHash, attack.speed);
+            // Corte seco de propósito: a pausa do impacto congela justamente este frame, já na pose do golpe
             animator.Play(attack.stateName, 0, attack.slamImpactTime);
         }
 
@@ -769,7 +831,7 @@ public class PlayerCombat : MonoBehaviour
         for (int i = Health.Active.Count - 1; i >= 0; i--)
         {
             Health target = Health.Active[i];
-            if (target == null || target == health || !target.CanBeHit)
+            if (target == null || target == health || !target.CanBeHit || hitThisWindow.Contains(target))
                 continue;
             Vector3 offset = target.transform.position - center;
             float height = offset.y;
@@ -906,8 +968,7 @@ public class PlayerCombat : MonoBehaviour
             if (angle > targetSearchAngle)
                 continue;
 
-            // Distância pesa mais que ângulo (20 graus ~ 1 metro).
-            float score = distance + angle * 0.05f;
+            float score = TargetScore(candidate, distance, angle);
             if (score < bestScore)
             {
                 bestScore = score;
@@ -987,14 +1048,20 @@ public class PlayerCombat : MonoBehaviour
     private bool CanStartDodge()
     {
         GetDodge(out _, out AnimationClip clip);
-        return clip != null && controller.IsGrounded && Time.time >= dodgeReadyTime;
+        return Time.time >= dodgeReadyTime && (controller.IsGrounded ? clip != null : CanAirDash);
     }
 
     private void StartDodge()
     {
+        if (!controller.IsGrounded)
+        {
+            StartAirDash();
+            return;
+        }
         GetDodge(out string stateName, out AnimationClip clip);
 
         ResetSwing();
+        ClearVariantState();
         // A esquiva vai para onde o input aponta (mesmo com a mira travada)
         controller.SnapFacing(controller.HasMoveInput ? controller.MoveDirection.normalized : transform.forward);
         controller.ClearFacing();
@@ -1026,9 +1093,11 @@ public class PlayerCombat : MonoBehaviour
     {
         actionTime += dt;
         float n = NormalizedTime;
-
-        if (health != null)
-            health.Invulnerable = n >= dodgeInvulnerability.x && n <= dodgeInvulnerability.y;
+        if (airMove != AirMove.None)
+        {
+            UpdateAirMove(dt, n);
+            return;
+        }
 
         if (n >= dodgeCancelTime)
         {
@@ -1036,8 +1105,6 @@ public class PlayerCombat : MonoBehaviour
             if (AnyAttackBuffered)
             {
                 state = ActionState.None;
-                if (health != null)
-                    health.Invulnerable = false;
                 TryStartFromNeutral();
                 if (state != ActionState.None)
                     return;
@@ -1063,11 +1130,14 @@ public class PlayerCombat : MonoBehaviour
 
     private void OnDamaged(DamageInfo info)
     {
+        combatUntil = Time.time + combatStanceTime;
+        if (info.blocked)
+            return; // parou na guarda: tranco, faísca e som são do PlayerDefense
         Hurt?.Invoke(info);
         ThirdPersonCamera.Shake(info.heavy ? 0.35f : 0.2f);
         if (health.IsDead)
             StartDown(info);
-        else
+        else if (defense == null || !defense.Flinch(info))
             StartStagger(info);
     }
 
@@ -1076,6 +1146,9 @@ public class PlayerCombat : MonoBehaviour
     {
         ResetSwing();
         controller.ClearFacing();
+        controller.GravityScale = 1f; // atingido no combo aéreo: cai, em vez de continuar flutuando
+        ClearVariantState();
+        ClosePause();
         currentAttack  = null;
         attackTarget   = null;
         attackPushable = null;
@@ -1092,17 +1165,23 @@ public class PlayerCombat : MonoBehaviour
     {
         InterruptAction();
         state = ActionState.Stagger;
-        // Vira para quem bateu e é empurrado para trás
-        if (info.direction.sqrMagnitude > 1e-4f)
+        // A reação depende do lado e do peso do golpe; só vira para quem bateu quando a animação é de frente
+        PlayerDefense.HurtReaction reaction = defense != null ? defense.ChooseReaction(info) : default;
+        bool chosen = !string.IsNullOrEmpty(reaction.state) && reaction.clip != null;
+        if (info.direction.sqrMagnitude > 1e-4f && (!chosen || reaction.faceAttacker))
             controller.SnapFacing(-info.direction);
+        staggerCancelTime     = chosen ? reaction.cancelTime : hitReactionCancelTime;
         hurtKnockVelocity     = info.direction * (2f * Mathf.Max(info.knockback, 0.3f) / 0.25f);
         hurtInvulnerableUntil = Time.time + hurtInvulnerability;
-        actionDuration        = hitReactionClip != null ? hitReactionClip.length : 0.8f;
+        RefreshInvulnerability();
+        float reactionSpeed   = chosen && reaction.speed > 0f ? reaction.speed : 1f;
+        actionDuration        = chosen ? reaction.clip.length / reactionSpeed : hitReactionClip != null ? hitReactionClip.length : 0.8f;
         controller.SetActionLock(true, 0f);
-        if (animator != null && !string.IsNullOrEmpty(hitReactionState))
+        string reactionState  = chosen ? reaction.state : hitReactionState;
+        if (animator != null && !string.IsNullOrEmpty(reactionState))
         {
-            animator.SetFloat(ActionSpeedHash, 1f);
-            animator.CrossFadeInFixedTime(hitReactionState, 0.05f, 0, 0f);
+            animator.SetFloat(ActionSpeedHash, reactionSpeed);
+            animator.CrossFadeInFixedTime(reactionState, 0.05f, 0, 0f);
         }
     }
 
@@ -1112,7 +1191,7 @@ public class PlayerCombat : MonoBehaviour
         float n = NormalizedTime;
         PushBack(dt);
 
-        if (n >= hitReactionCancelTime)
+        if (n >= staggerCancelTime)
         {
             if (DodgeBuffered && CanStartDodge())
             {
@@ -1151,6 +1230,7 @@ public class PlayerCombat : MonoBehaviour
         InterruptAction();
         state     = ActionState.Down;
         gettingUp = false;
+        RefreshInvulnerability();
         if (info.direction.sqrMagnitude > 1e-4f)
             controller.SnapFacing(-info.direction);
         hurtKnockVelocity = info.direction * (2f * Mathf.Max(info.knockback, 1f) / 0.25f);
@@ -1167,7 +1247,7 @@ public class PlayerCombat : MonoBehaviour
     {
         actionTime += dt;
         PushBack(dt);
-        if (!gettingUp && actionTime >= actionDuration)
+        if (!gettingUp && !StayDown && actionTime >= actionDuration)
         {
             // Levanta com a vida cheia (invencível até terminar)
             gettingUp      = true;
@@ -1188,9 +1268,116 @@ public class PlayerCombat : MonoBehaviour
         }
     }
 
-    // Chamado por um inimigo quando o golpe dele pegaria o player bem no meio da esquiva.
-    public void NotifyPerfectDodge()
+    // Larga o que estiver fazendo (golpe, esquiva, queda) e volta para a locomoção
+    public void ResetAction()
     {
+        InterruptAction();
+        hurtKnockVelocity = Vector3.zero;
+        gettingUp         = false;
+        EndAction(0.1f);
+    }
+
+    public void GrantInvulnerability(float seconds)
+    {
+        hurtInvulnerableUntil = Mathf.Max(hurtInvulnerableUntil, Time.time + seconds);
+        RefreshInvulnerability();
+    }
+
+    // Na arena, caído sem vida o player espera: ou volta no tempo ou a partida acaba
+    public bool StayDown { get; set; }
+
+    // ---- Ganchos da defesa (PlayerDefense, GhostStep, Finisher) ----
+
+    public bool IsScripted => state == ActionState.Scripted;
+    // Quem errou o último golpe numa esquiva perfeita: é o alvo do contra-ataque
+    public Health LastEvaded { get; private set; }
+
+    // Dá para levantar a guarda agora? Corta a ação em andamento quando ela já pode ser cortada.
+    // Apertar corta também a preparação e o fim do golpe; só segurar espera a recuperação, para a guarda
+    // presa não engolir a sequência. O aparo no tempo certo ("force") corta qualquer golpe.
+    public bool CancelForDefense(bool pressed, bool force = false)
+    {
+        if (!controller.IsGrounded || controller.ExternallyDriven)
+            return false;
+        float n = NormalizedTime;
+        switch (state)
+        {
+            case ActionState.None:
+                return true;
+            case ActionState.Recovery:
+                break;
+            case ActionState.Attack:
+                bool windUp = pressed && n < currentAttack.FirstHitWindowStart * 0.5f;
+                bool ending = n >= (pressed ? currentAttack.LastHitWindowEnd : currentAttack.recoveryTime)
+                           || (pressed && CanCancelAttack);   // acertou: a guarda corta o golpe como a esquiva
+                if (!force && !windUp && !ending)
+                    return false;
+                break;
+            case ActionState.Dodge:
+                if (n < dodgeCancelTime)
+                    return false;
+                break;
+            case ActionState.Stagger:
+                if (n < staggerCancelTime)
+                    return false;
+                break;
+            default:
+                return false;
+        }
+        EndAction(0.1f);
+        return true;
+    }
+
+    // Ação conduzida de fora (passo fantasma, finalização): parado, sem input e invencível até EndScripted
+    public bool BeginScripted()
+    {
+        if (state == ActionState.Down || state == ActionState.Scripted)
+            return false;
+        InterruptAction();
+        hurtKnockVelocity = Vector3.zero;
+        combatUntil       = Time.time + combatStanceTime;
+        state             = ActionState.Scripted;
+        controller.SetActionLock(true, 0f);
+        RefreshInvulnerability();
+        return true;
+    }
+
+    // Acerto dado fora de um golpe comum (finalização): conta para combo, estilo e carga como os outros
+    public void ReportHit(DamageInfo info, Health target) => HitLanded?.Invoke(info, target);
+
+    public void EndScripted(float transition)
+    {
+        if (state == ActionState.Scripted)
+            EndAction(transition);
+    }
+
+    // Golpe num alvo certo, com a preparação encurtada para "windup" segundos
+    public bool StartCounter(AttackData attack, Health target, float windup)
+    {
+        if (!IsValid(attack) || !controller.IsGrounded)
+            return false;
+        state = ActionState.None;
+        StartAttack(attack, Chain.Special, 0);
+        if (target != null)
+        {
+            attackTarget   = target;
+            attackPushable = target.GetComponent<IPushable>();
+            UpdateSteerDirection();
+        }
+        float skip = attack.FirstHitWindowStart * actionDuration - windup;
+        if (skip > 0f && animator != null)
+        {
+            actionTime         = skip;
+            lastNormalizedTime = NormalizedTime;
+            CutTo(Animator.StringToHash(attack.stateName), NormalizedTime);
+        }
+        return true;
+    }
+
+    // Chamado por um inimigo quando o golpe dele pegaria o player bem no meio da esquiva.
+    public void NotifyPerfectDodge(Health attacker = null)
+    {
+        LastEvaded = attacker;
         if (Time.unscaledTime < perfectDodgeReadyTime)
             return;
         perfectDodgeReadyTime = Time.unscaledTime + perfectDodgeDuration + 0.5f;
@@ -1207,6 +1394,7 @@ public class PlayerCombat : MonoBehaviour
         bool fromLauncher = state == ActionState.Attack && currentAttack != null && currentAttack.verticalRootMotion;
 
         ResetSwing();
+        ClearVariantState();
         state          = ActionState.None;
         currentAttack  = null;
         attackTarget   = null;
@@ -1215,8 +1403,7 @@ public class PlayerCombat : MonoBehaviour
         comboIndex     = -1;
         playbackRate   = 1f;
         slamPhase      = SlamPhase.None;
-        if (health != null)
-            health.Invulnerable = false;
+        RefreshInvulnerability();
 
         controller.SetActionLock(false);
         if (momentum.sqrMagnitude > 0.01f)
@@ -1227,8 +1414,21 @@ public class PlayerCombat : MonoBehaviour
         if (animator != null && isActiveAndEnabled)
         {
             animator.SetFloat(ActionSpeedHash, 1f);
-            animator.CrossFadeInFixedTime(airborne ? JumpFallHash : LocomotionHash, transition, 0);
+            // No ar o golpe pode acabar de costas para a pose de queda (giros): a mistura do Animator
+            // viraria o corpo de uma vez no meio do caminho
+            if (airborne)
+                CutTo(JumpFallHash, 0f);
+            else
+                animator.CrossFadeInFixedTime(LocomotionHash, transition, 0);
         }
+    }
+
+    // Troca de animação na hora, com a diferença de pose dissolvida pelo Motion Matching
+    private void CutTo(int stateHash, float normalizedTime)
+    {
+        animator.Play(stateHash, 0, normalizedTime);
+        if (locomotion != null)
+            locomotion.SmoothNextCut();
     }
 
     private void UpdateWeaponBlend(float dt)
@@ -1238,6 +1438,7 @@ public class PlayerCombat : MonoBehaviour
         poseBlend   = Mathf.MoveTowards(poseBlend, pose, weaponBlendSpeed * dt);
         if (animator != null)
             animator.SetFloat(WeaponBlendHash, poseBlend);
+        controller.TwoHandedPose = LocomotionStance == 1;
     }
 
     // ---- Detecção de acerto ----
@@ -1408,6 +1609,8 @@ public class PlayerCombat : MonoBehaviour
 
     private void ApplyHit(Health target, Vector3 point, HitReaction reaction, float knockback)
     {
+        if (StillFlyingTo(target))
+            return;
         hitThisWindow.Add(target);
         AttackData attack = currentAttack;
 
@@ -1417,10 +1620,17 @@ public class PlayerCombat : MonoBehaviour
 
         IAirborneTarget air = target.GetComponent<IAirborneTarget>();
         bool targetInAir    = air != null && air.IsAirborne;
+        // Golpe de vários cortes: só o último arremessa. Os outros seguram o alvo ao alcance do próximo
+        if (swingWindow >= 0 && swingWindow < attack.hitWindows.Length - 1)
+        {
+            knockback = Mathf.Min(knockback, 0.25f);
+            if (reaction != HitReaction.Normal)
+                reaction = HitReaction.Heavy;
+        }
         bool heavy          = attack.heavy || reaction != HitReaction.Normal;
         var info = new DamageInfo
         {
-            amount       = attack.damage * (weapon != null ? weapon.damageMultiplier : 1f),
+            amount       = attack.damage * (weapon != null ? weapon.damageMultiplier : 1f) * (defense != null ? defense.DamageScale : 1f),
             point        = point,
             direction    = direction,
             knockback    = knockback,
@@ -1430,12 +1640,11 @@ public class PlayerCombat : MonoBehaviour
             airborneHit  = targetInAir || !controller.IsGrounded,
             source       = gameObject
         };
+        TuneHit(ref info, targetInAir);
         if (!target.TakeDamage(info))
             return;
 
-        HitStop.Request(info.heavy ? heavyHitStopDuration : hitStopDuration);
-        ThirdPersonCamera.Shake(info.heavy ? heavyCameraShake : cameraShake);
-        HitEffects.Spawn(info.point, direction, info.heavy);
+        ShowImpact(info, target);
         HitLanded?.Invoke(info, target);
     }
 

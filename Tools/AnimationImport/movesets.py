@@ -1,597 +1,548 @@
-"""Gera os conjuntos de golpes das armas (Assets/Weapons/Movesets/*.asset) e os estados do Animator.
+"""Define os conjuntos de golpes das armas e dos inimigos e grava golpes.json, que o montador da Unity
+(menu Tools > RollBack > Montar golpes, Assets/Editor/MontarGolpes.cs) transforma em assets e estados do Animator.
 
-Para cada golpe a animação é avaliada no esqueleto do RPG-Character e a ponta da arma (ou o
-punho/pé, sem arma) é seguida no espaço da raiz: as janelas de acerto são os trechos em que a ponta
-passa de metade da velocidade máxima do golpe. O resto dos tempos (quando dá para emendar o
-próximo golpe, quando o movimento cancela, quando o golpe acaba) sai das janelas e do tipo do golpe:
-  - golpes de sequência da Quaternius terminam onde o próximo começa e têm uma animação de
-    recuperação ("-Rec") tocada quando a sequência para;
-  - golpes "inteiros" (ExplosiveLLC, finalizadores) já voltam para a guarda sozinhos.
-O deslocamento da raiz (curva do nó Motion) vira AttackData.rootTravel, usado para encurtar o passo
-perto do alvo.
+Os números vêm de medidas.json (menu Tools > RollBack > Medir golpes): cada clipe de combate, de qualquer
+pacote, tocado no esqueleto do jogo. A partir dali:
+  - janelas de acerto: trechos em que a ponta da arma (ou o punho/pé que mais corre) passa de metade da
+    velocidade máxima do golpe, com pelo menos MIN_WINDOW segundos de jogo;
+  - emenda das sequências: para cada par de golpes seguidos procura o quadro de saída do primeiro
+    (comboTime) e o de entrada do segundo (chainStart) em que as poses e a lâmina mais combinam. O quadro
+    de entrada pula a volta à guarda que muitos clipes têm no começo;
+  - fim, cancelamento e deslocamento da raiz (rootTravel).
+O que é escolha de jogo (ordem, dano, velocidade, ritmo) está nas tabelas MOVESETS e ENEMIES. Um valor dado
+na tabela ganha do medido.
 
-Os golpes da espada e dos punhos que já existiam (EEJANAI/ExplosiveLLC) são lidos da cena e
-mantidos como sequência leve dessas armas.
-
-Também cria no Animator do player e do boneco os estados das animações novas.
-
-Uso:  python3 movesets.py
+Uso:  python3 movesets.py        (e depois Montar golpes, na Unity)
 """
+import base64
+import json
 import os
 import re
-import sys
-import hashlib
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'MotionMatching'))
-import fbx  # noqa: E402
+MEASURES = os.path.join(HERE, 'medidas.json')
+OUT = os.path.join(HERE, 'golpes.json')
 
-PROJECT = os.path.abspath(os.path.join(HERE, '..', '..'))
-PACK = os.path.join(PROJECT, 'Assets', 'ExplosiveLLC', 'RPG Character Mecanim Animation Pack FREE')
-MODEL = os.path.join(PACK, 'Models', 'Characters', 'RPG-Character.FBX')
-QDIR = os.path.join(PROJECT, 'Assets', 'Animations', 'Quaternius')
-X2H = os.path.join(PACK, 'Animations', '2Hand-Sword')
-SCENE = os.path.join(PROJECT, 'Assets', 'Scenes', 'prototype.unity')
-PLAYER_CONTROLLER = os.path.join(PROJECT, 'Assets', 'Animations', 'PlayerCombo.controller')
-DUMMY_CONTROLLER = os.path.join(PROJECT, 'Assets', 'Animations', 'TrainingDummy.controller')
-OUT = os.path.join(PROJECT, 'Assets', 'Weapons', 'Movesets')
-SCRIPT_GUID = hashlib.md5(b'rollback-script-WeaponMoveset.cs').hexdigest()
-
-# Pegada (mesma de weapons.py): centro do punho e eixo do cabo no espaço da B_R_Hand
-FIST = np.array([-0.1723, 0.0178, -0.0069])
-AXIS = np.array([-0.0039, -0.0803, 0.9968])
-# Distância do punho até a ponta de cada arma (m)
-TIP = {'Punhos': None, 'Espada': 1.36, 'EspadaLonga': 2.34, 'Espadao': 2.07, 'Adagas': 0.68}
-
-HIT_BONES = {'B_R_Hand': 18, 'B_L_Hand': 17, 'B_R_Calf': 4, 'B_L_Calf': 3, 'B_R_Foot': 6, 'B_L_Foot': 5}
+MIN_WINDOW = 0.075          # s: menos que isso a janela cai entre dois frames
+DELAY_COST = 0.9            # quanto vale, em metros de diferença de pose, um segundo a mais de espera
+# corte de verdade nos clipes em que a arma também corre na preparação ou na volta (visto nas folhas de imagem)
+CUTS = {'HumanM@Attack1H01_R': [(0.19, 0.33)], 'HumanM@Attack1H01_L': [(0.2, 0.33)], '2H-Attack7': [(0.17, 0.31)],
+        'HumanM@AttackShield01': [(0.22, 0.4)], 'Q-Sword-Light-A': [(0.39, 0.83)], 'Q-Sword-Heavy-A': [(0.59, 0.75)],
+        # chutes: da perna passando pela frente até começar a baixar
+        'C-Chute-Alto': [(0.16, 0.34)], 'C-Chute-Costas': [(0.5, 0.72)], 'C-Chute-Giratorio': [(0.54, 0.73)]}
+MAX_SWEEP = 110             # graus que a ponta pode varrer num quadro de 1/60 s: acima disso o corte some da tela
+BONES = {'LeftLowerLeg': 3, 'RightLowerLeg': 4, 'LeftFoot': 5, 'RightFoot': 6, 'LeftLowerArm': 15,
+         'RightLowerArm': 16, 'LeftHand': 17, 'RightHand': 18}
 REACTION = {'Normal': 0, 'Heavy': 1, 'Launch': 2, 'Knockback': 3, 'Slam': 4}
+WEIGHTS = {'Hips': 1.2, 'Chest': 1.0, 'Head': 0.8, 'LeftHand': 0.8, 'RightHand': 1.3, 'LeftLowerArm': 0.6,
+           'RightLowerArm': 0.8, 'LeftLowerLeg': 0.9, 'RightLowerLeg': 0.9, 'LeftFoot': 1.4, 'RightFoot': 1.4}
+
+# preparação, corte e assentamento (AttackRhythm)
+RHYTHM = {'light': (0.8, 1.25, 0.8), 'heavy': (0.55, 1.4, 0.6), 'air': (0.85, 1.2, 0.8),
+          'launcher': (0.75, 1.25, 0.9), 'dash': (0.9, 1.2, 0.8), 'slam': (1.0, 1.0, 1.0)}
+
+# estados que já existiam no Animator com outro nome
+STATE = {f'E-slash{i}': f'Attack{i}' for i in range(1, 10)}
+STATE.update({f'Unarmed-Attack-{s}{i}': f'Unarmed{s}{i}' for s in 'LR' for i in (1, 2, 3)})
+STATE.update({'HumanM@Attack1H01_R': 'HM_Slash', 'HumanM@Attack1H01_L': 'HM_SlashLeft', 'HumanM@AttackPolearm01': 'HM_Thrust',
+              'HumanM@Attack2H01': 'HM_Sweep', 'HumanM@AttackShield01': 'HM_Bash',
+              'Unarmed-Run-Forward-Attack1-Right': 'SprintAttackUnarmed',
+              'Unarmed-Run-Forward-Attack1-Left': 'SprintAttackUnarmedLeft', '2H-Run-Forward-Attack1': 'SprintAttackArmed'})
+# slash5 e slash9 sobem metros dentro da própria pose: no jogo quem sobe e cai é o personagem, então o
+# montador grava uma cópia deles sem essa subida
+FLAT = {'E-slash5': 'Assets/Animations/Golpes/slash5-queda.anim', 'E-slash9': 'Assets/Animations/Golpes/slash9-aereo.anim'}
+RECOVERY = {f'Q-Sword-{k}' for k in ('Light-A', 'Light-B', 'Light-C', 'Regular-A', 'Regular-B', 'Heavy-A', 'Heavy-B', 'Heavy-C')} | {'Q-Melee-Hook', 'Q-Melee-Knee'}
 
 
-def guid_for(name):
-    return hashlib.md5(('rollback-moveset-' + name).encode()).hexdigest()
+def matrices(q):
+    q = q / np.linalg.norm(q, axis=-1, keepdims=True)
+    x, y, z, w = np.moveaxis(q, -1, 0)
+    return np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1),
+                     np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1),
+                     np.stack([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1)], -2)
 
-
-def q_guid(clip):
-    return hashlib.md5(('rollback-quaternius-' + clip).encode()).hexdigest()
-
-
-def meta_guid(path):
-    with open(path + '.meta') as f:
-        return re.search(r'guid: ([0-9a-f]{32})', f.read()).group(1)
-
-
-# ---------------------------------------------------------------- clipes
 
 class Clip:
-    """Uma animação: onde está, estado do Animator, referência do asset e análise."""
-    _model = None
+    def __init__(self, data, name):
+        raw = data['clips'][name]
+        self.name, self.path, self.length, self.n = name, raw['path'], raw['length'], raw['frames']
+        a = np.frombuffer(base64.b64decode(raw['data']), '<f4').reshape(self.n, -1).astype(float)
+        self.t = np.linspace(0, self.length, self.n)
+        self.root = a[:, :3]
+        o, self.pos, self.rot = 7, {}, {}
+        for b in data['positions']:
+            self.pos[b] = a[:, o:o + 3]
+            o += 3
+        for b in data['rotations']:
+            self.rot[b] = matrices(a[:, o:o + 4])
+            o += 4
+        if name in FLAT:
+            lift = np.maximum(0, self.pos['Hips'][:, 1] - 1.25)
+            for b in self.pos:
+                self.pos[b] = self.pos[b] - np.stack([0 * lift, lift, 0 * lift], 1)
 
-    def __init__(self, source, name):
-        self.source, self.name = source, name
-        if source == 'q':
-            self.path = os.path.join(QDIR, name + '.fbx')
-            self.state = name
-            self.ref = f"{{fileID: 7400000, guid: {q_guid(name)}, type: 3}}"
-            self.root_motion_xz = True
-        else:
-            self.path = os.path.join(X2H, f'RPG-Character@2Hand-Sword-{name}.FBX')
-            self.state = '2H-' + name
-            self.ref = f"{{fileID: 7400000, guid: {meta_guid(self.path)}, type: 3}}"
-            self.root_motion_xz = False   # o passo está "assado" na pose (loopBlendPositionXZ)
-        self._scene = None
+    def hand_point(self, local, side='Right'):
+        return self.pos[side + 'Hand'] + self.rot[side + 'Hand'] @ np.asarray(local, float)
 
-    @property
-    def scene(self):
-        if self._scene is None:
-            self._scene = fbx.Scene(self.path)
-        return self._scene
-
-    @classmethod
-    def model(cls):
-        if cls._model is None:
-            cls._model = fbx.Scene(MODEL)
-        return cls._model
-
-    @property
-    def length(self):
-        if self.source == 'q':
-            frames = int(re.search(r'lastFrame: (\d+)', open(self.path + '.meta').read()).group(1))
-            return frames / 30.0
-        return int(re.search(r'lastFrame: (\d+)', open(self.path + '.meta').read()).group(1)) / 30.0
-
-    def sample(self, effector, tip_length, fps=120):
-        """Posição da ponta (no espaço da raiz) e da raiz ao longo do clipe."""
-        n = max(2, int(self.length * fps) + 1)
-        ts = np.linspace(0, self.length, n)
-        tips, roots = [], []
-        for t in ts:
-            W = self.model().world(t, self.scene)
-            root = fbx.to_unity(W['Motion'])[:3, 3]
-            H = fbx.to_unity(W[effector])
-            if tip_length is None:
-                p = H[:3, 3]
-            else:
-                R = H[:3, :3] / np.linalg.norm(H[:3, :3], axis=0)
-                p = H[:3, 3] + R @ (FIST + AXIS * tip_length)
-            tips.append(p - root)
-            roots.append(root)
-        return ts, np.array(tips), np.array(roots)
+    def speed(self, points):
+        return np.linalg.norm(np.gradient(points, self.t, axis=0), axis=1)
 
 
-def hit_windows(clip, effector, tip_length):
-    ts, tips, roots = clip.sample(effector, tip_length)
-    speed = np.linalg.norm(np.gradient(tips, ts, axis=0), axis=1)
-    peak = speed.max()
-    on = speed >= 0.5 * peak
-    windows = []
-    i = 0
-    while i < len(on):
-        if on[i]:
+class Measures:
+    def __init__(self):
+        with open(MEASURES, encoding='utf8') as f:
+            self.data = json.load(f)
+        self.cache = {}
+
+    def __getitem__(self, name):
+        if name not in self.cache:
+            self.cache[name] = Clip(self.data, name)
+        return self.cache[name]
+
+    def effectors(self, clip, weapon):
+        """Pontos que acertam: a ponta da arma (e a da segunda lâmina) ou punhos, joelhos e pés."""
+        if weapon == 'Punhos':
+            return {b: clip.pos[b] for b in ('RightHand', 'LeftHand', 'RightFoot', 'LeftFoot', 'RightLowerLeg', 'LeftLowerLeg')}
+        tip = self.data['weapons'][weapon]['tip']
+        points = {'RightHand': clip.hand_point(tip)}
+        if weapon == 'Adagas':
+            points['LeftHand'] = clip.hand_point([tip[0], tip[1], -tip[2]], 'Left')
+        return points
+
+    def windows(self, clip, weapon, speed):
+        """(janelas normalizadas, osso do golpe mais rápido)"""
+        speeds = {b: clip.speed(p) for b, p in self.effectors(clip, weapon).items()}
+        best = max(speeds, key=lambda b: speeds[b].max())
+        s = speeds[best]
+        peak, out, i = s.max(), [], 0
+        while i < clip.n:
+            if s[i] < 0.5 * peak:
+                i += 1
+                continue
             j = i
-            while j + 1 < len(on) and on[j + 1]:
+            while j + 1 < clip.n and s[j + 1] >= 0.5 * peak:
                 j += 1
-            windows.append([ts[i], ts[j], speed[i:j + 1].max()])
+            top = s[i:j + 1].max()
+            if out and (i - out[-1][1]) / clip.n < 0.05:
+                out[-1][1:] = [j, max(out[-1][2], top)]
+            else:
+                out.append([i, j, top])
             i = j + 1
-        else:
-            i += 1
-    # junta janelas quase coladas e descarta picos fracos
-    merged = []
-    for w in windows:
-        if merged and w[0] - merged[-1][1] < 0.05 * clip.length:
-            merged[-1][1] = w[1]
-            merged[-1][2] = max(merged[-1][2], w[2])
-        else:
-            merged.append(w)
-    merged = [w for w in merged if w[2] >= 0.6 * peak]
-    out = []
-    for a, b, _ in merged:
-        a = max(0.0, a / clip.length - 0.02)
-        b = min(1.0, b / clip.length + 0.02)
-        out.append((round(float(a), 3), round(float(max(b, a + 0.06)), 3)))
-    travel = roots[-1] - roots[0]
-    return out, travel
+        least = MIN_WINDOW * speed / clip.length
+        result = []
+        for a, b, top in out:
+            if top < 0.6 * peak:
+                continue
+            a, b = max(0.0, a / (clip.n - 1) - 0.015), min(1.0, b / (clip.n - 1) + 0.015)
+            result.append((a, min(1.0, max(b, a + least))))
+        return result, best
+
+    def sweep(self, clip, weapon, windows):
+        """Maior giro da ponta em volta do corpo durante o corte, em graus por segundo de clipe"""
+        w = self.data['weapons'].get(weapon)
+        if w is None:
+            return 0.0
+        tip = clip.hand_point(w['tip'])
+        turn = np.abs(np.gradient(np.unwrap(np.arctan2(tip[:, 0], tip[:, 2])), clip.t)) * (np.hypot(tip[:, 0], tip[:, 2]) > 0.6)
+        return float(np.degrees(max(turn[int(a * (clip.n - 1)):int(b * (clip.n - 1)) + 1].max() for a, b in windows)))
+
+    def left_hand_on_grip(self, clip, weapon, windows):
+        """A mão esquerda está na linha do cabo durante o corte?"""
+        w = self.data['weapons'].get(weapon)
+        if w is None or not w['twoHands']:
+            return False
+        main, off = np.array(w['main']), np.array(w['off'])
+        axis = (off - main) / np.linalg.norm(off - main)
+        # punho esquerdo em relação ao cabo, no espaço da mão direita
+        fist = clip.hand_point([main[0], main[1], -main[2]], 'Left')
+        local = np.einsum('nji,nj->ni', clip.rot['RightHand'], fist - clip.pos['RightHand']) - main
+        radial = np.linalg.norm(local - (local @ axis)[:, None] * axis, axis=1)
+        a, b = int(windows[0][0] * (clip.n - 1)), int(windows[-1][1] * (clip.n - 1)) + 1
+        return bool(np.median(radial[a:b]) < 0.16)
+
+    def features(self, clip, weapon):
+        p = [clip.pos[b] * np.sqrt(w) for b, w in WEIGHTS.items()]
+        if weapon != 'Punhos':
+            w = self.data['weapons'][weapon]
+            p += [clip.hand_point(w['tip']) * 0.5, clip.hand_point(w['base']) * 0.77]
+        p = np.stack(p, 1)
+        return p, np.gradient(p, clip.t, axis=0)
+
+    def junction(self, a, b, weapon, end, start, speed):
+        """Melhor emenda de a (depois do corte, "end") para b (antes do corte, "start"): (custo, saída, entrada)"""
+        ca, cb = self[a], self[b]
+        (pa, va), (pb, vb) = self.features(ca, weapon), self.features(cb, weapon)
+        best, cost_of_best, count = (9.0, end, 0.0), 9.0, pa.shape[1]
+        follow = end + 0.05 * speed / ca.length      # o corte sempre acaba o arco antes de virar outro golpe
+        for i in range(min(int(np.ceil(follow * (ca.n - 1))), int(0.95 * (ca.n - 1))), min(int(0.95 * (ca.n - 1)) + 1, int((end + 0.24) * (ca.n - 1)) + 2)):
+            wait = (i / (ca.n - 1) - end) * ca.length / speed
+            for j in range(0, max(1, int(start * 0.6 * (cb.n - 1)) + 1)):
+                cost = np.sqrt(((pa[i] - pb[j]) ** 2).sum() / count) + 0.018 * np.sqrt(((va[i] - vb[j]) ** 2).sum() / count)
+                total = cost + DELAY_COST * wait - 0.25 * j / (cb.n - 1) * cb.length
+                if total < best[0]:
+                    best, cost_of_best = (total, i / (ca.n - 1), j / (cb.n - 1)), cost
+        return (cost_of_best,) + best[1:]
 
 
-def fastest_effector(clip):
-    best, name = -1, 'B_R_Hand'
-    for eff in ('B_R_Hand', 'B_L_Hand', 'B_R_Calf', 'B_L_Calf', 'B_R_Foot', 'B_L_Foot'):
-        ts, tips, _ = clip.sample(eff, None, fps=60)
-        s = np.linalg.norm(np.gradient(tips, ts, axis=0), axis=1).max()
-        if s > best:
-            best, name = s, eff
-    return name
+# ---------------------------------------------------------------- golpes do player
+
+def G(clip, name, damage, kind='light', **more):
+    return dict(clip=clip, name=name, damage=damage, kind=kind, **more)
 
 
-# ---------------------------------------------------------------- golpes
-
-def attack(clip_source, clip_name, name, kind, damage, **kw):
-    return dict(src=clip_source, clip=clip_name, name=name, kind=kind, damage=damage, **kw)
+def H(clip, name, damage, **more):
+    return G(clip, name, damage, 'heavy', **{'heavy': True, 'reaction': 'Heavy', **more})
 
 
-def Q(clip, name, kind, damage, **kw):
-    return attack('q', clip, name, kind, damage, **kw)
+def air(*items, speed=1.0):
+    return [dict(i, kind='air', speed=i.get('speed', speed)) for i in items]
 
 
-def X(clip, name, kind, damage, **kw):
-    return attack('x', clip, name, kind, damage, **kw)
+def launcher(damage):
+    return G('Q-Sword-UpperCut', 'Lançador', damage, 'launcher', reaction='Launch', launchHeight=3.4, knockback=0.2)
 
 
-def common_air(weapon_speed=1.0):
-    return [
-        Q('Q-Sword-Aerial-A', 'Corte aéreo', 'air', 8, speed=weapon_speed, launchHeight=0.55),
-        Q('Q-Sword-Aerial-B', 'Corte aéreo 2', 'air', 9, speed=weapon_speed, launchHeight=0.6),
-        Q('Q-Sword-Aerial-Spin', 'Redemoinho aéreo', 'air', 7, speed=weapon_speed, launchHeight=0.7, heavy=True),
-    ]
+def ground_pound(damage, radius):
+    return G('Q-Sword-GroundPound', 'Golpe de queda', damage, 'slam', reaction='Slam', knockback=1.2, slamRadius=radius,
+             slamHoldTime=0.18, slamImpactTime=0.29, windows=[(0.12, 0.32)], comboTime=0.5, recoveryTime=0.55, endTime=0.85)
 
 
-def launcher(damage=8):
-    return Q('Q-Sword-UpperCut', 'Lançador', 'launcher', damage, reaction='Launch', launchHeight=3.4, knockback=0.2)
+AIR_A = G('Q-Sword-Aerial-A', 'Corte aéreo', 8, launchHeight=0.55)
+AIR_B = G('Q-Sword-Aerial-B', 'Corte aéreo 2', 9, launchHeight=0.6)
+AIR_SPIN = G('Q-Sword-Aerial-Spin', 'Redemoinho aéreo', 7, launchHeight=0.7, heavy=True)
+SPRINT = G('2H-Run-Forward-Attack1', 'Investida', 16, 'dash', speed=1.15, carrySpeed=10.0, twoHanded=True, knockback=1.0,
+           reaction='Heavy', transition=0.12, windows=[(0.24, 0.42)], comboTime=0.5, recoveryTime=0.55, endTime=0.8)
 
 
-def slam(damage=14, radius=3.2):
-    return Q('Q-Sword-GroundPound', 'Golpe de queda', 'slam', damage, reaction='Slam', knockback=1.2, slamRadius=radius)
+def dash(damage, **more):
+    return G('Q-Sword-Dash', 'Investida', damage, 'dash', **more)
+
+
+def wall(item, **more):
+    return {**item, 'kind': 'air', 'carrySpeed': 8.0, 'heavy': True, 'reaction': 'Heavy', 'knockback': 1.0, 'launchHeight': 0.4, **more}
 
 
 MOVESETS = {
-    'Punhos': dict(
-        displayName='Punhos', stance=0, pose=0.0, attackRange=1.15, idealDistance=1.0, hitArcRange=1.45,
-        light='scene:unarmedCombo',
-        heavy=[Q('Q-Melee-Hook', 'Gancho pesado', 'ground', 12, heavy=True, knockback=0.7),
-               Q('Q-Melee-Knee', 'Joelhada voadora', 'ground', 16, reaction='Knockback', knockback=3.0)],
-        launcher=Q('Q-Melee-Uppercut', 'Uppercut', 'ground', 9, reaction='Launch', launchHeight=2.4, knockback=0.2),
-        air=common_air(1.1), slam=slam(12, 2.8), dash='scene:sprintAttackUnarmed'),
+    # Espada: a arma do herói. Corta, estoca e emenda a sequência alto-baixo-giro da EEJANAI
     'Espada': dict(
+        stances=('E-battle stance', 'E-deffensive stance', 'E-damaged (tired) stance'),
         displayName='Espada', stance=1, pose=1.0, attackRange=2.2, idealDistance=1.4, hitArcRange=2.1,
-        light='scene:armedCombo',
-        heavy=[Q('Q-Sword-Regular-A', 'Estocada', 'ground', 14, rec=True, knockback=0.6),
-               Q('Q-Sword-Regular-B', 'Corte rasteiro', 'ground', 15, rec=True, knockback=0.5),
-               Q('Q-Sword-Regular-C', 'Corte giratório', 'ground', 24, reaction='Knockback', knockback=3.5)],
-        launcher=launcher(10), air=common_air(), slam=slam(16, 3.2), dash='scene:sprintAttackArmed'),
+        light=[G('HumanM@Attack1H01_R', 'Corte', 12, speed=1.3, knockback=0.35, transition=0.08),
+               G('HumanM@AttackPolearm01', 'Estocada', 13, speed=1.4, knockback=0.4, transition=0.08),
+               G('E-slash1', 'Corte alto', 13, speed=1.2, knockback=0.35),
+               G('E-slash8', 'Corte ascendente', 13, speed=1.0, knockback=0.3),
+               H('E-slash3', 'Meia-lua', 20, speed=1.15, reaction='Knockback', knockback=2.0)],
+        heavy=[H('E-slash4', 'Golpe forte', 22, knockback=1.0),
+               H('E-slash2', 'Giro saltado', 10, knockback=0.5),
+               H('E-slash7', 'Estocada longa', 24, speed=1.2, knockback=1.0),
+               H('E-slash6', 'Ciclone', 17, speed=1.05, windows=[(0.2, 0.32), (0.38, 0.5)], reaction='Knockback', knockback=3.0)],
+        delayed=[G('Q-Sword-Regular-A', 'Corte de baixo', 14, knockback=0.5),
+                 G('Q-Sword-Regular-B', 'Corte rasteiro', 15, knockback=0.5),
+                 H('Q-Sword-Regular-C', 'Corte giratório', 28, speed=1.1, reaction='Knockback', knockback=3.5)],
+        launcher=launcher(10),
+        air=air(AIR_A, AIR_B, G('E-slash9', 'Roda de lâmina', 16, heavy=True, reaction='Slam', rootMotionScale=0.4,
+                                windows=[(0.36, 0.66)], endTime=0.74, comboTime=0.68, recoveryTime=0.7)),
+        slam=G('E-slash5', 'Queda da lua', 18, 'slam', reaction='Slam', knockback=1.2, slamRadius=3.2, rootMotionScale=0.0,
+               slamHoldTime=0.21, slamImpactTime=0.3, windows=[(0.2, 0.38)], comboTime=0.5, recoveryTime=0.55, endTime=0.85),
+        dash=SPRINT,
+        stinger=H('E-slash7', 'Estocada relâmpago', 22, speed=1.6, carrySpeed=13.0, knockback=1.6, transition=0.07),
+        charged=H('HumanM@Attack2H01', 'Corte carregado', 38, speed=1.25, twoHanded=True, reaction='Knockback', knockback=3.5),
+        counter=H('HumanM@AttackPolearm01', 'Resposta', 24, speed=1.6, knockback=1.2),
+        finisher=H('Q-Sword-Regular-Combo', 'Três luas', 24, speed=1.15, reaction='Knockback', knockback=3.0),
+        slide=G('E-slash8', 'Corte rasante', 16, speed=0.9, reaction='Launch', launchHeight=2.2, knockback=0.3),
+        wall=wall(G('E-slash9', 'Salto da parede', 18, rootMotionScale=0.4, windows=[(0.1, 0.3), (0.4, 0.66)],
+                    endTime=0.74, comboTime=0.68, recoveryTime=0.7))),
+    # Espada longa: alcance e giro do corpo inteiro, sempre com as duas mãos
     'EspadaLonga': dict(
+        stances=('HumanM@CombatIdlePolearm01', 'E-deffensive stance', 'E-damaged (tired) stance'),
         displayName='Espada Longa', stance=1, pose=1.0, attackRange=2.6, idealDistance=1.8, hitArcRange=2.6,
-        light=[X('Attack1', 'Corte diagonal', 'ground', 15, speed=1.3, twoHanded=True),
-               X('Attack8', 'Corte horizontal', 'ground', 15, speed=1.3, twoHanded=True),
-               X('Attack5', 'Corte descendente', 'ground', 17, speed=1.3, twoHanded=True),
-               X('Attack4', 'Corte ascendente', 'ground', 22, speed=1.2, twoHanded=True, heavy=True, knockback=1.0)],
-        heavy=[X('Attack10', 'Golpe de ponta', 'ground', 20, speed=1.15, twoHanded=True, knockback=0.9),
-               X('Attack11', 'Giro alto', 'ground', 20, speed=1.15, twoHanded=True, knockback=0.6),
-               X('Attack9', 'Corte do carrasco', 'ground', 30, speed=1.1, twoHanded=True,
-                 reaction='Knockback', knockback=4.0)],
-        launcher=launcher(12), air=common_air(0.95), slam=slam(18, 3.6), dash='scene:sprintAttackArmed'),
+        light=[G('2H-Attack7', 'Corte da garça', 14, speed=1.25),
+               G('2H-Attack8', 'Passo e giro', 14, speed=1.35),
+               G('2H-Attack9', 'Saque baixo', 15, speed=1.3),
+               G('2H-Attack4', 'Corte ascendente', 16, speed=1.35, knockback=0.5),
+               H('2H-Attack5', 'Corte descendente', 24, speed=1.3, knockback=1.2)],
+        heavy=[H('2H-Attack3', 'Varredura baixa', 20, speed=1.2, knockback=0.9),
+               H('2H-Attack2', 'Giro do vento', 22, speed=1.2, knockback=0.9),
+               H('2H-Attack1', 'Corte do carrasco', 32, speed=1.15, reaction='Knockback', knockback=4.0)],
+        delayed=[G('2H-Attack6', 'Arco largo', 18, speed=1.25, knockback=0.7),
+                 H('2H-Attack10', 'Ponta ascendente', 28, speed=1.2, knockback=1.6)],
+        launcher=launcher(12), air=air(AIR_B, AIR_A, AIR_SPIN, speed=0.95), slam=ground_pound(18, 3.6), dash=SPRINT,
+        stinger=H('HumanM@AttackPolearm01', 'Lança', 24, speed=1.45, carrySpeed=11.0, knockback=1.8, transition=0.08),
+        charged=H('2H-Attack11', 'Montanha', 44, speed=1.2, reaction='Knockback', knockback=4.0),
+        counter=H('2H-Attack8', 'Troca de lado', 26, speed=1.35, knockback=1.2),
+        finisher=H('2H-Attack11', 'Sentença', 60, speed=1.0, reaction='Knockback', knockback=3.0),
+        slide=G('2H-Attack3', 'Ceifada', 18, speed=1.4, reaction='Launch', launchHeight=2.0, knockback=0.4),
+        wall=wall(AIR_SPIN, damage=11)),
+    # Espadão: poucos golpes, cada um com o peso da lâmina levando o corpo
     'Espadao': dict(
+        stances=('HumanM@CombatIdle2H01', 'HumanM@CombatIdlePolearm01', 'E-damaged (tired) stance'),
         displayName='Espadão', stance=2, pose=0.0, attackRange=2.6, idealDistance=1.9, hitArcRange=2.7,
-        light=[Q('Q-Sword-Heavy-A', 'Golpe pesado', 'ground', 20, rec=True, knockback=0.8, heavy=True),
-               Q('Q-Sword-Heavy-B', 'Retorno pesado', 'ground', 20, rec=True, knockback=0.8, heavy=True),
-               Q('Q-Sword-Heavy-C', 'Estocada pesada', 'ground', 26, rec=True, knockback=1.2, heavy=True)],
-        heavy=[Q('Q-Sword-Heavy-D', 'Golpe devastador', 'ground', 38, reaction='Knockback', knockback=4.5)],
-        launcher=launcher(14), air=common_air(0.9), slam=slam(26, 4.5),
-        dash=Q('Q-Sword-Dash', 'Investida do espadão', 'dash', 22, knockback=1.5, heavy=True)),
+        light=[H('Q-Sword-Heavy-A', 'Golpe pesado', 20, knockback=0.8),
+               H('Q-Sword-Heavy-B', 'Retorno pesado', 20, knockback=0.8),
+               H('Q-Sword-Heavy-C', 'Giro pesado', 26, knockback=1.2)],
+        heavy=[H('HumanM@Attack2H01', 'Machadada', 28, speed=1.1, knockback=1.2),
+               H('Q-Sword-Heavy-D', 'Golpe devastador', 38, reaction='Knockback', knockback=4.5)],
+        delayed=[H('Q-Sword-Regular-C', 'Volta do carrasco', 36, reaction='Knockback', knockback=4.0)],
+        launcher=launcher(14), air=air(AIR_A, AIR_B, AIR_SPIN, speed=0.9), slam=ground_pound(26, 4.5),
+        dash=dash(22, heavy=True, knockback=1.5, reaction='Heavy'),
+        stinger=H('HumanM@AttackPolearm01', 'Aríete', 30, speed=1.2, carrySpeed=10.0, reaction='Knockback', knockback=3.0),
+        charged=H('Q-Sword-Heavy-D', 'Terremoto', 62, speed=0.95, reaction='Knockback', knockback=5.0),
+        counter=H('Q-Sword-Heavy-B', 'Contragolpe', 34, speed=1.15, knockback=1.6),
+        finisher=H('Q-Sword-Heavy-Combo', 'Demolição', 26, speed=1.4, reaction='Knockback', knockback=4.0),
+        slide=H('Q-Sword-Heavy-A', 'Arrasto', 22, speed=1.1, reaction='Launch', launchHeight=1.8, knockback=0.5),
+        wall=wall(AIR_SPIN, damage=14, speed=0.9)),
+    # Adagas: muitas entradas curtas, sempre dentro da guarda do outro
     'Adagas': dict(
+        stances=('HumanM@CombatIdle1H01', 'Q-Sword-Idle', 'E-damaged (tired) stance'),
         displayName='Adagas', stance=2, pose=0.0, attackRange=1.6, idealDistance=1.15, hitArcRange=1.8,
-        light=[Q('Q-Sword-Light-A', 'Talho', 'ground', 6, rec=True, speed=1.1, knockback=0.15),
-               Q('Q-Sword-Light-B', 'Talho duplo', 'ground', 6, rec=True, speed=1.1, knockback=0.15),
-               Q('Q-Sword-Light-C', 'Avanço cruzado', 'ground', 8, rec=True, speed=1.1, knockback=0.25),
-               Q('Q-Sword-Light-D', 'Lâminas cruzadas', 'ground', 12, speed=1.1, heavy=True, knockback=1.2)],
-        heavy=[Q('Q-Melee-Hook', 'Gancho com adaga', 'ground', 11, heavy=True, knockback=0.7),
-               Q('Q-Melee-Knee', 'Joelhada voadora', 'ground', 15, reaction='Knockback', knockback=3.0)],
-        launcher=launcher(8), air=common_air(1.2), slam=slam(12, 2.8),
-        dash=Q('Q-Sword-Dash', 'Investida', 'dash', 12, knockback=0.8, speed=1.15)),
+        light=[G('Q-Sword-Light-A', 'Talho', 6, speed=1.15, knockback=0.15),
+               G('Q-Sword-Light-B', 'Talho de volta', 6, speed=1.15, knockback=0.15),
+               G('Q-Sword-Light-C', 'Avanço cruzado', 8, speed=1.2, knockback=0.25),
+               H('Q-Sword-Light-D', 'Lâminas cruzadas', 12, speed=1.15, knockback=1.2)],
+        heavy=[H('Q-Melee-Hook', 'Gancho com adaga', 11, reaction='Normal', knockback=0.7),
+               H('Q-Melee-Knee', 'Joelhada voadora', 15, reaction='Knockback', knockback=3.0)],
+        delayed=[G('HumanM@Attack1H01_R', 'Garra direita', 9, speed=1.5, knockback=0.2),
+                 G('HumanM@Attack1H01_L', 'Garra esquerda', 9, speed=1.5, knockback=0.2),
+                 H('Q-Sword-Dash', 'Rasgo', 16, speed=1.2, knockback=1.5)],
+        launcher=launcher(8), air=air(AIR_A, AIR_B, AIR_SPIN, speed=1.2), slam=ground_pound(12, 2.8),
+        dash=dash(12, speed=1.15, knockback=0.8),
+        stinger=H('Q-Sword-Light-D', 'Bote', 16, speed=1.35, carrySpeed=14.0, knockback=1.2, transition=0.07),
+        charged=H('E-slash2', 'Dança das lâminas', 13, speed=1.15, knockback=0.8),
+        counter=H('Q-Sword-Light-C', 'Pelas costas', 20, speed=1.4, knockback=0.8),
+        finisher=H('Q-Sword-Light-Combo', 'Mil cortes', 18, speed=1.25, reaction='Knockback', knockback=2.5),
+        slide=G('Q-Sword-Regular-A', 'Rasteira cortante', 12, speed=1.2, reaction='Launch', launchHeight=2.0, knockback=0.2),
+        wall=wall(AIR_SPIN, damage=8, speed=1.2)),
+    # Punhos: esquerda e direita sempre alternando
+    'Punhos': dict(
+        stances=('HumanM@CombatIdle01', 'Unarmed-Idle', 'E-damaged (tired) stance'),
+        displayName='Punhos', stance=0, pose=0.0, attackRange=1.15, idealDistance=1.0, hitArcRange=1.45,
+        light=[G('Unarmed-Attack-L2', 'Jab', 6, speed=1.2, knockback=0.2),
+               G('Unarmed-Attack-R2', 'Direto', 7, speed=1.2, knockback=0.2),
+               G('Unarmed-Attack-L1', 'Gancho curto', 7, speed=1.2, knockback=0.2),
+               G('Unarmed-Attack-R3', 'Cruzado', 7, speed=1.2, knockback=0.25),
+               G('Unarmed-Attack-L3', 'Soco de baixo', 8, speed=1.2, knockback=0.3),
+               H('Unarmed-Attack-R1', 'Soco final', 13, speed=1.1, knockback=0.9)],
+        heavy=[H('Q-Melee-Hook', 'Gancho pesado', 12, reaction='Normal', knockback=0.7),
+               H('Q-Melee-Knee', 'Joelhada voadora', 14, knockback=0.8),
+               H('C-Chute-Costas', 'Chute de costas', 20, speed=1.3, reaction='Knockback', knockback=3.5)],
+        delayed=[G('Q-Punch-Jab', 'Jab seco', 6, speed=1.5, knockback=0.2),
+                 G('Q-Punch-Cross', 'Direto seco', 9, speed=1.5, knockback=0.3),
+                 H('Q-Melee-Hook', 'Gancho de corpo', 15, knockback=1.2)],
+        launcher=G('Q-Melee-Uppercut', 'Uppercut', 9, reaction='Launch', launchHeight=2.4, knockback=0.2),
+        air=air(G('Unarmed-Run-Forward-Attack1-Right', 'Soco voador', 8, speed=1.25, launchHeight=0.55, rootMotionScale=0.15, endTime=0.6),
+                G('Unarmed-Run-Forward-Attack1-Left', 'Soco voador 2', 8, speed=1.25, launchHeight=0.6, rootMotionScale=0.15, endTime=0.6),
+                G('Q-Melee-Knee', 'Joelhada aérea', 10, speed=1.2, launchHeight=0.7, heavy=True, rootMotionScale=0.4, endTime=0.8)),
+        slam=ground_pound(12, 2.8),
+        dash=G('Unarmed-Run-Forward-Attack1-Right', 'Investida', 9, 'dash', speed=1.15, carrySpeed=10.0, rootMotionScale=0.0,
+               knockback=1.0, reaction='Heavy', transition=0.12, comboTime=0.5, recoveryTime=0.55, endTime=0.8),
+        dashAlternate=G('Unarmed-Run-Forward-Attack1-Left', 'Investida de esquerda', 9, 'dash', speed=1.15, carrySpeed=10.0,
+                        rootMotionScale=0.0, knockback=1.0, reaction='Heavy', transition=0.12, comboTime=0.5, recoveryTime=0.55, endTime=0.8),
+        stinger=H('Q-Melee-Knee', 'Joelhada relâmpago', 16, speed=1.25, carrySpeed=8.0, reaction='Knockback', knockback=2.5, transition=0.08),
+        charged=H('C-Chute-Giratorio', 'Chute giratório', 30, speed=1.3, reaction='Knockback', knockback=4.0),
+        counter=H('C-Chute-Alto', 'Chute alto', 18, speed=1.3, knockback=1.2),
+        finisher=H('Q-Melee-Combo', 'Surra', 18, speed=1.1, reaction='Knockback', knockback=2.5, allLimbs=True),
+        slide=G('Unarmed-Attack-L3', 'Soco rasante', 10, speed=1.3, reaction='Launch', launchHeight=1.8, knockback=0.2),
+        wall=wall(G('Unarmed-Run-Forward-Attack1-Left', 'Soco da parede', 12, speed=1.15, rootMotionScale=0.0, endTime=0.6))),
 }
 
-RECOVERY = {'Q-Sword-Light-A', 'Q-Sword-Light-B', 'Q-Sword-Light-C', 'Q-Sword-Regular-A', 'Q-Sword-Regular-B',
-            'Q-Sword-Heavy-A', 'Q-Sword-Heavy-B', 'Q-Sword-Heavy-C'}
+
+def every_limb(m, clip, weapon):
+    """Sequência corporal: cada pancada é de um membro; junta as janelas de todos os que correm de verdade."""
+    speeds = [clip.speed(p) for b, p in m.effectors(clip, weapon).items() if 'Foot' not in b]
+    on, windows, i = np.max([v / v.max() for v in speeds], axis=0) > 0.75, [], 0
+    while i < clip.n:
+        j = i
+        while j < clip.n and on[j]:
+            j += 1
+        if j > i:
+            a, b = i / (clip.n - 1) - 0.01, j / (clip.n - 1) + 0.01
+            if windows and a - windows[-1][1] < 0.1:
+                windows[-1] = (windows[-1][0], b)
+            else:
+                windows.append((max(0, a), b))
+        i = j + 1
+    return windows
 
 
-def human_scale():
-    """Escala do avatar humanoide (altura do quadril na T-pose), para converter metros em unidades RootT."""
-    W = Clip.model().world()
-    return float(fbx.to_unity(W['B_Pelvis'])[1, 3])
-
-
-def build_attack(spec, weapon, hs, cache):
-    clip = cache.setdefault((spec['src'], spec['clip']), Clip(spec['src'], spec['clip']))
-    kind = spec['kind']
-    unarmed = TIP[weapon] is None
-    effector = fastest_effector(clip) if unarmed else 'B_R_Hand'
-    windows, travel = hit_windows(clip, effector, TIP[weapon])
-    last = max(w[1] for w in windows)
-    rec = spec.get('rec', False) and clip.name in RECOVERY
-
-    d = dict(name=spec['name'], stateName=clip.state, clip=clip.ref, speed=spec.get('speed', 1.0),
-             damage=spec['damage'], hitWindows=windows, hitBone=HIT_BONES.get(effector, 18),
-             recoveryState='', recoveryClip='{fileID: 0}', rootMotionScale=1.0,
-             rootTravel=round(float(np.hypot(travel[0], travel[2])) / hs, 3) if clip.root_motion_xz else 0.0,
-             carrySpeed=0.0, twoHanded=int(spec.get('twoHanded', False)), knockback=spec.get('knockback', 0.4),
-             heavy=int(spec.get('heavy', False)), reaction=REACTION[spec.get('reaction', 'Normal')],
-             launchHeight=spec.get('launchHeight', 0.0), transitionDuration=0.1, verticalRootMotion=0,
-             airGravityScale=1.0, slamHoldTime=0.0, slamImpactTime=0.0, slamRadius=0.0)
-    if rec:
-        rclip = cache.setdefault(('q', clip.name + '-Rec'), Clip('q', clip.name + '-Rec'))
-        d['recoveryState'] = rclip.state
-        d['recoveryClip'] = rclip.ref
-        # a sequência emenda logo depois do corte (o golpe seguinte começa na pose em que este termina)
-        d['comboTime'] = float(np.clip(last + 0.06, 0.55, 0.92))
-        d['recoveryTime'] = max(d['comboTime'], 0.85)
-        d['endTime'] = 0.98
+def finish_attack(m, spec, weapon):
+    clip, kind = m[spec['clip']], spec['kind']
+    speed = spec.get('speed', 1.0)
+    windows, bone = m.windows(clip, weapon, speed)
+    if spec.get('allLimbs'):
+        windows = every_limb(m, clip, weapon)
+    windows = spec.get('windows', CUTS.get(clip.name, windows))
+    first, last = windows[0][0], windows[-1][1]
+    recovery = clip.name in RECOVERY and kind in ('light', 'heavy')
+    combo = float(np.clip(last + 0.12 * speed / clip.length, 0.3, 0.92))      # 0,12 s depois do corte já dá para seguir
+    travel = clip.root[-1] - clip.root[0]
+    rhythm = list(spec.get('rhythm', RHYTHM[kind]))
+    sweep = m.sweep(clip, weapon, windows) * speed / 60
+    if sweep * rhythm[1] > MAX_SWEEP:
+        rhythm[1] = max(0.65, MAX_SWEEP / sweep)
+    a = dict(name=spec['name'], state=STATE.get(clip.name, clip.name), clip=FLAT.get(clip.name, clip.path), length=clip.length,
+             speed=speed, damage=spec['damage'], windows=[dict(x=x, y=y) for x, y in windows], hitBone=BONES[bone],
+             comboTime=combo, chainStart=0.0, recoveryState='', recoveryClip='',
+             rootMotionScale=spec.get('rootMotionScale', 1.0),
+             rootTravel=float(np.hypot(travel[0], travel[2])) / m.data['humanScale'],
+             carrySpeed=spec.get('carrySpeed', 0.0),
+             twoHanded=spec.get('twoHanded', m.left_hand_on_grip(clip, weapon, windows)), knockback=spec.get('knockback', 0.4),
+             heavy=spec.get('heavy', False), reaction=REACTION[spec.get('reaction', 'Normal')],
+             launchHeight=spec.get('launchHeight', 0.0), transition=spec.get('transition', 0.1),
+             rhythm=dict(zip('xyz', rhythm)), verticalRootMotion=False, airGravityScale=1.0,
+             slamHoldTime=spec.get('slamHoldTime', 0.0), slamImpactTime=spec.get('slamImpactTime', 0.0),
+             slamRadius=spec.get('slamRadius', 0.0), _clip=clip.name, _last=last, _first=first)
+    a['recoveryTime'] = min(max(combo, last + 0.18 * speed / clip.length), 0.92)
+    a['endTime'] = min(a['recoveryTime'] + 0.28 * speed / clip.length + 0.05, 0.95)
+    if recovery:
+        a.update(recoveryState=clip.name + '-Rec', recoveryClip=m[clip.name + '-Rec'].path, recoveryTime=max(combo, 0.85), endTime=0.98)
     elif kind == 'air':
-        d['comboTime'] = float(np.clip(last + 0.05, 0.4, 0.85))
-        d['recoveryTime'] = min(d['comboTime'] + 0.05, 0.92)
-        d['endTime'] = 0.95
-        d['airGravityScale'] = 0.12
-        d['transitionDuration'] = 0.08
+        a.update(airGravityScale=0.12, transition=0.08, recoveryTime=min(combo + 0.05, 0.92), endTime=0.95)
     elif kind == 'launcher':
-        d.update(comboTime=0.72, recoveryTime=0.9, endTime=0.98, verticalRootMotion=1)
+        a.update(comboTime=0.72, recoveryTime=0.9, endTime=0.98, verticalRootMotion=True)
     elif kind == 'slam':
-        d.update(comboTime=0.5, recoveryTime=0.55, endTime=0.85, airGravityScale=0.5,
-                 slamHoldTime=0.18, slamImpactTime=0.29, slamRadius=spec['slamRadius'])
-        d['hitWindows'] = [(0.12, 0.32)]
+        a.update(airGravityScale=0.5)
+    a.update({k: spec[k] for k in ('comboTime', 'recoveryTime', 'endTime') if k in spec})
+    a['recoveryTime'] = min(a['recoveryTime'], a['endTime'] - 0.02)
+    a['comboTime'] = min(a['comboTime'], a['recoveryTime'])
+    return a
+
+
+def link(m, chain, weapon, report, previous=None):
+    """Escolhe saída e entrada de cada par de golpes seguidos (previous: golpe que vem antes do primeiro)."""
+    pairs = list(zip(chain, chain[1:]))
+    if previous is not None:
+        pairs.insert(0, (previous, chain[0]))
+    for a, b in pairs:
+        cost, out, entry = m.junction(a['_clip'], b['_clip'], weapon, a['_last'], b['_first'], a['speed'])
+        if a is not previous:
+            a['comboTime'] = out
+            a['recoveryTime'] = max(a['recoveryTime'], out)
+            a['endTime'] = max(a['endTime'], min(0.98, out + 0.05))
+        b['chainStart'] = entry
+        # poses distantes pedem uma mistura mais longa; vizinhas, quase nenhuma. Acaba sempre antes do corte
+        room = 0.8 * (b['_first'] - entry) * b['length'] / b['speed']
+        b['transition'] = min(max(b['transition'], float(np.clip(0.06 + 0.14 * cost, 0.07, 0.2))), max(0.07, room))
+        report.append(f"      {a['name']} > {b['name']}: custo {cost:.2f}, sai {out:.2f}, entra {entry:.2f}")
+
+
+# ---------------------------------------------------------------- inimigos
+
+COMMON, BLUE, RED = 0, 1, 2        # comum; azul: bloqueável, caro, melhor aparar; vermelho: só a esquiva
+
+
+def E(state, clip, kind, name, speed=1.0, damage=1.0, limb=None):
+    return dict(state=state, clip=clip, kind=kind, speed=speed, damage=damage, limb=limb, name=name)
+
+
+U = 'Unarmed-GetHit-'
+T = '2H-GetHit-'
+ENEMIES = {
+    'Comum': dict(
+        guards=[('GuardShield', 'Q-Shield-Idle'), ('Idle', 'HumanM@CombatIdle1H01'), ('F-GuardOpen', 'HumanF@CombatIdle01')],
+        attacks=[E('Attack', 'HumanM@Attack1H01_R', COMMON, 'Corte'),
+                 E('AttackLeft', 'HumanM@Attack1H01_L', COMMON, 'Soco de escudo', limb='LeftHand'),
+                 E('F-Thrust', 'HumanF@AttackPolearm01', COMMON, 'Estocada', 1.1),
+                 E('M-ShieldPush', 'HumanM@AttackShield01', COMMON, 'Pancada de escudo', 1.0, 0.8, 'LeftHand'),
+                 E('ShieldBash', 'Q-Shield-Bash', COMMON, 'Empurrão de escudo', 0.8, 0.7, 'LeftHand'),
+                 E('ShieldDash', 'Q-Shield-Dash', BLUE, 'Investida com escudo', 0.9, 1.1, 'Body'),
+                 E('Overhead', 'Q-Sword-Attack', RED, 'Machadada', 0.9, 1.6)],
+        front=[('HitFront', U + 'F1'), ('HitDamage', 'HumanM@CombatDamage01'), ('HitFront2', U + 'F2')],
+        back=('HitBack', U + 'B1'), left=('HitLeft', U + 'L1'), right=('HitRight', U + 'R1'),
+        heavy=[('ShieldBreak', 'Q-Shield-Break'), ('HitHeavy', 'Unarmed-Knockback-Back2')],
+        deaths=[('M-Death', 'HumanM@Death01'), ('Knockdown', 'Unarmed-Knockdown1')], move='MoveShield'),
+    'Ágil': dict(
+        guards=[('F-Guard', 'HumanF@CombatIdle1H01')],
+        attacks=[E('F-SlashR', 'HumanF@Attack1H01_R', COMMON, 'Talho', 1.1),
+                 E('F-SlashL', 'HumanF@Attack1H01_L', COMMON, 'Talho de esquerda', 1.1, limb='LeftHand'),
+                 E('AttackHook', 'Q-Melee-Hook', COMMON, 'Gancho', 0.75, 0.9, 'RightHand'),
+                 E('Leap', 'E-slash2', BLUE, 'Giro saltado', 0.85, 1.3),
+                 E('Rush', 'Q-Sword-Dash', RED, 'Rasgo', 0.8, 1.5)],
+        front=[('HitChest', 'Q-Hit-Chest'), ('F-Damage', 'HumanF@CombatDamage01'), ('HitHead', 'Q-Hit-Head')],
+        back=('HitBack', U + 'B1'), left=('HitLeft', U + 'L1'), right=('HitRight', U + 'R1'), heavy=[('HitHeavy2', 'Unarmed-Knockback-Back1')],
+        deaths=[('F-Death', 'HumanF@Death01')], shield=False),
+    'Bruto': dict(
+        guards=[('F-Guard2H', 'HumanF@CombatIdle2H01'), ('F-GuardPole', 'HumanF@CombatIdlePolearm01')],
+        attacks=[E('F-Shield', 'HumanF@AttackShield01', COMMON, 'Empurrão', 0.95, 0.8, 'LeftHand'),
+                 E('Sweep', '2H-Attack3', COMMON, 'Varredura', 0.85),
+                 E('F-Chop', 'HumanF@Attack2H01', BLUE, 'Machadada', 1.15, 1.1),
+                 E('Smash', 'Q-Sword-Heavy-D', RED, 'Esmagar', 1.2, 1.5)],
+        front=[('2H-HitF1', T + 'F1'), ('2H-HitF2', T + 'F2')], back=('2H-HitB', T + 'B1'), left=('2H-HitL', T + 'L1'), right=('2H-HitR', T + 'R1'),
+        heavy=[('2H-Knock1', '2H-Knockback-Back1'), ('2H-Knock2', '2H-Knockback-Back2')], shrug=('ArmorBlock', 'Q-Sword-Block'),
+        deaths=[('Q-Death', 'Q-Death'), ('2H-Knockdown', '2H-Knockdown1')], getUp=('2H-GetUp', '2H-Getup1'), shield=False, weapon=1.45),
+}
+
+
+def enemy_attack(m, spec):
+    clip, limb = m[spec['clip']], spec['limb']
+    if limb == 'Body':
+        points = clip.root + clip.pos['Chest']       # investida: acerta com o corpo atrás do escudo
+    elif limb:
+        points = clip.pos[limb]
     else:
-        d['comboTime'] = float(np.clip(last + 0.12, 0.35, 0.85))
-        d['recoveryTime'] = min(d['comboTime'] + 0.05, 0.9)
-        d['endTime'] = min(d['recoveryTime'] + 0.2, 0.95)
-    for k in ('comboTime', 'recoveryTime', 'endTime'):
-        d[k] = round(d[k], 3)
-    return d, clip
+        points = clip.hand_point([-0.17, -0.06, 1.0])
+    s = clip.speed(points)
+    front = points[:, 2] - (clip.root[:, 2] if limb == 'Body' else 0)
+    s = np.where(front > 0.25, s, 0)                  # só vale o trecho em que passa pela frente
+    a = b = k = int(np.argmax(s))
+    while a > 0 and s[a - 1] >= 0.45 * s[k]:
+        a -= 1
+    while b < clip.n - 1 and s[b + 1] >= 0.45 * s[k]:
+        b += 1
+    a, b = a / (clip.n - 1), b / (clip.n - 1)
+    b = min(1.0, max(b, a + 0.1 * spec['speed'] / clip.length))
+    return dict(name=spec['name'], state=spec['state'], clip=clip.path, window=dict(x=a, y=b), speed=spec['speed'],
+                damage=spec['damage'], kind=spec['kind'], rhythm=dict(x=0.7 if spec['kind'] else 0.85, y=1.25, z=0.8))
 
 
-# ---------------------------------------------------------------- golpes que já estavam na cena
+# ----------------------------------------------------------------
 
-def scene_attacks(field):
-    """Lê uma lista (ou um único) AttackData do PlayerCombat da cena."""
-    text = open(SCENE).read()
-    block = text[text.index('m_Script: {fileID: 11500000, guid: c18553130def08f4abf351cc925d31a0'):]
-    block = block[:block.index('\n---')] if '\n---' in block else block
-    m = re.search(rf'^  {field}:\n((?:    .*\n|  - .*\n)+)', block, re.M)
-    if m is None:
-        return None
-    lines = m.group(1).splitlines()
-    items, cur, key = [], None, None
-    for line in lines:
-        if line.startswith('  - ') or (cur is None and line.startswith('    ')):
-            cur = {}
-            items.append(cur)
-            line = '    ' + line[4:] if line.startswith('  - ') else line
-        content = line[4:]
-        if content.startswith('- '):
-            cur[key].append(content[2:])
-            continue
-        k, _, v = content.partition(':')
-        key = k.strip()
-        v = v.strip()
-        cur[key] = [] if v == '' else v
-    return items
-
-
-def from_scene(item, **overrides):
-    d = dict(name=item['name'], stateName=item['stateName'], clip=item['clip'], speed=float(item['speed']),
-             damage=float(item['damage']),
-             hitWindows=[tuple(float(x) for x in re.findall(r'[-\d.]+', w)) for w in item['hitWindows']],
-             hitBone=int(item['hitBone']), comboTime=float(item['comboTime']),
-             recoveryTime=float(item['recoveryTime']), endTime=float(item['endTime']), recoveryState='',
-             recoveryClip='{fileID: 0}', rootMotionScale=float(item['rootMotionScale']),
-             rootTravel=float(item['rootTravel']), carrySpeed=float(item['carrySpeed']),
-             twoHanded=int(item['twoHanded']), knockback=float(item['knockback']), heavy=int(item['heavy']),
-             reaction=REACTION['Heavy'] if int(item['heavy']) else 0, launchHeight=0.0,
-             transitionDuration=float(item['transitionDuration']), verticalRootMotion=0, airGravityScale=1.0,
-             slamHoldTime=0.0, slamImpactTime=0.0, slamRadius=0.0)
-    d.update(overrides)
-    return d
-
-
-# ---------------------------------------------------------------- escrita
-
-FIELDS = ['name', 'stateName', 'clip', 'speed', 'damage', 'hitWindows', 'hitBone', 'comboTime', 'recoveryTime',
-          'endTime', 'recoveryState', 'recoveryClip', 'rootMotionScale', 'rootTravel', 'carrySpeed', 'twoHanded',
-          'knockback', 'heavy', 'reaction', 'launchHeight', 'transitionDuration', 'verticalRootMotion',
-          'airGravityScale', 'slamHoldTime', 'slamImpactTime', 'slamRadius']
-
-
-def fmt(v):
-    if isinstance(v, float):
-        return f"{v:.4g}"
-    return str(v)
-
-
-def attack_yaml(d, indent):
-    pad = ' ' * indent
-    out = []
-    for k in FIELDS:
-        v = d[k]
-        if k == 'hitWindows':
-            out.append(f"{pad}{k}:")
-            out += [f"{pad}- {{x: {fmt(float(a))}, y: {fmt(float(b))}}}" for a, b in v]
-        elif k in ('name', 'stateName', 'recoveryState'):
-            out.append(f"{pad}{k}: {v}")
-        else:
-            out.append(f"{pad}{k}: {fmt(v)}")
-    return out
-
-
-def empty_attack():
-    return dict(name='', stateName='', clip='{fileID: 0}', speed=1.0, damage=0.0, hitWindows=[], hitBone=18,
-                comboTime=0.6, recoveryTime=0.8, endTime=0.95, recoveryState='', recoveryClip='{fileID: 0}',
-                rootMotionScale=1.0, rootTravel=0.0, carrySpeed=0.0, twoHanded=0, knockback=0.4, heavy=0,
-                reaction=0, launchHeight=0.0, transitionDuration=0.1, verticalRootMotion=0, airGravityScale=1.0,
-                slamHoldTime=0.0, slamImpactTime=0.0, slamRadius=0.0)
-
-
-def write_moveset(key, spec, attacks):
-    lines = ["%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!114 &11400000", "MonoBehaviour:",
-             "  m_ObjectHideFlags: 0", "  m_CorrespondingSourceObject: {fileID: 0}", "  m_PrefabInstance: {fileID: 0}",
-             "  m_PrefabAsset: {fileID: 0}", "  m_GameObject: {fileID: 0}", "  m_Enabled: 1", "  m_EditorHideFlags: 0",
-             f"  m_Script: {{fileID: 11500000, guid: {SCRIPT_GUID}, type: 3}}", f"  m_Name: {key}",
-             "  m_EditorClassIdentifier: ", f"  displayName: {spec['displayName']}",
-             f"  locomotionStance: {spec['stance']}", f"  animatorPose: {spec['pose']}"]
-    for field in ('lightCombo', 'heavyCombo'):
-        lines.append(f"  {field}:")
-        for d in attacks[field]:
-            block = attack_yaml(d, 4)
-            block[0] = '  - ' + block[0][4:]
-            lines += block
-    lines.append("  launcher:")
-    lines += attack_yaml(attacks['launcher'] or empty_attack(), 4)
-    lines.append("  airCombo:")
-    for d in attacks['airCombo']:
-        block = attack_yaml(d, 4)
-        block[0] = '  - ' + block[0][4:]
-        lines += block
-    for field in ('slam', 'dashAttack'):
-        lines.append(f"  {field}:")
-        lines += attack_yaml(attacks[field] or empty_attack(), 4)
-    lines += ["  dodgeState: ", "  dodgeClip: {fileID: 0}", f"  attackRange: {spec['attackRange']}",
-              f"  idealDistance: {spec['idealDistance']}", f"  hitArcRange: {spec['hitArcRange']}"]
-    os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, key + '.asset')
-    with open(path, 'w') as f:
-        f.write('\n'.join(lines) + '\n')
-    with open(path + '.meta', 'w') as f:
-        f.write(f"fileFormatVersion: 2\nguid: {guid_for(key)}\nNativeFormatImporter:\n  externalObjects: {{}}\n"
-                "  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
-
-
-# ---------------------------------------------------------------- Animator
-
-def file_id(name):
-    v = int(hashlib.md5(('rollback-state-' + name).encode()).hexdigest()[:15], 16)
-    return v | 1  # ímpar, positivo, longe dos ids que a Unity gera
-
-
-STATE_TEMPLATE = """--- !u!1102 &{id}
-AnimatorState:
-  serializedVersion: 6
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {{fileID: 0}}
-  m_PrefabInstance: {{fileID: 0}}
-  m_PrefabAsset: {{fileID: 0}}
-  m_Name: {name}
-  m_Speed: 1
-  m_CycleOffset: 0
-  m_Transitions:{transitions}
-  m_StateMachineBehaviours: []
-  m_Position: {{x: 50, y: 50, z: 0}}
-  m_IKOnFeet: 0
-  m_WriteDefaultValues: 1
-  m_Mirror: 0
-  m_SpeedParameterActive: {speed_active}
-  m_MirrorParameterActive: 0
-  m_CycleOffsetParameterActive: 0
-  m_TimeParameterActive: 0
-  m_Motion: {motion}
-  m_Tag: {tag}
-  m_SpeedParameter: {speed_param}
-  m_MirrorParameter:
-  m_CycleOffsetParameter:
-  m_TimeParameter:
-"""
-
-TRANSITION_TEMPLATE = """--- !u!1101 &{id}
-AnimatorStateTransition:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {{fileID: 0}}
-  m_PrefabInstance: {{fileID: 0}}
-  m_PrefabAsset: {{fileID: 0}}
-  m_Name:
-  m_Conditions:{conditions}
-  m_DstStateMachine: {{fileID: 0}}
-  m_DstState: {{fileID: {dst}}}
-  m_Solo: 0
-  m_Mute: 0
-  m_IsExit: 0
-  serializedVersion: 3
-  m_TransitionDuration: {duration}
-  m_TransitionOffset: 0
-  m_ExitTime: {exit_time}
-  m_HasExitTime: {has_exit}
-  m_HasFixedDuration: 1
-  m_InterruptionSource: 0
-  m_OrderedInterruption: 1
-  m_CanTransitionToSelf: 1
-"""
-
-
-def state_ids(text):
-    ids = {}
-    for m in re.finditer(r'--- !u!1102 &(-?\d+)\nAnimatorState:\n(?:.*\n)*?  m_Name: (.*)\n', text):
-        ids[m.group(2)] = m.group(1)
-    return ids
-
-
-def add_states(path, states, speed_param='ActionSpeed', machine='Base Layer'):
-    """states: lista de (nome, motion, [(destino, [(modo, parâmetro)], com tempo de saída)], parâmetro de
-    velocidade (None = o padrão, '' = nenhum), tag, tempo de saída)."""
-    text = open(path).read()
-    ids = state_ids(text)
-    new_docs, children = [], []
-    y = 700
-    for k, (name, motion, dst, own_speed, tag, exit_time) in enumerate(states):
-        param = speed_param if own_speed is None else own_speed
-        if name in ids:
-            # já existe: só atualiza o clipe
-            sid = ids[name]
-            text = re.sub(rf'(--- !u!1102 &{sid}\nAnimatorState:\n(?:.*\n)*?  m_Motion: ).*\n', rf'\g<1>{motion}\n', text)
-            continue
-        sid = file_id(path + name)
-        trans_lines = ''
-        for j, (target, condition, has_exit) in enumerate(dst or []):
-            tid = file_id(path + name + '->' + target + str(j))
-            trans_lines += f"\n  - {{fileID: {tid}}}"
-            cond_text = ' []' if not condition else ''.join(
-                f"\n  - m_ConditionMode: {mode}\n    m_ConditionEvent: {param}\n    m_EventTreshold: 0"
-                for mode, param in condition)
-            new_docs.append(TRANSITION_TEMPLATE.format(
-                id=tid, conditions=cond_text, dst=ids[target] if target in ids else file_id(path + target),
-                duration=0.2 if has_exit else 0.15, exit_time=exit_time if has_exit else 0,
-                has_exit=1 if has_exit else 0))
-        new_docs.append(STATE_TEMPLATE.format(
-            id=sid, name=name, transitions=trans_lines if trans_lines else ' []',
-            speed_active=1 if param else 0, motion=motion, tag=tag, speed_param=param or ''))
-        children.append(f"  - serializedVersion: 1\n    m_State: {{fileID: {sid}}}\n"
-                        f"    m_Position: {{x: {250 + (k % 4) * 220}, y: {y + (k // 4) * 70}, z: 0}}\n")
-        ids[name] = str(sid)
-    if children:
-        m = re.search(rf'(AnimatorStateMachine:\n(?:.*\n)*?  m_Name: {machine}\n  m_ChildStates:\n(?:  - .*\n(?:    .*\n)*)*)', text)
-        text = text[:m.end()] + ''.join(children) + text[m.end():]
-        text = text.rstrip('\n') + '\n' + ''.join(new_docs)
-    with open(path, 'w') as f:
-        f.write(text)
-    return len(children)
+def clean(value):
+    if isinstance(value, dict):
+        return {k: clean(v) for k, v in value.items() if not k.startswith('_')}
+    if isinstance(value, list):
+        return [clean(v) for v in value]
+    return round(float(value), 3) if isinstance(value, (float, np.floating)) else value
 
 
 def main():
-    hs = human_scale()
-    cache = {}
-    report = []
-    used = {}   # estado -> (clipe, tipo)
+    m, report, movesets, enemies = Measures(), [], [], []
     for key, spec in MOVESETS.items():
-        attacks = {}
-        for field, src in (('lightCombo', 'light'), ('heavyCombo', 'heavy'), ('airCombo', 'air')):
-            value = spec[src]
-            if isinstance(value, str):
-                attacks[field] = [from_scene(i) for i in scene_attacks(value.split(':')[1])]
-            else:
-                attacks[field] = []
-                for a in value:
-                    d, clip = build_attack(a, key, hs, cache)
-                    attacks[field].append(d)
-                    used[clip.state] = (clip, a['kind'])
-        for field, src in (('launcher', 'launcher'), ('slam', 'slam'), ('dashAttack', 'dash')):
-            value = spec[src]
-            if isinstance(value, str):
-                item = scene_attacks(value.split(':')[1])[0]
-                # a corrida ficou bem mais rápida: o embalo da investida acompanha
-                attacks[field] = from_scene(item, carrySpeed=10.0, knockback=1.0, reaction=REACTION['Heavy'])
-            elif value is None:
-                attacks[field] = None
-            else:
-                d, clip = build_attack(value, key, hs, cache)
-                attacks[field] = d
-                used[clip.state] = (clip, value['kind'])
-        for d in attacks['lightCombo'] + attacks['heavyCombo']:
-            if d['recoveryState']:
-                used[d['recoveryState']] = (cache[('q', d['recoveryState'])], 'rec')
-        write_moveset(key, spec, attacks)
         report.append(f"== {spec['displayName']}")
-        for field in ('lightCombo', 'heavyCombo', 'launcher', 'airCombo', 'slam', 'dashAttack'):
-            items = attacks[field] if isinstance(attacks[field], list) else [attacks[field]]
-            for d in items:
-                if d:
-                    report.append(f"   {field:10s} {d['name']:22s} {d['stateName']:22s} janelas {d['hitWindows']}  "
-                                  f"encadeia {d['comboTime']:.2f}  fim {d['endTime']:.2f}  passo {d['rootTravel']:.2f}")
-
-    # Estados novos no Animator do player
-    states = []
-    for state, (clip, kind) in sorted(used.items()):
-        air = kind in ('air',)
-        exits = [('JumpFall' if air else 'Locomotion', [], True)]
-        states.append((state, clip.ref, exits, None, 'Attack', 1))
-    dj = Clip('q', 'Q-DoubleJump')
-    states.append(('DoubleJump', dj.ref, [('JumpFall', [], True), ('Locomotion', [(1, 'Grounded')], False)], '',
-                   'Jump', 0.7))
-    added = add_states(PLAYER_CONTROLLER, states)
-
-    # Reações do boneco
-    dummy = [('Launch', 'Q-React-Launch'), ('AirIdle', 'Q-React-Air-Idle'), ('AirHitL', 'Q-React-Air-Hit-L'),
-             ('AirHitR', 'Q-React-Air-Hit-R'), ('AirFall', 'Q-React-Air-Fall-Loop'),
-             ('FallImpact', 'Q-React-Fall-Impact'), ('KnockbackFly', 'Q-React-Knockback'), ('KipUp', 'Q-React-KipUp')]
-    added_dummy = add_states(DUMMY_CONTROLLER, [(s, Clip('q', c).ref, [], None, 'Reaction', 1) for s, c in dummy],
-                             speed_param=None)
-
-    # .meta do script do ScriptableObject (guid fixo, referenciado pelos assets)
-    script_meta = os.path.join(PROJECT, 'Assets', 'Scripts', 'WeaponMoveset.cs.meta')
-    if not os.path.exists(script_meta):
-        with open(script_meta, 'w') as f:
-            f.write(f"fileFormatVersion: 2\nguid: {SCRIPT_GUID}\nMonoImporter:\n  externalObjects: {{}}\n"
-                    "  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n"
-                    "  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
-    folder_meta = OUT + '.meta'
-    if not os.path.exists(folder_meta):
-        with open(folder_meta, 'w') as f:
-            f.write(f"fileFormatVersion: 2\nguid: {guid_for('folder')}\nfolderAsset: yes\nDefaultImporter:\n"
-                    "  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
-
+        out = dict(asset=key, **{k: spec[k] for k in ('displayName', 'stance', 'pose', 'attackRange', 'idealDistance', 'hitArcRange')},
+                   stances=[dict(state='Stance-' + ''.join(p.capitalize() for p in re.findall(r'[A-Za-z0-9]+', c.split('@')[-1].split('-', 1)[-1])), clip=m[c].path) for c in spec['stances']])
+        for field in ('light', 'heavy', 'delayed', 'air'):
+            out[field] = [finish_attack(m, s, key) for s in spec[field]]
+        for field in ('launcher', 'slam', 'dash', 'dashAlternate', 'stinger', 'charged', 'counter', 'finisher', 'slide', 'wall'):
+            if field in spec:
+                out[field] = finish_attack(m, spec[field], key)
+        for field in ('light', 'heavy', 'air'):
+            link(m, out[field], key, report)
+        link(m, out['delayed'], key, report, previous=out['light'][1])      # entra depois do segundo leve
+        for field, value in out.items():
+            for a in value if isinstance(value, list) else [value]:
+                if isinstance(a, dict) and 'windows' in a:
+                    hits = ' '.join(f"{w['x']:.2f}-{w['y']:.2f}" for w in a['windows'])
+                    sec = a['length'] / a['speed']
+                    report.append(f"   {field:9s} {a['name'][:18]:18s} {a['state'][:23]:23s} {hits:24s} acerta {a['windows'][0]['x'] * sec:.2f}s "
+                                  f"emenda {a['comboTime']:.2f} ({a['comboTime'] * sec:.2f}s) entra {a['chainStart']:.2f} solta {a['recoveryTime']:.2f} "
+                                  f"fim {a['endTime']:.2f} osso {a['hitBone']}{' 2 mãos' if a['twoHanded'] else ''}")
+        movesets.append(out)
+    for key, spec in ENEMIES.items():
+        def states(items):
+            return [dict(state=s, clip=m[c].path) for s, c in items]
+        one = lambda k: states([spec[k]])[0] if k in spec else dict(state='', clip='')
+        e = dict(asset=key, guards=states(spec['guards']), attacks=[enemy_attack(m, a) for a in spec['attacks']], deaths=states(spec['deaths']),
+                 hitFront=states(spec['front']), hitHeavy=states(spec['heavy']), hitBack=one('back'), hitLeft=one('left'), hitRight=one('right'),
+                 shrug=one('shrug'), getUp=one('getUp'), stunned=dict(state='Stunned', clip=m['Unarmed-Stunned'].path),
+                 moveState=spec.get('move', 'Move'), showShield=spec.get('shield', True), weaponScale=spec.get('weapon', 1.0))
+        report.append(f"== inimigo {key}")
+        report += [f"   {a['name']:22s} {a['state']:12s} {a['window']['x']:.2f}-{a['window']['y']:.2f} {('comum', 'azul', 'vermelho')[a['kind']]}"
+                   for a in e['attacks']]
+        enemies.append(e)
+    with open(OUT, 'w', encoding='utf8', newline='\n') as f:
+        json.dump(clean(dict(movesets=movesets, enemies=enemies)), f, ensure_ascii=False, indent=1)
     print('\n'.join(report))
-    print(f"escala humanoide {hs:.3f}; estados novos: player {added}, boneco {added_dummy}")
 
 
 if __name__ == '__main__':

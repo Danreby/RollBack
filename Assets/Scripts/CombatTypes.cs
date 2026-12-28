@@ -43,6 +43,10 @@ public struct DamageInfo
     public HitReaction reaction;
     public float launchHeight; // Launch: altura (m) que o alvo sobe; no ar: quanto o golpe o mantém subindo
     public bool airborneHit;   // golpe dado no ar: mantém o alvo flutuando
+    public bool unblockable;   // golpe vermelho: guarda e aparo não seguram, só a esquiva
+    public float postureDamage; // quanto tira da postura do alvo (0 = calculado pelo dano)
+    public float guardCost;    // quanto pesa na guarda de quem bloqueia (0 = normal; golpe azul custa mais)
+    public bool blocked;       // passou pela guarda: dano já reduzido e sem reação de corpo (PlayerDefense)
     public GameObject source;
 }
 
@@ -68,6 +72,8 @@ public class AttackData
 
     [Tooltip("A partir daqui o próximo golpe pode começar, se houver clique no buffer")]
     [Range(0f, 1f)] public float comboTime = 0.6f;
+    [Tooltip("Encadeado em outro golpe, a animação entra por aqui: pula o começo do clipe, que volta à guarda")]
+    [Range(0f, 1f)] public float chainStart;
     [Tooltip("A partir daqui andar, pular ou esquivar cancela o golpe")]
     [Range(0f, 1f)] public float recoveryTime = 0.8f;
     [Tooltip("Aqui o golpe termina e o personagem volta para a locomoção")]
@@ -93,6 +99,11 @@ public class AttackData
     [Tooltip("Lançador: altura (m) que o alvo sobe. Golpes aéreos: impulso para cima que mantém o alvo no ar")]
     public float launchHeight;
     public float transitionDuration = 0.1f;
+    [Tooltip("Golpe carregado: ponto da animação em que a preparação espera o botão soltar (0 = 60% do caminho até o corte)")]
+    [Range(0f, 1f)] public float chargeHoldTime;
+    [Tooltip("Ritmo: velocidade relativa na preparação (x), no corte (y) e depois dele (z). (1, 1, 1) = como no clipe. " +
+             "A duração total muda pouco: ver AttackRhythm")]
+    public Vector3 rhythm = Vector3.one;
 
     [Header("Ar")]
     [Tooltip("Sobe junto com a animação (deslocamento vertical do root motion), ex.: lançador")]

@@ -3,9 +3,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // HUD montado por código (não precisa de prefab nem de Canvas na cena): controles,
-// aviso de interação, arsenal (teclas 1 a 5), contador de combo, medidor de estilo, barras de vida
-// dos bonecos, marcador do alvo da mira assistida e números de dano. A mira travada tem o seu
-// próprio indicador 3D (LockOnIndicator): com ela ligada o marcador simples some.
+// aviso de interação, arsenal (teclas 1 a 5), contador de combo, barras de vida dos bonecos, marcador
+// do alvo da mira assistida e números de dano. A mira travada tem o seu próprio indicador 3D
+// (LockOnIndicator): com ela ligada o marcador simples some. O medidor de estilo é o StyleHUD.
 public class CombatHUD : MonoBehaviour
 {
     public PlayerCombat player;
@@ -14,14 +14,6 @@ public class CombatHUD : MonoBehaviour
     public float comboResetTime = 2.5f;
     [Tooltip("Barras de vida só aparecem até esta distância")]
     public float healthBarRange = 30f;
-
-    [Header("Estilo")]
-    [Tooltip("Pontos para subir cada nível (D, C, B, A, S, SS, SSS)")]
-    public float styleRankSize = 100f;
-    [Tooltip("Pontos perdidos por segundo sem acertar (cresce com o nível)")]
-    public float styleDecay = 18f;
-    [Tooltip("Sem acertar por este tempo o estilo cai mais rápido")]
-    public float styleIdleTime = 2.5f;
 
     private class HealthBar
     {
@@ -45,6 +37,7 @@ public class CombatHUD : MonoBehaviour
     private static string promptText;
 
     private RectTransform canvasRect;
+    private Canvas canvasView;
     private Font font;
     private Text promptLabel;
     private Text weaponLabel;
@@ -54,24 +47,6 @@ public class CombatHUD : MonoBehaviour
     private RectTransform targetMarker;
     private TargetLock targetLock;
     private Text arsenalLabel;
-    private RectTransform styleRoot;
-    private CanvasGroup styleGroup;
-    private Text styleRank;
-    private Text styleName;
-    private RectTransform styleFill;
-    private float style;
-    private float stylePunch;
-    private int lastRank = -1;
-    private float lastStyleHit = -999f;
-    private readonly List<string> recentAttacks = new List<string>();
-
-    private static readonly string[] RankLetters = { "D", "C", "B", "A", "S", "SS", "SSS" };
-    private static readonly string[] RankNames = { "Desajeitado", "Certeiro", "Brutal", "Arrasador", "Sanguinário", "Selvagem", "Supremo" };
-    private static readonly Color[] RankColors =
-    {
-        new Color(0.7f, 0.75f, 0.8f), new Color(0.55f, 0.85f, 1f), new Color(0.5f, 1f, 0.6f), new Color(1f, 0.85f, 0.35f),
-        new Color(1f, 0.55f, 0.2f), new Color(1f, 0.3f, 0.25f), new Color(1f, 0.25f, 0.6f)
-    };
     private float comboPunch;
     private int comboCount;
     private float lastHitTime = -999f;
@@ -87,7 +62,7 @@ public class CombatHUD : MonoBehaviour
     private readonly List<HealthBar> bars = new List<HealthBar>();
     private readonly List<DamageNumber> numbers = new List<DamageNumber>();
 
-    // Chamado por quem quer mostrar um aviso ("[E] Pegar espada"); texto nulo esconde.
+    // Chamado por quem quer mostrar um aviso ("[F] Pegar espada"); texto nulo esconde.
     public static void SetPrompt(object owner, string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -119,7 +94,6 @@ public class CombatHUD : MonoBehaviour
         if (player != null)
         {
             player.HitLanded      += OnHitLanded;
-            player.AttackStarted  += OnAttackStarted;
             player.WeaponChanged  += OnWeaponChanged;
             player.ArsenalChanged += RefreshArsenal;
             player.Hurt           += OnPlayerHurt;
@@ -135,7 +109,6 @@ public class CombatHUD : MonoBehaviour
         if (player != null)
         {
             player.HitLanded      -= OnHitLanded;
-            player.AttackStarted  -= OnAttackStarted;
             player.WeaponChanged  -= OnWeaponChanged;
             player.ArsenalChanged -= RefreshArsenal;
             player.Hurt           -= OnPlayerHurt;
@@ -227,6 +200,11 @@ public class CombatHUD : MonoBehaviour
     {
         if (instance == this)
             instance = null;
+        if (hurtOverlay != null && hurtOverlay.sprite != null)
+        {
+            Destroy(hurtOverlay.sprite.texture);
+            Destroy(hurtOverlay.sprite);
+        }
     }
 
     // ---- Montagem ----
@@ -243,16 +221,14 @@ public class CombatHUD : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight  = 0.5f;
         canvasRect = canvasGo.GetComponent<RectTransform>();
+        canvasView = canvas;
 
         if (showControls)
         {
-            Text controls = CreateText("Controls", canvasRect, 20, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.85f));
-            controls.text = "WASD  mover        Alt / Caps Lock  andar        Shift  disparar        Espaço  pular (2x no ar: pulo duplo)\n" +
-                            "Clique  golpe leve        Botão direito  golpe pesado (no meio da sequência muda o finalizador)\n" +
-                            "Q  lançador (sobe junto)        No ar: clique  combo aéreo,  botão direito  golpe de queda        Disparando + clique  investida\n" +
-                            "E / botão do meio  travar mira        Tab / puxão do mouse  trocar alvo        Ctrl  esquivar (bem na hora do golpe do boneco vermelho: esquiva perfeita)\n" +
-                            "F  pegar arma        G  largar        1-5  trocar arma        Scroll  zoom        Esc  soltar mouse        F2  modo da locomoção";
-            Place(controls.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 24f), new Vector2(1200f, 150f));
+            // A lista completa fica na pausa (GameMenu)
+            Text controls = CreateText("Controls", canvasRect, 20, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.7f));
+            controls.text = "Esc  pausa e controles";
+            Place(controls.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(28f, 24f), new Vector2(500f, 30f));
         }
 
         weaponLabel = CreateText("Weapon", canvasRect, 30, TextAnchor.UpperLeft, Color.white);
@@ -260,7 +236,6 @@ public class CombatHUD : MonoBehaviour
         arsenalLabel = CreateText("Arsenal", canvasRect, 22, TextAnchor.UpperLeft, Color.white);
         Place(arsenalLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -66f), new Vector2(900f, 34f));
 
-        BuildStyleMeter();
         BuildPlayerStatus();
 
         promptLabel = CreateText("Prompt", canvasRect, 32, TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.7f));
@@ -276,40 +251,13 @@ public class CombatHUD : MonoBehaviour
         comboNumber      = CreateText("Count", comboRoot, 96, TextAnchor.LowerRight, new Color(1f, 0.85f, 0.35f));
         Place(comboNumber.rectTransform, new Vector2(0f, 0.3f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, true);
         Text hits = CreateText("Label", comboRoot, 30, TextAnchor.UpperRight, Color.white);
-        hits.text = "HITS";
+        hits.text = "acertos";
         Place(hits.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.3f), Vector2.zero, Vector2.zero, true);
 
         targetMarker = CreateImage("Target", canvasRect, new Color(1f, 0.85f, 0.35f, 0.9f));
         targetMarker.sizeDelta        = new Vector2(16f, 16f);
         targetMarker.localEulerAngles = new Vector3(0f, 0f, 45f);
         targetMarker.gameObject.SetActive(false);
-    }
-
-    private void BuildStyleMeter()
-    {
-        var go = new GameObject("Style", typeof(RectTransform), typeof(CanvasGroup));
-        styleRoot = go.GetComponent<RectTransform>();
-        styleRoot.SetParent(canvasRect, false);
-        Place(styleRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(320f, 170f));
-        styleRoot.pivot = new Vector2(1f, 1f);
-        styleGroup       = go.GetComponent<CanvasGroup>();
-        styleGroup.alpha = 0f;
-
-        styleRank = CreateText("Rank", styleRoot, 110, TextAnchor.UpperRight, Color.white);
-        styleRank.fontStyle = FontStyle.BoldAndItalic;
-        Place(styleRank.rectTransform, new Vector2(0f, 0.35f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, true);
-        styleName = CreateText("Name", styleRoot, 26, TextAnchor.MiddleRight, Color.white);
-        styleName.fontStyle = FontStyle.Italic;
-        Place(styleName.rectTransform, new Vector2(0f, 0.15f), new Vector2(1f, 0.35f), Vector2.zero, Vector2.zero, true);
-
-        RectTransform bar = CreateImage("Bar", styleRoot, new Color(0f, 0f, 0f, 0.55f));
-        Place(bar, new Vector2(0.25f, 0f), new Vector2(1f, 0.1f), Vector2.zero, Vector2.zero, true);
-        styleFill = CreateImage("Fill", bar, Color.white);
-        styleFill.anchorMin = Vector2.zero;
-        styleFill.anchorMax = Vector2.one;
-        styleFill.pivot     = new Vector2(0f, 0.5f);
-        styleFill.offsetMin = new Vector2(2f, 2f);
-        styleFill.offsetMax = new Vector2(-2f, -2f);
     }
 
     private Text CreateText(string objectName, RectTransform parent, int size, TextAnchor anchor, Color color)
@@ -374,13 +322,6 @@ public class CombatHUD : MonoBehaviour
 
     // ---- Eventos ----
 
-    private string currentAttackName;
-
-    private void OnAttackStarted(AttackData attack, int index)
-    {
-        currentAttackName = attack != null ? attack.name : null;
-    }
-
     private void OnHitLanded(DamageInfo info, Health target)
     {
         comboCount  = Time.unscaledTime - lastHitTime <= comboResetTime ? comboCount + 1 : 1;
@@ -388,32 +329,6 @@ public class CombatHUD : MonoBehaviour
         comboPunch  = info.heavy ? 0.6f : 0.35f;
         comboNumber.text = comboCount.ToString();
         SpawnDamageNumber(info);
-        AddStyle(info);
-    }
-
-    // Estilo: variar os golpes rende mais que repetir o mesmo; golpes no ar, lançadores, quedas e
-    // finalizadores valem mais. Parado, o medidor esvazia.
-    private void AddStyle(DamageInfo info)
-    {
-        string attack = currentAttackName ?? "";
-        int repeats = 0;
-        foreach (string recent in recentAttacks)
-            if (recent == attack) repeats++;
-        recentAttacks.Add(attack);
-        if (recentAttacks.Count > 6)
-            recentAttacks.RemoveAt(0);
-
-        float points = 10f + info.amount * 0.6f;
-        if (info.airborneHit) points *= 1.35f;
-        if (info.reaction == HitReaction.Launch || info.reaction == HitReaction.Slam || info.reaction == HitReaction.Knockback)
-            points *= 1.6f;
-        else if (info.heavy)
-            points *= 1.3f;
-        points /= 1f + repeats * 0.7f;
-        // O medidor para no topo do SSS; níveis altos esvaziam mais rápido (UpdateStyle)
-        style        = Mathf.Min(style + points, styleRankSize * RankLetters.Length - 0.01f);
-        lastStyleHit = Time.unscaledTime;
-        stylePunch   = 0.25f;
     }
 
     private void OnWeaponChanged(MeleeWeapon weapon)
@@ -465,6 +380,7 @@ public class CombatHUD : MonoBehaviour
 
     private void LateUpdate()
     {
+        canvasView.enabled = !GameMenu.IsOpen;
         float dt   = Time.unscaledDeltaTime;
         Camera cam = Camera.main;
 
@@ -473,7 +389,6 @@ public class CombatHUD : MonoBehaviour
             promptLabel.text = promptText;
 
         UpdateCombo(dt);
-        UpdateStyle(dt);
         UpdatePlayerStatus(dt);
         if (cam == null)
             return;
@@ -492,40 +407,23 @@ public class CombatHUD : MonoBehaviour
             comboCount = 0;
     }
 
-    private void UpdateStyle(float dt)
-    {
-        int rank = Mathf.Clamp(Mathf.FloorToInt(style / styleRankSize), 0, RankLetters.Length - 1);
-        float decay = styleDecay * (1f + rank * 0.35f) * (Time.unscaledTime - lastStyleHit > styleIdleTime ? 3f : 1f);
-        style = Mathf.Max(0f, style - decay * dt);
-        rank  = Mathf.Clamp(Mathf.FloorToInt(style / styleRankSize), 0, RankLetters.Length - 1);
-
-        bool visible = style > 1f;
-        styleGroup.alpha = Mathf.MoveTowards(styleGroup.alpha, visible ? 1f : 0f, dt * (visible ? 8f : 2f));
-        if (rank != lastRank)
-        {
-            if (rank > lastRank)
-                stylePunch = 0.6f;
-            lastRank        = rank;
-            styleRank.text  = RankLetters[rank];
-            styleName.text  = RankNames[rank];
-            styleRank.color = RankColors[rank];
-            styleName.color = RankColors[rank];
-            styleFill.GetComponent<Image>().color = RankColors[rank];
-        }
-        stylePunch = Mathf.MoveTowards(stylePunch, 0f, dt * 2.5f);
-        styleRank.rectTransform.localScale = Vector3.one * (1f + stylePunch);
-        styleFill.localScale = new Vector3(Mathf.Repeat(style, styleRankSize) / styleRankSize, 1f, 1f);
-    }
-
     private void UpdateHealthBars(Camera cam, float dt)
     {
         foreach (TrainingDummy dummy in TrainingDummy.All)
-            if (!bars.Exists(b => b.dummy == dummy))
+            if (!HasBar(dummy))
                 CreateBar(dummy);
 
-        foreach (HealthBar bar in bars)
+        for (int i = bars.Count - 1; i >= 0; i--)
         {
-            bool alive = bar.dummy != null && bar.dummy.isActiveAndEnabled;
+            HealthBar bar = bars[i];
+            if (bar.dummy == null)
+            {
+                // Boneco destruído: a barra vai junto
+                Destroy(bar.root.gameObject);
+                bars.RemoveAt(i);
+                continue;
+            }
+            bool alive = bar.dummy.isActiveAndEnabled;
             Vector2 local = Vector2.zero;
             bool onScreen = alive && WorldToCanvas(cam, bar.dummy.HeadPosition, out local)
                             && Vector3.Distance(cam.transform.position, bar.dummy.transform.position) <= healthBarRange;
@@ -540,6 +438,14 @@ public class CombatHUD : MonoBehaviour
             bar.fill.localScale  = new Vector3(value, 1f, 1f);
             bar.trail.localScale = new Vector3(bar.trailValue, 1f, 1f);
         }
+    }
+
+    private bool HasBar(TrainingDummy dummy)
+    {
+        foreach (HealthBar bar in bars)
+            if (bar.dummy == dummy)
+                return true;
+        return false;
     }
 
     private void UpdateTargetMarker(Camera cam)

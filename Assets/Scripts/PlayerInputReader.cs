@@ -22,6 +22,14 @@ public class PlayerInputReader : MonoBehaviour
     public KeyCode switchTargetKey = KeyCode.Tab;
     [Tooltip("Lançador: joga o inimigo para o alto")]
     public KeyCode launcherKey = KeyCode.Q;
+    [Tooltip("Segurado: volta no tempo")]
+    public KeyCode rewindKey = KeyCode.R;
+    [Tooltip("Segurado parado ou andando: carrega o pulo. Correndo: escorrega. Pendurado: solta")]
+    public KeyCode crouchKey = KeyCode.C;
+    [Tooltip("Segurado: guarda. Apertado na hora do golpe: apara")]
+    public KeyCode guardKey = KeyCode.V;
+    [Tooltip("Botão lateral do mouse que também levanta a guarda (-1 = nenhum)")]
+    public int guardMouseButton = 3;
     public int attackMouseButton = 0;
     [Tooltip("Golpe pesado")]
     public int heavyMouseButton = 1;
@@ -41,20 +49,40 @@ public class PlayerInputReader : MonoBehaviour
     public bool JumpHeld { get; set; }
     public bool AttackPressed { get; set; }
     public bool HeavyPressed { get; set; }
+    public bool HeavyHeld { get; set; }
+    public bool GuardPressed { get; set; }
+    public bool GuardHeld { get; set; }
     public bool LauncherPressed { get; set; }
+    public bool LauncherHeld { get; set; }
     public bool DodgePressed { get; set; }
     public bool InteractPressed { get; set; }
     public bool DropPressed { get; set; }
     public bool LockOnPressed { get; set; }
     public bool SwitchTargetPressed { get; set; }
+    public bool RewindHeld { get; set; }
+    public bool CrouchPressed { get; set; }
+    public bool CrouchHeld { get; set; }
+    // Ligado por menus e pelo retrocesso: o personagem não recebe nenhum comando (só o retrocesso é lido)
+    public bool Blocked { get; set; }
     // Tecla numérica apertada neste frame (1 = punhos, 2..9 = armas); 0 = nenhuma
     public int WeaponSlotPressed { get; set; }
 
     private void Update()
     {
+        if (Blocked)
+        {
+            Move = Vector2.zero;
+            Look = Vector2.zero;
+            SprintHeld = WalkHeld = JumpHeld = CrouchHeld = HeavyHeld = LauncherHeld = GuardHeld = false;
+            ClearPressed();
+            if (readHardware)
+                RewindHeld = Input.GetKey(rewindKey);
+            return;
+        }
         if (!readHardware)
             return;
 
+        RewindHeld = Input.GetKey(rewindKey);
         Vector2 move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         Move = move.sqrMagnitude > 1f ? move.normalized : move;
 
@@ -67,9 +95,16 @@ public class PlayerInputReader : MonoBehaviour
         WalkTogglePressed = Input.GetKeyDown(walkToggleKey);
         JumpPressed     = Input.GetKeyDown(jumpKey);
         JumpHeld        = Input.GetKey(jumpKey);
+        CrouchPressed   = Input.GetKeyDown(crouchKey);
+        CrouchHeld      = Input.GetKey(crouchKey);
         AttackPressed   = mouseCaptured && Input.GetMouseButtonDown(attackMouseButton);
         HeavyPressed    = mouseCaptured && heavyMouseButton >= 0 && Input.GetMouseButtonDown(heavyMouseButton);
+        HeavyHeld       = mouseCaptured && heavyMouseButton >= 0 && Input.GetMouseButton(heavyMouseButton);
+        bool guardMouse = mouseCaptured && guardMouseButton >= 0;
+        GuardPressed    = Input.GetKeyDown(guardKey) || (guardMouse && Input.GetMouseButtonDown(guardMouseButton));
+        GuardHeld       = Input.GetKey(guardKey) || (guardMouse && Input.GetMouseButton(guardMouseButton));
         LauncherPressed = Input.GetKeyDown(launcherKey);
+        LauncherHeld    = Input.GetKey(launcherKey);
         DodgePressed    = Input.GetKeyDown(dodgeKey) || (mouseCaptured && dodgeMouseButton >= 0 && Input.GetMouseButtonDown(dodgeMouseButton));
         InteractPressed = Input.GetKeyDown(interactKey);
         DropPressed     = Input.GetKeyDown(dropKey);
@@ -85,9 +120,16 @@ public class PlayerInputReader : MonoBehaviour
     private void LateUpdate()
     {
         // Os "pressed" valem por um frame só, também quando vêm de código.
+        ClearPressed();
+    }
+
+    private void ClearPressed()
+    {
         JumpPressed     = false;
+        CrouchPressed   = false;
         AttackPressed   = false;
         HeavyPressed    = false;
+        GuardPressed    = false;
         LauncherPressed = false;
         DodgePressed    = false;
         InteractPressed = false;

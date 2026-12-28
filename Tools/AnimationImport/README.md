@@ -8,7 +8,12 @@ combate hack'n slash e pelas reações dos bonecos de treino.
 | Asset | Origem | Licença |
 |---|---|---|
 | Universal Animation Library 1 e 2 (`UAL1_Standard.glb`, `UAL2_Source_RM.glb`): disparada, andar/correr com arma, sequências de espada leve/normal/pesada, lançador, golpe de queda, combo aéreo, investida, socos, pulo duplo e reações (lançado, golpes no ar, queda, arremesso, kip-up) | Quaternius ([quaternius.com](https://quaternius.com)), cópia pública em [Arod231/monomachia](https://github.com/Arod231/monomachia) | CC0 1.0 |
+| Mesh2Motion (`run-anime`, `run-female`, `ledge-hang`, `climb-wall`): corrida, disparada e parte do parkour | [Mesh2Motion/mesh2motion-app](https://github.com/Mesh2Motion/mesh2motion-app) | CC0 1.0 |
+| Mannequin (malha do `UAL1_Standard.glb`): corpo do jogador | Quaternius, mesma cópia pública | CC0 1.0 |
 | LowPoly Medieval Weapons (`Dagger.fbx`, `Sword_Big.fbx`): adagas e espadão | Quaternius ([quaternius.itch.io](https://quaternius.itch.io)), mesma cópia pública | CC0 1.0 |
+| Chutes `C-Chute-Alto`, `C-Chute-Costas` e `C-Chute-Giratorio` (`Assets/Animations/Combate`): captura de movimento | ACCAD, The Ohio State University, Open Motion Project ([accad.osu.edu](https://accad.osu.edu/research/motion-lab/system-data)) | CC BY 3.0 (exige crédito) |
+| Golpes de espada de uma mão (`slash1` a `slash9`) e posturas | Free Sword Animations (EEJANAI_Team), já no projeto | licença do pacote |
+| Golpes, posturas, dano e morte (`HumanM@...`, `HumanF@...`) | Human Animations (Kevin Iglesias), já no projeto | licença do pacote |
 | Espada longa (`2Hand-Sword.FBX`) e golpes de duas mãos (`2Hand-Sword-Attack*.FBX`) | RPG Character Mecanim Animation Pack FREE (ExplosiveLLC), já no projeto | licença do pacote |
 
 Os arquivos baixados ficam em `source/` (fora do git); os scripts baixam o que faltar.
@@ -18,8 +23,10 @@ Os arquivos baixados ficam em `source/` (fora do git); os scripts baixam o que f
 ```bash
 cd Tools/AnimationImport
 python3 import_quaternius.py   # animações -> Assets/Animations/Quaternius/*.fbx (+ .meta)
+python3 parkour.py             # parkour -> Assets/Animations/Parkour/P-*.fbx (+ .meta)
+python3 mannequin.py           # corpo do jogador -> Assets/Characters/Manequim/Manequim.bytes
 python3 weapons.py             # malhas e materiais das armas -> Assets/Weapons/Meshes, Materials
-python3 movesets.py            # golpes -> Assets/Weapons/Movesets/*.asset + estados do Animator
+python3 movesets.py            # medidas.json -> golpes.json (depois, na Unity: Montar golpes)
 ```
 
 - **import_quaternius.py** — retarget da Quaternius para o esqueleto do RPG-Character: para cada
@@ -29,26 +36,56 @@ python3 movesets.py            # golpes -> Assets/Weapons/Movesets/*.asset + est
   avatar do RPG-Character, então a Unity importa igual aos clipes que já estavam no projeto.
   Nos golpes que sobem ou descem (lançador, golpe de queda, reações no ar) a altura vai para o nó
   Motion: quem controla a altura em jogo é o personagem (gravidade, lançamento), não a pose.
+- **parkour.py**: monta os clipes do parkour a partir das bibliotecas acima, com as mãos e os pés
+  levados por IK até a parede ou a beirada. Os clipes ficam no lugar: quem move o personagem é o
+  `ParkourController`, pelos mesmos trajetos. As distâncias (`WALL`, `WALL_SIDE`, `HANG`) e as curvas de
+  subida estão nos dois arquivos: mudou em um, mude no outro.
+- **mannequin.py**: ajusta a malha do Mannequin às proporções do RPG-Character e troca os pesos para os
+  ossos `B_*`. Na Unity, o menu **RollBack > Montar manequim** cria a malha e veste o jogador da cena.
 - **weapons.py** — converte as armas para um `.bytes` simples lido por `WeaponMesh.cs`, no "espaço
   da pegada": origem no centro do punho fechado, +Y do pomo para a ponta e X ao longo do fio. O fio
   fica para onde os nós dos dedos apontam, que é para onde a ponta corre nos golpes da Quaternius
   (medido nas animações). Assim todas as armas usam o mesmo encaixe na mão (o da espada da
   ExplosiveLLC, cujo punho fechado o Animator aplica na mão direita).
-- **movesets.py** — para cada golpe avalia a animação no esqueleto e segue a ponta da arma: as
-  janelas de acerto são os trechos em que a ponta passa de metade da velocidade máxima; os tempos
-  de encadear/cancelar/terminar saem das janelas e do tipo do golpe; o deslocamento da raiz vira o
-  passo que é encurtado perto do alvo. Também cria os estados das animações novas nos Animators do
-  player e do boneco.
+- **movesets.py**: guarda a tabela dos golpes de cada arma e de cada inimigo (ordem, dano, velocidade,
+  ritmo) e calcula o resto a partir de `medidas.json`. A janela de acerto é o trecho em que a ponta da
+  arma passa de metade da velocidade máxima; nos clipes em que ela também corre na preparação, vale a
+  janela anotada em `CUTS`. Para emendar dois golpes, compara as poses e escolhe onde sair do primeiro
+  (`comboTime`) e onde entrar no segundo (`chainStart`). O resultado vai para `golpes.json`.
+
+## Mudar ou acrescentar um golpe
+
+1. Clipe novo: ponha o arquivo numa das pastas que `MedirGolpes.Clips()` lê e rode na Unity
+   **Tools > RollBack > Medir golpes novos**. A medição toca o clipe no esqueleto do jogo, por isso
+   serve para `.anim` e FBX de qualquer pacote humanoide.
+2. Edite `MOVESETS` ou `ENEMIES` em `movesets.py` e rode o script. Ele imprime janelas, tempos e o
+   custo de cada emenda; acima de 1, as poses são muito diferentes e vale olhar a imagem.
+3. Rode **Tools > RollBack > Montar golpes** na Unity. O montador preenche `Assets/Weapons/Movesets`,
+   `Assets/Weapons/Inimigos`, os estados dos Animators, a cena e o prefab do inimigo. Pode rodar de
+   novo sem duplicar nada.
+
+`slash5` e `slash9` sobem alguns metros dentro da própria pose. Como quem controla a altura é o
+personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpes`.
+
+## Cuidados
+
+- **Montar golpes** reescreve os movesets inteiros. Ajuste feito à mão no asset se perde: mude na
+  tabela de `movesets.py`.
+- O FBX binário termina com uma assinatura de 16 bytes calculada a partir do `FileId` e da data de
+  criação. Se ela não bater, a Unity recusa o arquivo ("File is corrupted"). O nó `AnimationLayer`
+  também precisa do marcador de fim de lista, senão o arquivo abre sem nenhuma animação.
+  `Tools/MotionMatching/fbx.py` cuida dos dois; o teste `EveryQuaterniusFbxHasItsClip` confere.
 
 ## Armas
 
 | Arma (tecla) | Sequência leve (clique) | Pesada (botão direito) | Locomoção |
 |---|---|---|---|
-| Punhos (1) | 4 socos | gancho, joelhada voadora (arremessa) | guarda de lutador |
-| Espada (2) | 7 cortes (EEJANAI) | estocada, corte rasteiro, corte giratório | espada de duas mãos |
-| Espada Longa (3) | 4 cortes de duas mãos (ExplosiveLLC) | golpe de ponta, giro alto, corte do carrasco | espada de duas mãos |
-| Espadão (4) | 3 golpes pesados | golpe devastador | arma de uma mão |
+| Punhos (1) | 6 socos, esquerda e direita alternadas | gancho, joelhada, chute de costas (arremessa) | guarda de lutador |
+| Espada (2) | corte, estocada e 3 golpes da EEJANAI | 4 golpes da EEJANAI | espada de duas mãos |
+| Espada Longa (3) | 5 cortes de duas mãos (ExplosiveLLC) | varredura, giro, corte do carrasco | espada de duas mãos |
+| Espadão (4) | 3 golpes pesados | machadada, golpe devastador | arma de uma mão |
 | Adagas (5) | 4 talhos com as duas lâminas | gancho, joelhada | arma de uma mão |
 
 Todas têm lançador (Q), combo aéreo (clique no ar), golpe de queda (botão direito no ar) e
-investida (clique disparando).
+investida (clique disparando). Cada uma tem também sequência com pausa depois do segundo leve,
+estocada, golpe carregado, contra-golpe, finalização, golpe ao escorregar e golpe saindo da parede.

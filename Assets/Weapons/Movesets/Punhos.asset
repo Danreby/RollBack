@@ -14,19 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Punhos
   locomotionStance: 0
-  animatorPose: 0.0
+  animatorPose: 0
   lightCombo:
   - name: Jab
-    stateName: UnarmedL1
-    clip: {fileID: 7400000, guid: 95dc4fbaa01379f4f908847fb44054d4, type: 3}
-    speed: 1.1
+    stateName: UnarmedL2
+    clip: {fileID: 7400000, guid: 69f3b1b43eb337548a8633b7b82d6fc6, type: 3}
+    speed: 1.2
     damage: 6
     hitWindows:
-    - {x: 0.36, y: 0.47}
+    - {x: 0.297, y: 0.432}
     hitBone: 17
-    comboTime: 0.5
-    recoveryTime: 0.58
-    endTime: 0.8
+    comboTime: 0.521
+    chainStart: 0
+    recoveryTime: 0.702
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -37,77 +38,146 @@ MonoBehaviour:
     heavy: 0
     reaction: 0
     launchHeight: 0
-    transitionDuration: 0.12
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
   - name: Direto
+    stateName: UnarmedR2
+    clip: {fileID: 7400000, guid: 8b4aea68a09b24149ab89408f7199bb1, type: 3}
+    speed: 1.2
+    damage: 7
+    hitWindows:
+    - {x: 0.318, y: 0.431}
+    hitBone: 18
+    comboTime: 0.521
+    chainStart: 0
+    recoveryTime: 0.701
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.145
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Gancho curto
+    stateName: UnarmedL1
+    clip: {fileID: 7400000, guid: 95dc4fbaa01379f4f908847fb44054d4, type: 3}
+    speed: 1.2
+    damage: 7
+    hitWindows:
+    - {x: 0.339, y: 0.453}
+    hitBone: 17
+    comboTime: 0.542
+    chainStart: 0.188
+    recoveryTime: 0.722
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.081
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Cruzado
+    stateName: UnarmedR3
+    clip: {fileID: 7400000, guid: 3414c515c6a2f334da03b4ab3d547691, type: 3}
+    speed: 1.2
+    damage: 7
+    hitWindows:
+    - {x: 0.339, y: 0.452}
+    hitBone: 18
+    comboTime: 0.542
+    chainStart: 0.188
+    recoveryTime: 0.722
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.25
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.081
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Soco de baixo
+    stateName: UnarmedL3
+    clip: {fileID: 7400000, guid: 1315bcd7509173f44bc6655b2673dd4d, type: 3}
+    speed: 1.2
+    damage: 8
+    hitWindows:
+    - {x: 0.402, y: 0.514}
+    hitBone: 17
+    comboTime: 0.604
+    chainStart: 0.229
+    recoveryTime: 0.784
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.3
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.092
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Soco final
     stateName: UnarmedR1
     clip: {fileID: 7400000, guid: ce17781955d25c647922801319f24e9e, type: 3}
     speed: 1.1
-    damage: 7
+    damage: 13
     hitWindows:
-    - {x: 0.37, y: 0.47}
+    - {x: 0.36, y: 0.463}
     hitBone: 18
-    comboTime: 0.5
-    recoveryTime: 0.58
-    endTime: 0.8
-    recoveryState: 
-    recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
-    carrySpeed: 0
-    twoHanded: 0
-    knockback: 0.25
-    heavy: 0
-    reaction: 0
-    launchHeight: 0
-    transitionDuration: 0.1
-    verticalRootMotion: 0
-    airGravityScale: 1
-    slamHoldTime: 0
-    slamImpactTime: 0
-    slamRadius: 0
-  - name: Gancho
-    stateName: UnarmedL2
-    clip: {fileID: 7400000, guid: 69f3b1b43eb337548a8633b7b82d6fc6, type: 3}
-    speed: 1.1
-    damage: 7
-    hitWindows:
-    - {x: 0.3, y: 0.44}
-    hitBone: 17
-    comboTime: 0.5
-    recoveryTime: 0.58
-    endTime: 0.8
-    recoveryState: 
-    recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
-    carrySpeed: 0
-    twoHanded: 0
-    knockback: 0.25
-    heavy: 0
-    reaction: 0
-    launchHeight: 0
-    transitionDuration: 0.1
-    verticalRootMotion: 0
-    airGravityScale: 1
-    slamHoldTime: 0
-    slamImpactTime: 0
-    slamRadius: 0
-  - name: Finalizador
-    stateName: UnarmedR3
-    clip: {fileID: 7400000, guid: 3414c515c6a2f334da03b4ab3d547691, type: 3}
-    speed: 1.05
-    damage: 12
-    hitWindows:
-    - {x: 0.35, y: 0.48}
-    hitBone: 18
-    comboTime: 0.9
-    recoveryTime: 0.62
-    endTime: 0.85
+    comboTime: 0.628
+    chainStart: 0.104
+    recoveryTime: 0.711
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -118,7 +188,9 @@ MonoBehaviour:
     heavy: 1
     reaction: 1
     launchHeight: 0
-    transitionDuration: 0.1
+    transitionDuration: 0.131
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -131,15 +203,16 @@ MonoBehaviour:
     speed: 1
     damage: 12
     hitWindows:
-    - {x: 0.48, y: 0.574}
+    - {x: 0.485, y: 0.646}
     hitBone: 18
-    comboTime: 0.694
-    recoveryTime: 0.744
-    endTime: 0.944
-    recoveryState: 
-    recoveryClip: {fileID: 0}
+    comboTime: 0.893
+    chainStart: 0
+    recoveryTime: 0.903
+    endTime: 0.98
+    recoveryState: Q-Melee-Hook-Rec
+    recoveryClip: {fileID: 7400000, guid: 0c312b444e2523a9fe57cf7a9e6dc9d0, type: 3}
     rootMotionScale: 1
-    rootTravel: 0.387
+    rootTravel: 0.349
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.7
@@ -147,6 +220,8 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -156,24 +231,57 @@ MonoBehaviour:
     stateName: Q-Melee-Knee
     clip: {fileID: 7400000, guid: 544cf41884b7ac1f5e43798711d56911, type: 3}
     speed: 1
-    damage: 16
+    damage: 14
     hitWindows:
-    - {x: 0.259, y: 0.357}
-    hitBone: 6
-    comboTime: 0.477
-    recoveryTime: 0.527
-    endTime: 0.727
+    - {x: 0.273, y: 0.36}
+    hitBone: 4
+    comboTime: 0.423
+    chainStart: 0.154
+    recoveryTime: 0.85
+    endTime: 0.98
+    recoveryState: Q-Melee-Knee-Rec
+    recoveryClip: {fileID: 7400000, guid: 2a983dc7af9656cc0b0e655fe8b5369d, type: 3}
+    rootMotionScale: 1
+    rootTravel: 1.269
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.8
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.083
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Chute de costas
+    stateName: C-Chute-Costas
+    clip: {fileID: 7400000, guid: f13c999e5ffd031219a14a781cc43c29, type: 3}
+    speed: 1.3
+    damage: 20
+    hitWindows:
+    - {x: 0.5, y: 0.72}
+    hitBone: 5
+    comboTime: 0.837
+    chainStart: 0.025
+    recoveryTime: 0.896
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 1.408
+    rootTravel: 0.376
     carrySpeed: 0
     twoHanded: 0
-    knockback: 3
-    heavy: 0
+    knockback: 3.5
+    heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.1
+    transitionDuration: 0.19
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -183,18 +291,19 @@ MonoBehaviour:
     name: Uppercut
     stateName: Q-Melee-Uppercut
     clip: {fileID: 7400000, guid: 3b22b65b9bb6318265b243c32042c6ad, type: 3}
-    speed: 1
+    speed: 1.15
     damage: 9
     hitWindows:
-    - {x: 0.113, y: 0.301}
+    - {x: 0.126, y: 0.296}
     hitBone: 17
-    comboTime: 0.421
-    recoveryTime: 0.471
-    endTime: 0.671
+    comboTime: 0.409
+    chainStart: 0
+    recoveryTime: 0.465
+    endTime: 0.777
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 0.308
+    rootTravel: 0.277
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.2
@@ -202,27 +311,30 @@ MonoBehaviour:
     reaction: 2
     launchHeight: 2.4
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
   airCombo:
-  - name: Corte aéreo
-    stateName: Q-Sword-Aerial-A
-    clip: {fileID: 7400000, guid: b43700de4bf91f43df9410a847e09356, type: 3}
-    speed: 1.1
+  - name: Soco voador
+    stateName: SprintAttackUnarmed
+    clip: {fileID: 7400000, guid: ed538099471ffbc49979f1e2acfa33bc, type: 3}
+    speed: 1.25
     damage: 8
     hitWindows:
-    - {x: 0.48, y: 0.687}
+    - {x: 0.277, y: 0.394}
     hitBone: 18
-    comboTime: 0.737
-    recoveryTime: 0.787
-    endTime: 0.95
+    comboTime: 0.479
+    chainStart: 0
+    recoveryTime: 0.58
+    endTime: 0.6
     recoveryState: 
     recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
+    rootMotionScale: 0.15
+    rootTravel: 3.371
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.4
@@ -230,61 +342,68 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0.55
     transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Corte aéreo 2
-    stateName: Q-Sword-Aerial-B
-    clip: {fileID: 7400000, guid: ac88dec18cda856f2a4109a4a95ed279, type: 3}
-    speed: 1.1
-    damage: 9
+  - name: Soco voador 2
+    stateName: SprintAttackUnarmedLeft
+    clip: {fileID: 7400000, guid: fb6818b2294f46247ac001184ec52c03, type: 3}
+    speed: 1.25
+    damage: 8
     hitWindows:
-    - {x: 0.421, y: 0.652}
-    hitBone: 18
-    comboTime: 0.702
-    recoveryTime: 0.752
-    endTime: 0.95
+    - {x: 0.277, y: 0.394}
+    hitBone: 17
+    comboTime: 0.479
+    chainStart: 0.146
+    recoveryTime: 0.58
+    endTime: 0.6
     recoveryState: 
     recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
+    rootMotionScale: 0.15
+    rootTravel: 3.371
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.4
     heavy: 0
     reaction: 0
     launchHeight: 0.6
-    transitionDuration: 0.08
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Redemoinho aéreo
-    stateName: Q-Sword-Aerial-Spin
-    clip: {fileID: 7400000, guid: 6297a41bdcadbfe3c378c2c704143062, type: 3}
-    speed: 1.1
-    damage: 7
+  - name: "Joelhada a\xE9rea"
+    stateName: Q-Melee-Knee
+    clip: {fileID: 7400000, guid: 544cf41884b7ac1f5e43798711d56911, type: 3}
+    speed: 1.2
+    damage: 10
     hitWindows:
-    - {x: 0.18, y: 0.287}
-    - {x: 0.663, y: 0.812}
-    hitBone: 18
-    comboTime: 0.85
-    recoveryTime: 0.9
-    endTime: 0.95
+    - {x: 0.273, y: 0.377}
+    hitBone: 4
+    comboTime: 0.543
+    chainStart: 0
+    recoveryTime: 0.593
+    endTime: 0.8
     recoveryState: 
     recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
+    rootMotionScale: 0.4
+    rootTravel: 1.269
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.4
     heavy: 1
     reaction: 0
     launchHeight: 0.7
-    transitionDuration: 0.08
+    transitionDuration: 0.158
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
@@ -300,6 +419,7 @@ MonoBehaviour:
     - {x: 0.12, y: 0.32}
     hitBone: 18
     comboTime: 0.5
+    chainStart: 0
     recoveryTime: 0.55
     endTime: 0.85
     recoveryState: 
@@ -313,27 +433,30 @@ MonoBehaviour:
     reaction: 4
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
     verticalRootMotion: 0
     airGravityScale: 0.5
     slamHoldTime: 0.18
     slamImpactTime: 0.29
     slamRadius: 2.8
   dashAttack:
-    name: Soco em corrida
+    name: Investida
     stateName: SprintAttackUnarmed
     clip: {fileID: 7400000, guid: ed538099471ffbc49979f1e2acfa33bc, type: 3}
     speed: 1.15
     damage: 9
     hitWindows:
-    - {x: 0.27, y: 0.4}
+    - {x: 0.277, y: 0.384}
     hitBone: 18
     comboTime: 0.5
+    chainStart: 0
     recoveryTime: 0.55
     endTime: 0.8
     recoveryState: 
     recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
+    rootMotionScale: 0
+    rootTravel: 3.371
     carrySpeed: 10
     twoHanded: 0
     knockback: 1
@@ -341,13 +464,329 @@ MonoBehaviour:
     reaction: 1
     launchHeight: 0
     transitionDuration: 0.12
+    chargeHoldTime: 0
+    rhythm: {x: 0.9, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
+  dashAttackAlternate:
+    name: Investida de esquerda
+    stateName: SprintAttackUnarmedLeft
+    clip: {fileID: 7400000, guid: fb6818b2294f46247ac001184ec52c03, type: 3}
+    speed: 1.15
+    damage: 9
+    hitWindows:
+    - {x: 0.277, y: 0.384}
+    hitBone: 17
+    comboTime: 0.5
+    chainStart: 0
+    recoveryTime: 0.55
+    endTime: 0.8
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 0
+    rootTravel: 3.371
+    carrySpeed: 10
+    twoHanded: 0
+    knockback: 1
+    heavy: 0
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.12
+    chargeHoldTime: 0
+    rhythm: {x: 0.9, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  stinger:
+    name: "Joelhada rel\xE2mpago"
+    stateName: Q-Melee-Knee
+    clip: {fileID: 7400000, guid: 544cf41884b7ac1f5e43798711d56911, type: 3}
+    speed: 1.25
+    damage: 16
+    hitWindows:
+    - {x: 0.273, y: 0.382}
+    hitBone: 4
+    comboTime: 0.555
+    chainStart: 0
+    recoveryTime: 0.85
+    endTime: 0.98
+    recoveryState: Q-Melee-Knee-Rec
+    recoveryClip: {fileID: 7400000, guid: 2a983dc7af9656cc0b0e655fe8b5369d, type: 3}
+    rootMotionScale: 1
+    rootTravel: 1.269
+    carrySpeed: 8
+    twoHanded: 0
+    knockback: 2.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  charged:
+    name: "Chute girat\xF3rio"
+    stateName: C-Chute-Giratorio
+    clip: {fileID: 7400000, guid: d3cc1e94b9893ea95384f5b6da136566, type: 3}
+    speed: 1.3
+    damage: 30
+    hitWindows:
+    - {x: 0.54, y: 0.73}
+    hitBone: 5
+    comboTime: 0.841
+    chainStart: 0
+    recoveryTime: 0.897
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0.45
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 4
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  delayedCombo:
+  - name: Jab seco
+    stateName: Q-Punch-Jab
+    clip: {fileID: 7400000, guid: e7cd2ad0507e1020a411889a4bffa289, type: 3}
+    speed: 1.5
+    damage: 6
+    hitWindows:
+    - {x: 0.139, y: 0.269}
+    hitBone: 17
+    comboTime: 0.365
+    chainStart: 0.077
+    recoveryTime: 0.58
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Direto seco
+    stateName: Q-Punch-Cross
+    clip: {fileID: 7400000, guid: fc69062c75a61fa36b848aba0f373e32, type: 3}
+    speed: 1.5
+    damage: 9
+    hitWindows:
+    - {x: 0.152, y: 0.264}
+    hitBone: 18
+    comboTime: 0.35
+    chainStart: 0.083
+    recoveryTime: 0.534
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.3
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Gancho de corpo
+    stateName: Q-Melee-Hook
+    clip: {fileID: 7400000, guid: 80c045f90fe21369bb01e6d792ea7db2, type: 3}
+    speed: 1
+    damage: 15
+    hitWindows:
+    - {x: 0.485, y: 0.646}
+    hitBone: 18
+    comboTime: 0.903
+    chainStart: 0
+    recoveryTime: 0.903
+    endTime: 0.98
+    recoveryState: Q-Melee-Hook-Rec
+    recoveryClip: {fileID: 7400000, guid: 0c312b444e2523a9fe57cf7a9e6dc9d0, type: 3}
+    rootMotionScale: 1
+    rootTravel: 0.349
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.116
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  counter:
+    name: Chute alto
+    stateName: C-Chute-Alto
+    clip: {fileID: 7400000, guid: cf23fff8af327325a226fc24e71bc205, type: 3}
+    speed: 1.3
+    damage: 18
+    hitWindows:
+    - {x: 0.16, y: 0.34}
+    hitBone: 6
+    comboTime: 0.466
+    chainStart: 0
+    recoveryTime: 0.53
+    endTime: 0.875
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0.165
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  finisher:
+    name: Surra
+    stateName: Q-Melee-Combo
+    clip: {fileID: 7400000, guid: 00cd56c8065463bb8737ce721371ca22, type: 3}
+    speed: 1.1
+    damage: 18
+    hitWindows:
+    - {x: 0.1, y: 0.142}
+    - {x: 0.394, y: 0.51}
+    - {x: 0.63, y: 0.672}
+    - {x: 0.85, y: 0.878}
+    hitBone: 18
+    comboTime: 0.92
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 1.237
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 2.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slideAttack:
+    name: Soco rasante
+    stateName: UnarmedL3
+    clip: {fileID: 7400000, guid: 1315bcd7509173f44bc6655b2673dd4d, type: 3}
+    speed: 1.3
+    damage: 10
+    hitWindows:
+    - {x: 0.402, y: 0.524}
+    hitBone: 17
+    comboTime: 0.719
+    chainStart: 0
+    recoveryTime: 0.816
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 2
+    launchHeight: 1.8
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  wallAttack:
+    name: Soco da parede
+    stateName: SprintAttackUnarmedLeft
+    clip: {fileID: 7400000, guid: fb6818b2294f46247ac001184ec52c03, type: 3}
+    speed: 1.15
+    damage: 12
+    hitWindows:
+    - {x: 0.277, y: 0.384}
+    hitBone: 17
+    comboTime: 0.557
+    chainStart: 0
+    recoveryTime: 0.58
+    endTime: 0.6
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 0
+    rootTravel: 3.371
+    carrySpeed: 8
+    twoHanded: 0
+    knockback: 1
+    heavy: 1
+    reaction: 1
+    launchHeight: 0.4
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  combatIdleState: Stance-Combatidle01
+  alertState: Stance-Idle
+  tiredState: Stance-DamagedTiredStance
   dodgeState: 
   dodgeClip: {fileID: 0}
   attackRange: 1.15
-  idealDistance: 1.0
+  idealDistance: 1
   hitArcRange: 1.45

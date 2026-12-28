@@ -12,6 +12,7 @@ namespace MotionMatching
     public sealed class MotionDatabase
     {
         public const int Version = 2;
+        public const int StrafeKind = 4; // RangeKind dos passos de lado e para trás (KINDS em build_database.py)
 
         // Esqueleto
         public int BoneCount;

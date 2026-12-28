@@ -29,6 +29,10 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
     public string fallImpactState = "FallImpact";
     public string knockbackState = "KnockbackFly";
     public string kipUpState     = "KipUp";
+    [Tooltip("Cambaleando com a postura quebrada (em loop)")]
+    public string stunnedState   = "Stunned";
+    [Tooltip("Golpe aparado: braços abertos, recuando")]
+    public string parriedState   = "Parried";
 
     [Header("Reação")]
     [Tooltip("Duração do empurrão causado pelos golpes")]
@@ -56,6 +60,15 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
 
     [Header("Queda e retorno")]
     public float respawnDelay = 3f;
+    [Tooltip("Desligado (inimigos da arena): ao morrer some em vez de levantar")]
+    public bool respawns = true;
+    [Tooltip("Tempo caído antes de sumir")]
+    public float vanishDelay = 1f;
+
+    [Header("Resistência")]
+    [Tooltip("Golpe leve tira vida, mas não faz recuar; só pesado, lançador ou queda")]
+    public bool armored;
+    public Color armorFlashColor = new Color(0.35f, 0.6f, 1f);
 
     [Header("Comportamento")]
     public bool facePlayer = true;
@@ -99,6 +112,76 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
     private float poseTime;
     private float flashTime = -1f;
     private string airAnim;
+    private Color currentFlash;
+    private float openUntil;
+    private float openResumeAt;
+    private string openState;
+    private const float VanishTime = 0.35f;
+    private const float OpenHitTime = 0.42f; // aberto e apanhando: volta a cambalear depois disso
+    private Vector3 fullScale;
+
+    // Velocidade de quem está andando por conta própria (SparringAI); só vale de pé e sem atordoamento
+    public Vector3 WalkVelocity { get; set; }
+
+    // O golpe é absorvido sem reação
+    public bool Shrugs(DamageInfo info) => armored && !IsOpen && pose == Pose.Standing && !health.IsDead
+                                           && !info.heavy && info.reaction == HitReaction.Normal;
+
+    // Aberto: aparado ou com a postura quebrada. Não gira, não ataca e perde a armadura
+    public bool IsOpen => Time.time < openUntil;
+    // Preso pela finalização, que move e anima o boneco até o último golpe
+    public bool Held { get; private set; }
+
+    // Abre a guarda do boneco por "seconds", tocando "state" (parriedState ou stunnedState).
+    // Com "entry", essa animação vem antes (o tranco da quebra) por "entryTime" segundos
+    public void Open(float seconds, string state, string entry = null, float entryTime = 0f)
+    {
+        if (pose != Pose.Standing || health.IsDead)
+            return;
+        WalkVelocity = Vector3.zero;
+        openUntil    = Mathf.Max(openUntil, Time.time + seconds);
+        openResumeAt = entry != null ? Time.time + entryTime : 0f;
+        openState    = state;
+        stunnedUntil = Mathf.Max(stunnedUntil, openUntil);
+        Play(entry ?? state, 0.07f);
+    }
+
+    public void CloseOpening()
+    {
+        openUntil = openResumeAt = 0f;
+        stunnedUntil = Time.time;
+    }
+
+    public void Hold(bool held)
+    {
+        Held          = held;
+        knockTimeLeft = 0f;
+        WalkVelocity  = Vector3.zero;
+    }
+
+    // Empurrão sem dano (aparo no meio de uma sequência)
+    public void Shove(Vector3 direction, float distance)
+    {
+        if (pose == Pose.Standing && !Held)
+            Knock(direction, distance, 0.18f);
+    }
+
+    private void UpdateOpening()
+    {
+        if (openUntil <= 0f || Held || pose != Pose.Standing)
+            return;
+        if (Time.time >= openUntil)
+        {
+            openUntil = 0f;
+            if (!health.IsDead)
+                Play(idleState, 0.25f);
+        }
+        else if (openResumeAt > 0f && Time.time >= openResumeAt)
+        {
+            openResumeAt = 0f;
+            Play(openState, 0.2f);
+        }
+    }
 
     public Health Health => health;
     public bool IsDown => pose == Pose.Down || pose == Pose.GettingUp;
@@ -170,7 +253,20 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
     private void OnDamaged(DamageInfo info)
     {
         flashTime    = 0f;
-        stunnedUntil = Time.time + stunTime;
+        currentFlash = flashColor;
+        if (Shrugs(info))
+        {
+            currentFlash = armorFlashColor;
+            return;
+        }
+        if (Held)
+        {
+            // Golpes da finalização antes do último: reage sem sair do lugar
+            alternateFront = !alternateFront;
+            Play(alternateFront ? hitFrontState : hitFront2State, 0.05f);
+            return;
+        }
+        stunnedUntil = Mathf.Max(stunnedUntil, Time.time + stunTime);
 
         if (info.reaction == HitReaction.Launch && pose != Pose.GettingUp)
         {
@@ -250,6 +346,11 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             state = from.x > 0f ? hitRightState : hitLeftState;
 
         Play(state, 0.04f);
+        // Cambaleando (postura quebrada), volta a cambalear depois da reação; aparado, a reação encerra a abertura
+        if (IsOpen && openState == stunnedState)
+            openResumeAt = Time.time + OpenHitTime;
+        else
+            openUntil = 0f;
     }
 
     private void Launch(float height)
@@ -293,6 +394,12 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
         deathKnockdown = true;
         if (pose == Pose.Airborne)
             return; // termina de cair e fica no chão até voltar
+        if (pose == Pose.Down)
+        {
+            // Já estava deitado: continua na mesma pose, só espera o tempo de voltar
+            poseTime = Time.time;
+            return;
+        }
         SetPose(Pose.Down);
         Knock(info.direction, Mathf.Max(info.knockback, 0.8f), knockbackDuration);
         Play(info.reaction == HitReaction.Knockback ? knockbackState : knockdownState, 0.06f);
@@ -308,6 +415,9 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             motion        += knockVelocity * (knockTimeLeft / knockTotalTime) * dt;
             knockTimeLeft -= dt;
         }
+        if (pose == Pose.Standing && !IsStunned && !Held)
+            motion += WalkVelocity * dt;
+        UpdateOpening();
 
         if (pose == Pose.Airborne)
         {
@@ -324,7 +434,11 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             verticalSpeed = controller.isGrounded ? -1f : Mathf.Max(verticalSpeed - gravity * dt, -40f);
 
         if (controller != null && controller.enabled)
-            controller.Move(motion + Vector3.up * verticalSpeed * dt);
+        {
+            CollisionFlags contact = controller.Move(motion + Vector3.up * verticalSpeed * dt);
+            if ((contact & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
+                verticalSpeed = 0f; // lançado contra um teto
+        }
         else
             transform.position += motion + Vector3.up * verticalSpeed * dt;
 
@@ -361,6 +475,23 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
 
     private void UpdateRecovery()
     {
+        if (pose == Pose.Down && deathKnockdown && !respawns)
+        {
+            // Encolhe e some
+            float gone = Time.time - poseTime - vanishDelay;
+            if (gone < 0f)
+                return;
+            if (fullScale == Vector3.zero)
+            {
+                fullScale = transform.localScale;
+                HitEffects.Spawn(transform.position + Vector3.up * 0.6f, Vector3.up, true);
+            }
+            transform.localScale = fullScale * Mathf.Max(0.01f, 1f - gone / VanishTime);
+            if (gone >= VanishTime)
+                Destroy(gameObject);
+            return;
+        }
+
         if (pose == Pose.Down)
         {
             float wait = deathKnockdown ? respawnDelay : downTime + 0.5f;
@@ -396,7 +527,7 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
 
     private void UpdateFacing(float dt)
     {
-        if (!facePlayer || player == null || pose != Pose.Standing || Time.time < stunnedUntil)
+        if (!facePlayer || Held || player == null || pose != Pose.Standing || Time.time < stunnedUntil)
             return;
 
         Vector3 toPlayer = player.position - transform.position;
@@ -421,7 +552,7 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             return;
         }
 
-        Color emission = flashColor * (flashIntensity * strength);
+        Color emission = currentFlash * (flashIntensity * strength);
         foreach (Renderer r in renderers)
         {
             r.GetPropertyBlock(block);

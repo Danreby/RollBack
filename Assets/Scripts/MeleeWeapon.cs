@@ -3,6 +3,7 @@ using UnityEngine;
 // Fica na arma. Define o conjunto de golpes, o segmento da lâmina usado na detecção de acerto,
 // os pontos de pegada do cabo e liga o rastro (trail) durante os golpes. Selecione a arma na
 // Scene para ver a lâmina em vermelho e o cabo em amarelo (com o ponto da mão de apoio).
+[DefaultExecutionOrder(90)]   // depois da pose final da mão (WeaponGripIK, 50; HumanoidRetarget, 80)
 public class MeleeWeapon : MonoBehaviour
 {
     [Tooltip("Golpes desta arma (sequências leve/pesada, lançador, aéreos, queda, investida)")]
@@ -50,9 +51,88 @@ public class MeleeWeapon : MonoBehaviour
         if (trail == null || trail.emitting == on)
             return;
         trail.emitting = on;
+        hasTrailPose = false;
         if (on)
             trail.Clear();
     }
+
+    // Num golpe rápido a lâmina gira dezenas de graus entre dois frames e o rastro vira uma
+    // linha quebrada. Completa o arco com pontos intermediários, girando a arma aos poucos.
+    private void LateUpdate()
+    {
+        if (trail == null || !trail.emitting)
+            return;
+        Vector3 position = transform.position;
+        Quaternion rotation = transform.rotation;
+        if (hasTrailPose)
+        {
+            Vector3 tip = Quaternion.Inverse(rotation) * (trail.transform.position - position);
+            // Num mergulho a lâmina quase não gira, mas anda muito: a distância também pede pontos
+            float parts = Mathf.Max(Quaternion.Angle(trailRotation, rotation) / TrailStepAngle, (position - trailPosition).magnitude / TrailStepLength);
+            int steps = Mathf.Min(Mathf.CeilToInt(parts), MaxTrailSteps);
+            // Curva que passa pelas três últimas poses. Só com as duas últimas, cada frame era um arco
+            // próprio e a emenda entre eles aparecia como quina no rastro
+            Quaternion back    = Quaternion.Inverse(trailRotation);
+            Vector3 turn       = RotationVector(back * rotation);
+            Vector3 before     = hasEarlierPose ? RotationVector(back * earlierRotation) : -turn;
+            Vector3 move       = position - trailPosition;
+            Vector3 moveBefore = hasEarlierPose ? earlierPosition - trailPosition : -move;
+            before     = Vector3.ClampMagnitude(before, turn.magnitude * 1.5f);   // freada ou arranque brusco não vira laço
+            moveBefore = Vector3.ClampMagnitude(moveBefore, move.magnitude * 1.5f);
+            for (int i = 1; i < steps; i++)
+            {
+                float t = i / (float)steps, a = (t * t - t) * 0.5f, b = (t * t + t) * 0.5f;
+                Vector3 angle = before * a + turn * b;
+                Quaternion pose = trailRotation * Quaternion.AngleAxis(angle.magnitude * Mathf.Rad2Deg, angle);
+                trail.AddPosition(trailPosition + moveBefore * a + move * b + pose * tip);
+            }
+            if (steps > 1)
+                MoveCurrentPointToEnd(steps - 1);
+        }
+        earlierPosition = trailPosition;
+        earlierRotation = trailRotation;
+        hasEarlierPose  = hasTrailPose;
+        trailPosition = position;
+        trailRotation = rotation;
+        hasTrailPose = true;
+    }
+
+    // Eixo vezes ângulo (rad), sempre pelo caminho mais curto
+    private static Vector3 RotationVector(Quaternion q)
+    {
+        if (q.w < 0f)
+            q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
+        q.ToAngleAxis(out float degrees, out Vector3 axis);
+        return degrees < 0.01f ? Vector3.zero : axis * (degrees * Mathf.Deg2Rad);
+    }
+
+    // O AddPosition grava a posição atual antes dos pontos novos; sem reordenar, o rastro sai serrilhado
+    private void MoveCurrentPointToEnd(int added)
+    {
+        int count = trail.positionCount;
+        int current = count - 1 - added;
+        if (current < 0 || count > TrailPoints.Length)
+            return;
+        trail.GetPositions(TrailPoints);
+        Vector3 point = TrailPoints[current];
+        if ((point - trail.transform.position).sqrMagnitude > 1e-6f)
+            return;
+        System.Array.Copy(TrailPoints, current + 1, TrailPoints, current, added);
+        TrailPoints[count - 1] = point;
+        for (int i = current; i < count; i++)
+            trail.SetPosition(i, TrailPoints[i]);
+    }
+
+    private const float TrailStepAngle = 6f;
+    private const float TrailStepLength = 0.08f;
+    private const int MaxTrailSteps = 24;
+    private Vector3 trailPosition;
+    private Quaternion trailRotation;
+    private bool hasTrailPose;
+    private Vector3 earlierPosition;
+    private Quaternion earlierRotation;
+    private bool hasEarlierPose;
+    private static readonly Vector3[] TrailPoints = new Vector3[512];
 
     private void OnDrawGizmosSelected()
     {

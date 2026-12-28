@@ -8,7 +8,7 @@ using MotionMatching;
 //   modo: learned | database | both (padrão)   dt: fixo (ex.: 0.016667) ou "random" (30-144 fps)
 public static class Program
 {
-    const float WalkSpeed = 2.4f, RunSpeed = 7.0f, SprintSpeed = 12.5f, StrafeSpeed = 4.8f;
+    const float WalkSpeed = 2.0f, RunSpeed = 7.0f, SprintSpeed = 12.5f, StrafeSpeed = 4.8f;
     static float velocityHalflife = 0.15f, rotationHalflife = 0.12f;
 
     // Um trecho do cenário: direção do direcional (mundo), velocidade e postura
@@ -44,10 +44,10 @@ public static class Program
                 new Segment(0.3f, 90, 0), new Segment(0.8f, -45, WalkSpeed), new Segment(0.5f, 0, 0), new Segment(1.0f, 180, SprintSpeed),
                 new Segment(1.5f, 0, 0) },
             ["lockon"] = new[] {
-                new Segment(0.5f, 0, 0, 0, 0, false, 0), new Segment(1.5f, -90, StrafeSpeed, 0, 0, false, 0),
-                new Segment(1.5f, 90, StrafeSpeed, 0, 0, false, 0), new Segment(1.2f, 180, StrafeSpeed, 0, 0, false, 0),
-                new Segment(1.2f, 45, StrafeSpeed, 0, 0, false, 0), new Segment(1.2f, -135, WalkSpeed, 0, 0, false, 0),
-                new Segment(1.0f, 0, 0, 0, 0, false, 0),
+                new Segment(0.5f, 0, 0, 3, 0, false, 0), new Segment(1.5f, -90, StrafeSpeed, 3, 0, false, 0),
+                new Segment(1.5f, 90, StrafeSpeed, 3, 0, false, 0), new Segment(1.2f, 180, StrafeSpeed, 3, 0, false, 0),
+                new Segment(1.2f, 45, StrafeSpeed, 3, 0, false, 0), new Segment(1.2f, -135, WalkSpeed, 3, 0, false, 0),
+                new Segment(1.0f, 0, 0, 3, 0, false, 0),
                 new Segment(1.5f, -90, StrafeSpeed, 1, 0, false, 0), new Segment(1.5f, 180, StrafeSpeed, 1, 0, false, 0),
                 new Segment(1.5f, 90, StrafeSpeed, 2, 0, false, 0), new Segment(1.5f, 180, WalkSpeed, 2, 0, false, 0),
                 new Segment(1.0f, 0, 0, 2, 0, false, 0) },
@@ -172,6 +172,7 @@ public static class Program
             state.Velocity = sim.Velocity;
             state.DesiredVelocity = desiredVelocity;
             state.DesiredRotation = desiredRotation;
+            state.Strafing = seg.faceDeg.HasValue;
             sim.Predict(desiredVelocity, desiredRotation, times, state.TrajectoryPositions, state.TrajectoryRotations);
 
             matcher.Update(dt, state, seg.stance, !seg.external, external);

@@ -39,9 +39,13 @@ public class Health : MonoBehaviour, IDamageable
         Active.Remove(this);
     }
 
+    // Quem se defende (guarda, aparo) vê o golpe antes da vida: pode trocar o dano ou anular o golpe (false)
+    public delegate bool DamageFilter(ref DamageInfo info);
+    public DamageFilter Filter { get; set; }
+
     public bool TakeDamage(DamageInfo info)
     {
-        if (!CanBeHit || info.amount <= 0f)
+        if (!CanBeHit || info.amount <= 0f || (Filter != null && !Filter(ref info)))
             return false;
 
         Current        = Mathf.Max(0f, Current - info.amount);
@@ -51,6 +55,12 @@ public class Health : MonoBehaviour, IDamageable
         if (Current <= 0f)
             Died?.Invoke(info);
         return true;
+    }
+
+    // Põe a vida num valor exato (cura, retrocesso), sem contar como renascer
+    public void Restore(float value)
+    {
+        Current = Mathf.Clamp(value, 0f, maxHealth);
     }
 
     public void ResetHealth()

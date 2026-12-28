@@ -15,16 +15,19 @@ using UnityEngine;
 //
 // Golpes, esquiva e pulo continuam no Animator: quando um deles começa, a pose passa para o
 // Animator com a mesma inertialização, e volta para o Motion Matching quando ele termina.
-// F2 alterna o modo (LMM -> Motion Matching com banco -> Animator antigo) para comparar.
+// O padrão é o banco: mais barato e mais firme parado. F2 alterna o modo (LMM -> banco -> Animator
+// antigo) para comparar.
 [DefaultExecutionOrder(-70)] // depois da animação (LateUpdate), antes da detecção de acerto e dos ajustes de pose
 [RequireComponent(typeof(ThirdPersonController))]
 public class MotionMatchingLocomotion : MonoBehaviour
 {
+    private const int GuardStance = 3; // desarmado em guarda (a postura 0 é à vontade)
+
     public enum Mode { LearnedMotionMatching, MotionMatching, Animator }
 
     [Tooltip("Banco de movimento e redes treinadas (gerado por Tools/MotionMatching)")]
     public TextAsset database;
-    public Mode mode = Mode.LearnedMotionMatching;
+    public Mode mode = Mode.MotionMatching;
     [Tooltip("Alterna o modo em jogo (comparação). None desliga")]
     public KeyCode cycleModeKey = KeyCode.F2;
 
@@ -50,6 +53,12 @@ public class MotionMatchingLocomotion : MonoBehaviour
     [Tooltip("Distância (m) a partir da qual um pé travado dá um passo até onde a animação o quer")]
     public float footUnlockRadius = 0.25f;
 
+    [Header("Tronco por cima da corrida")]
+    [Tooltip("Camada do Animator com as animações só do tronco para cima (sacar a arma, guarda, tranco leve)")]
+    public string upperBodyLayer = "UpperBody";
+    [Tooltip("Quanto o tronco ignora o balanço do quadril enquanto essa camada toca (0 = acompanha, 1 = firme)")]
+    [Range(0f, 1f)] public float upperBodySteady = 0.7f;
+
     [Header("Depuração")]
     public bool showDebugInfo;
 
@@ -65,15 +74,30 @@ public class MotionMatchingLocomotion : MonoBehaviour
     private MotionPose external;
     private SimulationState sim;
     private float[] trajectoryTimes;
+    private Animator animator;
+    private bool[] upper;
+    private bool[] leftArm, rightArm;
+    private float holdSpeed, holdPhase, airHold;
+    private static readonly int AirTag = Animator.StringToHash("Jump"); // estados de pulo e queda
+    private int upperSpine = -1;
+    private int upperLayer = -1;
+    private float upperWeight, upperTarget, upperSpeed;
 
+    // Um clipe de corpo inteiro (RunMoves) toca no lugar da corrida: a pose vem do Animator
+    public bool ExternalPose { get; set; }
     public MotionMatcher Matcher => matcher;
+    public float UpperBodyWeight => upperWeight;
     public bool IsDriving => matcher != null && matcher.IsMatching && mode != Mode.Animator;
 
     private void Awake()
     {
         movement = GetComponent<ThirdPersonController>();
         combat   = GetComponent<PlayerCombat>();
+        useGUILayout = false; // o OnGUI de depuração usa posições fixas: sem o passe de layout (e o lixo dele) todo frame
         animationEvents = GetComponent<AnimationEventSink>();
+        animator = GetComponent<Animator>();
+        if (animator != null)
+            upperLayer = animator.GetLayerIndex(upperBodyLayer);
         if (database == null)
         {
             Debug.LogWarning("MotionMatchingLocomotion: sem banco de movimento, usando o Animator.", this);
@@ -130,7 +154,6 @@ public class MotionMatchingLocomotion : MonoBehaviour
         }
 
         // Ossos que o Animator (humanoide) anima; os demais ficam na pose padrão do modelo
-        Animator animator = GetComponent<Animator>();
         if (animator != null && animator.isHuman)
         {
             var human = new HashSet<Transform>();
@@ -150,11 +173,117 @@ public class MotionMatchingLocomotion : MonoBehaviour
             for (int i = 1; i < db.BoneCount; i++)
                 driven[i] = true;
         }
+
+        // Do primeiro osso da coluna para cima: o que a camada UpperBody pode cobrir
+        upper = new bool[db.BoneCount];
+        Transform spine = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
+        for (int i = 1; spine != null && i < db.BoneCount; i++)
+        {
+            upper[i] = bones[i] == spine || bones[i].IsChildOf(spine);
+            if (bones[i] == spine)
+                upperSpine = i;
+        }
+        leftArm  = new bool[db.BoneCount];
+        rightArm = new bool[db.BoneCount];
+        if (animator != null && animator.isHuman)
+        {
+            Transform left  = animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
+            Transform right = animator.GetBoneTransform(HumanBodyBones.RightShoulder);
+            for (int i = 1; i < db.BoneCount; i++)
+            {
+                leftArm[i]  = left != null && bones[i].IsChildOf(left);
+                rightArm[i] = right != null && bones[i].IsChildOf(right);
+            }
+        }
         return true;
+    }
+
+    // ---- Tronco por cima da corrida ----
+
+    // Toca um estado da camada UpperBody do tronco para cima; as pernas seguem na locomoção
+    // (ou no golpe que estiver tocando). Fica ligado até StopUpperBody.
+    public void PlayUpperBody(string state, float fade = 0.12f, float weight = 1f)
+    {
+        if (upperLayer < 0 || animator == null)
+            return;
+        animator.CrossFadeInFixedTime(state, upperWeight > 0.05f ? fade : 0f, upperLayer, 0f);
+        upperTarget = Mathf.Clamp01(weight);
+        upperSpeed  = 1f / Mathf.Max(0.01f, fade);
+    }
+
+    public void StopUpperBody(float fade = 0.2f)
+    {
+        upperTarget = 0f;
+        upperSpeed  = 1f / Mathf.Max(0.01f, fade);
+    }
+
+    // Rotação final de um osso do tronco: entre a da corrida e a da camada UpperBody. A coluna é
+    // corrigida pelo quadril, senão o tronco inteiro balançaria com as pernas da corrida.
+    private Quat UpperBodyRotation(MotionPose pose, int bone)
+    {
+        Quat wanted = external.Rotations[bone];
+        if (bone == upperSpine)
+        {
+            Quaternion steady = Quaternion.Inverse(ToQuaternion(pose.Rotations[db.Hips])) * ToQuaternion(external.Rotations[db.Hips]) * ToQuaternion(wanted);
+            wanted = ToQuat(Quaternion.Slerp(ToQuaternion(wanted), steady, upperBodySteady));
+        }
+        float blend = Mathf.SmoothStep(0f, 1f, upperWeight);
+        return ToQuat(Quaternion.Slerp(ToQuaternion(pose.Rotations[bone]), ToQuaternion(wanted), blend));
+    }
+
+    // ---- Arma na mão durante um clipe de mãos vazias ----
+
+    // Enquanto ExternalPose estiver ligado, o braço da arma usa a corrida armada do banco nesta velocidade
+    // (m/s); 0 devolve o braço ao clipe.
+    public void HoldWeapon(float speed)
+    {
+        holdSpeed = speed;
+        holdPhase = 0f;
+    }
+
+    private void ApplyWeaponArms(float dt, int stance)
+    {
+        // Pulando e caindo o corpo também vem de clipes de mãos vazias
+        AnimatorStateInfo playing = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+        bool airborne = !movement.IsGrounded && playing.tagHash == AirTag;
+        airHold = Mathf.MoveTowards(airHold, airborne ? 1f : 0f, dt / 0.12f);
+        bool held = ExternalPose && holdSpeed > 0f;
+        if ((!held && airHold <= 0f) || combat == null || !combat.IsArmed || stance == 0)
+            return;
+        float weight = held ? 1f : Mathf.SmoothStep(0f, 1f, airHold);
+        float speed  = held ? holdSpeed : movement.moveSpeed;
+        int range = -1;
+        float best = float.MaxValue;
+        for (int r = 0; r < db.RangeCount; r++)
+        {
+            float off = Mathf.Abs(db.RangeSpeed[r] - speed);
+            if (db.RangeStance[r] != stance || db.RangeKind[r] == MotionDatabase.StrafeKind || off >= best)
+                continue;
+            best  = off;
+            range = r;
+        }
+        if (range < 0)
+            return;
+        int length = db.RangeStop[range] - db.RangeStart[range];
+        // O braço balança no ritmo em que o personagem anda de verdade: parando, ele para junto. No ar, quase para.
+        float rate = held ? Mathf.Clamp01(movement.PlanarVelocity.magnitude / speed) : 0.3f;
+        holdPhase = Mathf.Repeat(holdPhase + dt * MotionDatabase.FrameRate * rate, length);
+        int row = (db.RangeStart[range] + Mathf.Min((int)holdPhase, length - 1)) * db.BoneCount;
+        // Disparando com a espada de duas mãos só um braço a leva; o outro corre livre, com o clipe
+        bool both = stance != 1 || speed < movement.sprintSpeed;
+        for (int i = 1; i < db.BoneCount; i++)
+            if (rightArm[i] || (both && leftArm[i]))
+                external.Rotations[i] = weight >= 1f ? db.Rotations[row + i]
+                    : ToQuat(Quaternion.Slerp(ToQuaternion(external.Rotations[i]), ToQuaternion(db.Rotations[row + i]), weight));
     }
 
     private void Update()
     {
+        if (upperLayer >= 0)
+        {
+            upperWeight = Mathf.MoveTowards(upperWeight, upperTarget, upperSpeed * Time.deltaTime);
+            animator.SetLayerWeight(upperLayer, Mathf.SmoothStep(0f, 1f, upperWeight));
+        }
         if (cycleModeKey != KeyCode.None && Input.GetKeyDown(cycleModeKey))
         {
             mode = (Mode)(((int)mode + 1) % 3);
@@ -203,8 +332,11 @@ public class MotionMatchingLocomotion : MonoBehaviour
         matcher.UseLearned = mode == Mode.LearnedMotionMatching;
         ApplySettings();
 
-        bool matching = mode != Mode.Animator && movement.InFreeLocomotion;
+        bool matching = mode != Mode.Animator && movement.InFreeLocomotion && !ExternalPose;
         int stance = combat != null ? Mathf.Clamp(combat.LocomotionStance, 0, db.StanceCount - 1) : 0;
+        if (stance == 0 && combat != null && combat.InCombat && db.StanceCount > GuardStance)
+            stance = GuardStance;
+        ApplyWeaponArms(dt, stance);
         matcher.Update(dt, sim, stance, matching, external);
         if (!PoseIsValid(matcher.Output))
         {
@@ -263,6 +395,17 @@ public class MotionMatchingLocomotion : MonoBehaviour
         matcher.FootUnlockRadius = footUnlockRadius / Scale;
     }
 
+    // Viradas instantâneas da raiz: o corpo gira em volta dela até alcançar
+    private Quaternion VisualTurn => Quaternion.AngleAxis(movement.VisualYawOffset, Vector3.up);
+
+    // Chame junto com um Animator.Play: em vez de cortar, a pose exibida escorrega até a nova.
+    // Melhor que um CrossFade quando as duas poses estão viradas para lados quase opostos.
+    public void SmoothNextCut()
+    {
+        if (matcher != null)
+            matcher.SmoothNextCut();
+    }
+
     private float Scale => Mathf.Max(1e-4f, transform.lossyScale.y);
 
     // Pose que o Animator produziu neste frame, no espaço do personagem (sem escala)
@@ -284,10 +427,11 @@ public class MotionMatchingLocomotion : MonoBehaviour
     {
         float scale = Scale;
         sim.Position = ToVec(transform.position) / scale;
-        sim.Rotation = ToQuat(transform.rotation);
+        sim.Rotation = ToQuat(transform.rotation * VisualTurn); // o corpo como aparece: é nele que os pés travam no chão
         sim.Velocity = ToVec(movement.PlanarVelocity) / scale;
         sim.DesiredVelocity = ToVec(movement.DesiredVelocity) / scale;
         sim.DesiredRotation = ToQuat(movement.DesiredRotation);
+        sim.Strafing = movement.IsStrafing;
         movement.PredictTrajectory(trajectoryTimes, sim.TrajectoryPositions, sim.TrajectoryRotations, scale);
     }
 
@@ -295,11 +439,14 @@ public class MotionMatchingLocomotion : MonoBehaviour
     {
         MotionPose pose = matcher.Output;
         Transform hips = bones[db.Hips];
-        hips.SetPositionAndRotation(transform.TransformPoint(ToVector(pose.HipsPosition)),
-                                    transform.rotation * ToQuaternion(pose.Rotations[db.Hips]));
+        Quaternion turn = VisualTurn;
+        hips.SetPositionAndRotation(transform.TransformPoint(turn * ToVector(pose.HipsPosition)),
+                                    transform.rotation * turn * ToQuaternion(pose.Rotations[db.Hips]));
+        // Fora da corrida a pose já vem do Animator, com a camada do tronco misturada
+        bool overlay = upperWeight > 0.001f && upperSpine >= 0 && matcher.IsMatching;
         for (int i = 1; i < db.BoneCount; i++)
             if (i != db.Hips)
-                bones[i].localRotation = ToQuaternion(pose.Rotations[i]);
+                bones[i].localRotation = ToQuaternion(overlay && upper[i] ? UpperBodyRotation(pose, i) : pose.Rotations[i]);
     }
 
     private void OnGUI()

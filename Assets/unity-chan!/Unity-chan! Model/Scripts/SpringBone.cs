@@ -73,55 +73,76 @@ namespace UnityChan
 			springLength = Vector3.Distance (trs.position, child.position);
 			currTipPos = child.position;
 			prevTipPos = child.position;
+			previousPivot = trs.position;
 		}
+
+		// RollBack: a versão original somava a mesma força e o mesmo amortecimento a cada frame, então o
+		// cabelo ficava mole a 30 FPS, duro a 144 FPS, e com o jogo pausado (dt = 0) virava NaN.
+		// Aqui os valores valem "por passo de 1/60 s" (a taxa em que foram ajustados) e são
+		// corrigidos pelo tempo real do frame; frames longos são divididos em passos menores, com a
+		// raiz da mecha andando um pedaço em cada passo.
+		private const float ReferenceRate = 60f;
+		private const int MaxSteps = 6;
+		private float previousStep = 1f;
+		private Vector3 previousPivot;
 
 		public void UpdateSpring ()
 		{
-			//Kobayashi
+			UpdateSpring (Time.deltaTime);
+		}
+
+		public void UpdateSpring (float deltaTime)
+		{
 			org = trs;
 			//回転をリセット
-			trs.localRotation = Quaternion.identity * localRotation;
+			trs.localRotation = localRotation;
 
-			float sqrDt = Time.deltaTime * Time.deltaTime;
-
-			//stiffness
-			Vector3 force = trs.rotation * (boneAxis * stiffnessForce) / sqrDt;
-
-			//drag
-			force += (prevTipPos - currTipPos) * dragForce / sqrDt;
-
-			force += springForce / sqrDt;
-
-			//前フレームと値が同じにならないように
-			Vector3 temp = currTipPos;
-
-			//verlet
-			currTipPos = (currTipPos - prevTipPos) + currTipPos + (force * sqrDt);
-
-			//長さを元に戻す
-			currTipPos = ((currTipPos - trs.position).normalized * springLength) + trs.position;
-
-			//衝突判定
-			for (int i = 0; i < colliders.Length; i++) {
-				if (Vector3.Distance (currTipPos, colliders [i].transform.position) <= (radius + colliders [i].radius)) {
-					Vector3 normal = (currTipPos - colliders [i].transform.position).normalized;
-					currTipPos = colliders [i].transform.position + (normal * (radius + colliders [i].radius));
-					currTipPos = ((currTipPos - trs.position).normalized * springLength) + trs.position;
-				}
-
-
+			float frames = Mathf.Min (deltaTime * ReferenceRate, MaxSteps);
+			if (frames > 1e-4f) {
+				int steps = Mathf.CeilToInt (frames);
+				float step = frames / steps;
+				Vector3 pivot = trs.position;
+				for (int s = 1; s <= steps; s++)
+					Integrate (step, Vector3.Lerp (previousPivot, pivot, (float)s / steps));
+				previousPivot = pivot;
 			}
 
-			prevTipPos = temp;
-
 			//回転を適用；
+			Vector3 toTip = currTipPos - trs.position;
+			if (toTip.sqrMagnitude < 1e-12f)
+				return;
 			Vector3 aimVector = trs.TransformDirection (boneAxis);
-			Quaternion aimRotation = Quaternion.FromToRotation (aimVector, currTipPos - trs.position);
-			//original
-			//trs.rotation = aimRotation * trs.rotation;
+			Quaternion aimRotation = Quaternion.FromToRotation (aimVector, toTip);
 			//Kobayahsi:Lerp with mixWeight
 			Quaternion secondaryRotation = aimRotation * trs.rotation;
 			trs.rotation = Quaternion.Lerp (org.rotation, secondaryRotation, managerRef.dynamicRatio);
+		}
+
+		// Verlet com correção de tempo; step = duração do passo em unidades de 1/60 s (0..1]
+		private void Integrate (float step, Vector3 pivot)
+		{
+			Vector3 force = trs.rotation * (boneAxis * stiffnessForce) + springForce;
+			Vector3 velocity = (currTipPos - prevTipPos) / previousStep;
+			velocity *= Mathf.Pow (Mathf.Clamp01 (1f - dragForce), step);
+
+			Vector3 temp = currTipPos;
+			currTipPos += velocity * step + force * (step * step);
+
+			//長さを元に戻す
+			currTipPos = ((currTipPos - pivot).normalized * springLength) + pivot;
+
+			//衝突判定
+			for (int i = 0; i < colliders.Length; i++) {
+				Vector3 center = colliders [i].transform.position;
+				float reach = radius + colliders [i].radius;
+				if ((currTipPos - center).sqrMagnitude <= reach * reach) {
+					currTipPos = center + ((currTipPos - center).normalized * reach);
+					currTipPos = ((currTipPos - pivot).normalized * springLength) + pivot;
+				}
+			}
+
+			prevTipPos = temp;
+			previousStep = step;
 		}
 
 		private void OnDrawGizmos ()

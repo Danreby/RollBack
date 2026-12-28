@@ -14,24 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Adagas
   locomotionStance: 2
-  animatorPose: 0.0
+  animatorPose: 0
   lightCombo:
   - name: Talho
     stateName: Q-Sword-Light-A
     clip: {fileID: 7400000, guid: 777f2c51a5e10c923585e81793cefb4b, type: 3}
-    speed: 1.1
+    speed: 1.15
     damage: 6
     hitWindows:
-    - {x: 0.162, y: 0.293}
-    - {x: 0.366, y: 0.838}
+    - {x: 0.39, y: 0.83}
     hitBone: 18
-    comboTime: 0.898
-    recoveryTime: 0.898
+    comboTime: 0.909
+    chainStart: 0
+    recoveryTime: 0.92
     endTime: 0.98
     recoveryState: Q-Sword-Light-A-Rec
     recoveryClip: {fileID: 7400000, guid: 46fe4654573aa9d1384ce3ca38ff84da, type: 3}
     rootMotionScale: 1
-    rootTravel: 0.343
+    rootTravel: 0.309
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.15
@@ -39,53 +39,59 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Talho duplo
+  - name: Talho de volta
     stateName: Q-Sword-Light-B
     clip: {fileID: 7400000, guid: 63eb0687b43e83296b2fc0f75d29d608, type: 3}
-    speed: 1.1
+    speed: 1.15
     damage: 6
     hitWindows:
-    - {x: 0.442, y: 0.635}
+    - {x: 0.447, y: 0.646}
     hitBone: 18
-    comboTime: 0.695
-    recoveryTime: 0.85
+    comboTime: 0.923
+    chainStart: 0
+    recoveryTime: 0.923
     endTime: 0.98
     recoveryState: Q-Sword-Light-B-Rec
     recoveryClip: {fileID: 7400000, guid: e29603b49fa485938f0976a49fbfcbd7, type: 3}
     rootMotionScale: 1
-    rootTravel: 0.395
+    rootTravel: 0.356
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.15
     heavy: 0
     reaction: 0
     launchHeight: 0
-    transitionDuration: 0.1
+    transitionDuration: 0.105
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Avanço cruzado
+  - name: "Avan\xE7o cruzado"
     stateName: Q-Sword-Light-C
     clip: {fileID: 7400000, guid: 015d1a6a804e1d8e9158d42a1f9e7788, type: 3}
-    speed: 1.1
+    speed: 1.2
     damage: 8
     hitWindows:
-    - {x: 0.48, y: 0.597}
+    - {x: 0.485, y: 0.592}
     hitBone: 18
-    comboTime: 0.657
+    comboTime: 0.808
+    chainStart: 0.019
     recoveryTime: 0.85
     endTime: 0.98
     recoveryState: Q-Sword-Light-C-Rec
     recoveryClip: {fileID: 7400000, guid: f69b3839f5395ce6e196fbfb5564538f, type: 3}
     rootMotionScale: 1
-    rootTravel: 1.547
+    rootTravel: 1.394
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.25
@@ -93,33 +99,38 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Lâminas cruzadas
+  - name: "L\xE2minas cruzadas"
     stateName: Q-Sword-Light-D
     clip: {fileID: 7400000, guid: 47d7135fe326d0e05b4de2aa116b7ace, type: 3}
-    speed: 1.1
+    speed: 1.15
     damage: 12
     hitWindows:
-    - {x: 0.12, y: 0.195}
-    hitBone: 18
-    comboTime: 0.35
-    recoveryTime: 0.4
-    endTime: 0.6
+    - {x: 0.115, y: 0.195}
+    hitBone: 17
+    comboTime: 0.3
+    chainStart: 0.01
+    recoveryTime: 0.319
+    endTime: 0.562
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 1.797
+    rootTravel: 1.62
     carrySpeed: 0
     twoHanded: 0
     knockback: 1.2
     heavy: 1
-    reaction: 0
+    reaction: 1
     launchHeight: 0
-    transitionDuration: 0.1
+    transitionDuration: 0.103
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -132,15 +143,16 @@ MonoBehaviour:
     speed: 1
     damage: 11
     hitWindows:
-    - {x: 0.48, y: 0.574}
+    - {x: 0.485, y: 0.646}
     hitBone: 18
-    comboTime: 0.694
-    recoveryTime: 0.744
-    endTime: 0.944
-    recoveryState: 
-    recoveryClip: {fileID: 0}
+    comboTime: 0.893
+    chainStart: 0
+    recoveryTime: 0.903
+    endTime: 0.98
+    recoveryState: Q-Melee-Hook-Rec
+    recoveryClip: {fileID: 7400000, guid: 0c312b444e2523a9fe57cf7a9e6dc9d0, type: 3}
     rootMotionScale: 1
-    rootTravel: 0.387
+    rootTravel: 0.349
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.7
@@ -148,6 +160,8 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -159,37 +173,41 @@ MonoBehaviour:
     speed: 1
     damage: 15
     hitWindows:
-    - {x: 0.297, y: 0.366}
+    - {x: 0.293, y: 0.379}
     hitBone: 18
-    comboTime: 0.486
-    recoveryTime: 0.536
-    endTime: 0.736
-    recoveryState: 
-    recoveryClip: {fileID: 0}
+    comboTime: 0.518
+    chainStart: 0.173
+    recoveryTime: 0.85
+    endTime: 0.98
+    recoveryState: Q-Melee-Knee-Rec
+    recoveryClip: {fileID: 7400000, guid: 2a983dc7af9656cc0b0e655fe8b5369d, type: 3}
     rootMotionScale: 1
-    rootTravel: 1.408
+    rootTravel: 1.269
     carrySpeed: 0
     twoHanded: 0
     knockback: 3
-    heavy: 0
+    heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.1
+    transitionDuration: 0.083
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
   launcher:
-    name: Lançador
+    name: "Lan\xE7ador"
     stateName: Q-Sword-UpperCut
     clip: {fileID: 7400000, guid: 0bddba1e4b70ecece0037d494a44add3, type: 3}
     speed: 1
     damage: 8
     hitWindows:
-    - {x: 0.194, y: 0.449}
+    - {x: 0.199, y: 0.444}
     hitBone: 18
     comboTime: 0.72
+    chainStart: 0
     recoveryTime: 0.9
     endTime: 0.98
     recoveryState: 
@@ -203,23 +221,26 @@ MonoBehaviour:
     reaction: 2
     launchHeight: 3.4
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.75, y: 1.25, z: 0.9}
     verticalRootMotion: 1
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
   airCombo:
-  - name: Corte aéreo
+  - name: "Corte a\xE9reo"
     stateName: Q-Sword-Aerial-A
     clip: {fileID: 7400000, guid: b43700de4bf91f43df9410a847e09356, type: 3}
     speed: 1.2
     damage: 8
     hitWindows:
-    - {x: 0.48, y: 0.687}
+    - {x: 0.485, y: 0.71}
     hitBone: 18
-    comboTime: 0.737
-    recoveryTime: 0.787
-    endTime: 0.95
+    comboTime: 0.917
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.967
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -231,22 +252,25 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0.55
     transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Corte aéreo 2
+  - name: "Corte a\xE9reo 2"
     stateName: Q-Sword-Aerial-B
     clip: {fileID: 7400000, guid: ac88dec18cda856f2a4109a4a95ed279, type: 3}
     speed: 1.2
     damage: 9
     hitWindows:
-    - {x: 0.451, y: 0.667}
+    - {x: 0.426, y: 0.662}
     hitBone: 18
-    comboTime: 0.717
-    recoveryTime: 0.767
-    endTime: 0.95
+    comboTime: 0.912
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.962
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -258,22 +282,25 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0.6
     transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Redemoinho aéreo
+  - name: "Redemoinho a\xE9reo"
     stateName: Q-Sword-Aerial-Spin
     clip: {fileID: 7400000, guid: 6297a41bdcadbfe3c378c2c704143062, type: 3}
     speed: 1.2
     damage: 7
     hitWindows:
-    - {x: 0.18, y: 0.287}
-    - {x: 0.68, y: 0.82}
+    - {x: 0.185, y: 0.282}
+    - {x: 0.685, y: 0.815}
     hitBone: 18
-    comboTime: 0.85
-    recoveryTime: 0.9
+    comboTime: 0.92
+    chainStart: 0
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -285,7 +312,9 @@ MonoBehaviour:
     heavy: 1
     reaction: 0
     launchHeight: 0.7
-    transitionDuration: 0.08
+    transitionDuration: 0.082
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 0.12
     slamHoldTime: 0
@@ -301,6 +330,7 @@ MonoBehaviour:
     - {x: 0.12, y: 0.32}
     hitBone: 18
     comboTime: 0.5
+    chainStart: 0
     recoveryTime: 0.55
     endTime: 0.85
     recoveryState: 
@@ -314,6 +344,8 @@ MonoBehaviour:
     reaction: 4
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
     verticalRootMotion: 0
     airGravityScale: 0.5
     slamHoldTime: 0.18
@@ -326,15 +358,16 @@ MonoBehaviour:
     speed: 1.15
     damage: 12
     hitWindows:
-    - {x: 0.156, y: 0.249}
+    - {x: 0.166, y: 0.238}
     hitBone: 18
-    comboTime: 0.369
-    recoveryTime: 0.419
-    endTime: 0.619
+    comboTime: 0.326
+    chainStart: 0
+    recoveryTime: 0.371
+    endTime: 0.626
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 4.028
+    rootTravel: 3.631
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.8
@@ -342,11 +375,329 @@ MonoBehaviour:
     reaction: 0
     launchHeight: 0
     transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.9, y: 1.2, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
+  dashAttackAlternate:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    comboTime: 0.6
+    chainStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  stinger:
+    name: Bote
+    stateName: Q-Sword-Light-D
+    clip: {fileID: 7400000, guid: 47d7135fe326d0e05b4de2aa116b7ace, type: 3}
+    speed: 1.35
+    damage: 16
+    hitWindows:
+    - {x: 0.115, y: 0.195}
+    hitBone: 17
+    comboTime: 0.3
+    chainStart: 0
+    recoveryTime: 0.341
+    endTime: 0.618
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 1.62
+    carrySpeed: 14
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  charged:
+    name: "Dan\xE7a das l\xE2minas"
+    stateName: Attack2
+    clip: {fileID: 7400000, guid: d66c78f79b6f52546b16a38fda9defd1, type: 2}
+    speed: 1.15
+    damage: 13
+    hitWindows:
+    - {x: 0.367, y: 0.524}
+    - {x: 0.603, y: 0.697}
+    - {x: 0.712, y: 0.888}
+    hitBone: 18
+    comboTime: 0.92
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 1.732
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.8
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  delayedCombo:
+  - name: Garra direita
+    stateName: HM_Slash
+    clip: {fileID: 3094330708855449807, guid: ef751e951ed91ed4fbc94d82726c9eed, type: 3}
+    speed: 1.5
+    damage: 9
+    hitWindows:
+    - {x: 0.19, y: 0.33}
+    hitBone: 18
+    comboTime: 0.576
+    chainStart: 0.091
+    recoveryTime: 0.576
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Garra esquerda
+    stateName: HM_SlashLeft
+    clip: {fileID: 3094330708855449807, guid: fcae9c41b8da9dc46974f5351a44bb66, type: 3}
+    speed: 1.5
+    damage: 9
+    hitWindows:
+    - {x: 0.2, y: 0.33}
+    hitBone: 17
+    comboTime: 0.576
+    chainStart: 0.106
+    recoveryTime: 0.576
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Rasgo
+    stateName: Q-Sword-Dash
+    clip: {fileID: 7400000, guid: 325f0af529d5fbc829faefbc805a6550, type: 3}
+    speed: 1.2
+    damage: 16
+    hitWindows:
+    - {x: 0.166, y: 0.238}
+    hitBone: 18
+    comboTime: 0.33
+    chainStart: 0.011
+    recoveryTime: 0.376
+    endTime: 0.641
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 3.631
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.5
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.162
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  counter:
+    name: Pelas costas
+    stateName: Q-Sword-Light-C
+    clip: {fileID: 7400000, guid: 015d1a6a804e1d8e9158d42a1f9e7788, type: 3}
+    speed: 1.4
+    damage: 20
+    hitWindows:
+    - {x: 0.485, y: 0.606}
+    hitBone: 18
+    comboTime: 0.8
+    chainStart: 0
+    recoveryTime: 0.85
+    endTime: 0.98
+    recoveryState: Q-Sword-Light-C-Rec
+    recoveryClip: {fileID: 7400000, guid: f69b3839f5395ce6e196fbfb5564538f, type: 3}
+    rootMotionScale: 1
+    rootTravel: 1.394
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.8
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.245, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  finisher:
+    name: Mil cortes
+    stateName: Q-Sword-Light-Combo
+    clip: {fileID: 7400000, guid: 9b4bacfdb1d0419d22d43eb3efbfe2ce, type: 3}
+    speed: 1.25
+    damage: 18
+    hitWindows:
+    - {x: 0.034, y: 0.098}
+    - {x: 0.161, y: 0.211}
+    - {x: 0.367, y: 0.417}
+    hitBone: 18
+    comboTime: 0.461
+    chainStart: 0
+    recoveryTime: 0.483
+    endTime: 0.636
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 3.729
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 2.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.394, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slideAttack:
+    name: Rasteira cortante
+    stateName: Q-Sword-Regular-A
+    clip: {fileID: 7400000, guid: 23326f7ffba8daf70143f8ebbf355208, type: 3}
+    speed: 1.2
+    damage: 12
+    hitWindows:
+    - {x: 0.447, y: 0.654}
+    hitBone: 18
+    comboTime: 0.92
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.98
+    recoveryState: Q-Sword-Regular-A-Rec
+    recoveryClip: {fileID: 7400000, guid: 78079b52952296c03d39bfc9a542dc87, type: 3}
+    rootMotionScale: 1
+    rootTravel: 0.811
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 2
+    launchHeight: 2
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  wallAttack:
+    name: "Redemoinho a\xE9reo"
+    stateName: Q-Sword-Aerial-Spin
+    clip: {fileID: 7400000, guid: 6297a41bdcadbfe3c378c2c704143062, type: 3}
+    speed: 1.2
+    damage: 8
+    hitWindows:
+    - {x: 0.185, y: 0.282}
+    - {x: 0.685, y: 0.815}
+    hitBone: 18
+    comboTime: 0.92
+    chainStart: 0
+    recoveryTime: 0.92
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 8
+    twoHanded: 0
+    knockback: 1
+    heavy: 1
+    reaction: 1
+    launchHeight: 0.4
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  combatIdleState: Stance-Combatidle1h01
+  alertState: Stance-SwordIdle
+  tiredState: Stance-DamagedTiredStance
   dodgeState: 
   dodgeClip: {fileID: 0}
   attackRange: 1.6

@@ -1,4 +1,4 @@
-"""Converte animações da Universal Animation Library (Quaternius, CC0) para o esqueleto do
+"""Converte animações da Universal Animation Library (Quaternius, CC0) e do Mesh2Motion (CC0) para o esqueleto do
 RPG-Character e grava FBX prontos para a Unity (humanoide, avatar copiado do RPG-Character).
 
 Retarget: para cada osso, a rotação global da animação relativa à T-pose da Quaternius é aplicada
@@ -10,6 +10,7 @@ curvas trocadas, e o .meta é copiado de um golpe da ExplosiveLLC: a Unity impor
 que já estão no projeto (root motion pelo nó Motion, avatar do RPG-Character).
 
 Uso:  python3 import_quaternius.py            (baixa as fontes se faltarem e gera tudo)
+      python3 import_quaternius.py M-Run      (só os clipes com esse texto no nome; aceita vários)
 """
 import os
 import sys
@@ -32,6 +33,7 @@ MODEL = os.path.join(PACK, 'Models', 'Characters', 'RPG-Character.FBX')
 TEMPLATE_FBX = os.path.join(PACK, 'Animations', 'Unarmed', 'RPG-Character@Unarmed-Run-Forward.FBX')
 TEMPLATE_META = os.path.join(PACK, 'Animations', '2Hand-Sword', 'RPG-Character@2Hand-Sword-Attack1.FBX.meta')
 OUT = os.path.join(PROJECT, 'Assets', 'Animations', 'Quaternius')
+OUT_M2M = os.path.join(PROJECT, 'Assets', 'Animations', 'Mesh2Motion')
 FPS = 30
 
 # As bibliotecas são CC0 (domínio público). Cópias públicas no GitHub (os sites oficiais,
@@ -40,6 +42,10 @@ DOWNLOADS = {
     'UAL1_Standard.glb': 'https://raw.githubusercontent.com/Arod231/monomachia/master/game/assets/quaternius/animations/UAL1_Standard.glb',
     'UAL2_Source_RM.glb': 'https://raw.githubusercontent.com/Arod231/monomachia/master/game/assets/quaternius/animations/UAL2_Source_RM.glb',
 }
+# Mesh2Motion (CC0): um arquivo por clipe. Os dois primeiros são corridas; os demais, base do parkour.py
+M2M_URL = 'https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/HEAD/static/assets/human/animations/'
+DOWNLOADS.update({f'm2m/{n}.glb': f'{M2M_URL}{n}.glb'
+                  for n in ('rest-pose', 'run-anime', 'run-female', 'ledge-hang', 'climb-wall')})
 
 # Quaternius -> RPG-Character
 BONE_MAP = {
@@ -83,14 +89,36 @@ CLIPS = [
     ('UAL2_Source_RM.glb', 'Sword_UpperCut', 'Q-Sword-UpperCut', False, True, ('above', 1.27)),
     ('UAL2_Source_RM.glb', 'Sword_GroundPound', 'Q-Sword-GroundPound', False, True, ('above', 1.27)),
     ('UAL2_Source_RM.glb', 'Sword_Aerial_A', 'Q-Sword-Aerial-A', False, True, ('offset', AIR_OFFSET)),
+    ('UAL2_Source_RM.glb', 'Sword_Aerial_A_Rec', 'Q-Sword-Aerial-A-Rec', False, True, ('offset', AIR_OFFSET)),
     ('UAL2_Source_RM.glb', 'Sword_Aerial_B', 'Q-Sword-Aerial-B', False, True, ('offset', AIR_OFFSET)),
     ('UAL2_Source_RM.glb', 'Sword_Aerial_Combo_Loop', 'Q-Sword-Aerial-Spin', True, True),
     ('UAL2_Source_RM.glb', 'Sword_Aerial_Idle_Loop', 'Q-Sword-Aerial-Idle', True, True, ('offset', AIR_OFFSET)),
     # mãos livres
     ('UAL2_Source_RM.glb', 'Melee_Hook', 'Q-Melee-Hook', False, True),
+    ('UAL2_Source_RM.glb', 'Melee_Hook_Rec', 'Q-Melee-Hook-Rec', False, True),
     ('UAL2_Source_RM.glb', 'Melee_Knee', 'Q-Melee-Knee', False, True),
+    ('UAL2_Source_RM.glb', 'Melee_Knee_Rec', 'Q-Melee-Knee-Rec', False, True),
     ('UAL2_Source_RM.glb', 'Melee_Uppercut', 'Q-Melee-Uppercut', False, True),
     ('UAL2_Source_RM.glb', 'DoubleJump', 'Q-DoubleJump', False, True),
+    # sequências inteiras num clipe só (finalizações e golpes longos dos inimigos) e socos da UAL1
+    ('UAL2_Source_RM.glb', 'Sword_Light_Combo', 'Q-Sword-Light-Combo', False, True),
+    ('UAL2_Source_RM.glb', 'Sword_Regular_Combo', 'Q-Sword-Regular-Combo', False, True),
+    ('UAL2_Source_RM.glb', 'Sword_Heavy_Combo', 'Q-Sword-Heavy-Combo', False, True),
+    ('UAL2_Source_RM.glb', 'Melee_Combo', 'Q-Melee-Combo', False, True),
+    ('UAL1_Standard.glb', 'Punch_Jab', 'Q-Punch-Jab', False, False),
+    ('UAL1_Standard.glb', 'Punch_Cross', 'Q-Punch-Cross', False, False),
+    ('UAL1_Standard.glb', 'Sword_Attack', 'Q-Sword-Attack', False, False),
+    # guarda e escudo (player e inimigos)
+    ('UAL2_Source_RM.glb', 'Sword_Block', 'Q-Sword-Block', False, True),
+    ('UAL2_Source_RM.glb', 'Idle_Shield_Loop', 'Q-Shield-Idle', True, True),
+    ('UAL2_Source_RM.glb', 'Idle_Shield_Break', 'Q-Shield-Break', False, True),
+    ('UAL2_Source_RM.glb', 'Shield_Dash', 'Q-Shield-Dash', False, True),
+    ('UAL2_Source_RM.glb', 'Shield_OneShot', 'Q-Shield-Bash', False, True),
+    ('UAL2_Source_RM.glb', 'Sprint_Shield_Loop', 'Q-Shield-Sprint', True, True),
+    # pancadas leves e queda (UAL1)
+    ('UAL1_Standard.glb', 'Hit_Chest', 'Q-Hit-Chest', False, False),
+    ('UAL1_Standard.glb', 'Hit_Head', 'Q-Hit-Head', False, False),
+    ('UAL1_Standard.glb', 'Death01', 'Q-Death', False, False),
     # reações dos bonecos (lançados, malabarismo no ar, queda e levantar)
     ('UAL2_Source_RM.glb', 'LiftAir', 'Q-React-Launch', False, True, ('above', 1.28)),
     ('UAL2_Source_RM.glb', 'LiftAir_Idle_Loop', 'Q-React-Air-Idle', True, True),
@@ -101,6 +129,9 @@ CLIPS = [
     ('UAL2_Source_RM.glb', 'LiftAir_Fall_Impact', 'Q-React-Fall-Impact', False, True),
     ('UAL2_Source_RM.glb', 'Hit_Knockback', 'Q-React-Knockback', False, True),
     ('UAL2_Source_RM.glb', 'KipUp', 'Q-React-KipUp', False, True),
+    # corridas do Mesh2Motion: a de passada larga vira a disparada, a leve vira a corrida (natural_gaits)
+    ('m2m/run-anime', None, 'M-Run-Anime', True, False, ('inplace', None)),
+    ('m2m/run-female', None, 'M-Run-Female', True, False, ('inplace', None)),
 ]
 
 F = np.diag([-1.0, 1.0, 1.0])   # glTF/FBX (mão direita) <-> Unity (mão esquerda)
@@ -135,6 +166,12 @@ class Source:
         for r in kids[-1]:
             visit(r)
         self.index = {n: i for i, n in enumerate(g.names)}
+        if 'head' in self.index:
+            self.index['Head'] = self.index['head']
+
+    def tpose(self):
+        rot, pos = self.world('A_TPose', np.array([0.0]))
+        return rot[0], pos[0]
 
     def world(self, clip, times):
         T, R, S = self.g.sample(clip, times)
@@ -154,6 +191,24 @@ class Source:
         U[..., 3, 3] = 1
         rot = U[..., :3, :3] / np.linalg.norm(U[..., :3, :3], axis=-2, keepdims=True)
         return rot, U[..., :3, 3]
+
+
+class Mesh2Motion(Source):
+    """Clipe do Mesh2Motion (um arquivo por clipe): os mesmos ossos da Quaternius, com a T-pose à parte."""
+
+    OPEN_LOOPS = ('run-anime',)     # a última key não repete a primeira: falta um passo de 1/24 s
+
+    def __init__(self, name):
+        super().__init__(os.path.join(SOURCE, 'm2m', name + '.glb'))
+        self.clip = next(iter(self.g.animations))
+        if name in self.OPEN_LOOPS:
+            self.g.closing = 1 / 24
+
+    def tpose(self):
+        rest = Source(os.path.join(SOURCE, 'm2m', 'rest-pose.glb'))
+        rot, pos = rest.world('Rest Pose', np.array([0.0]))
+        order = [rest.index[n] if n in rest.index else 0 for n in self.g.names]
+        return rot[0][order], pos[0][order]
 
 
 class Target:
@@ -201,9 +256,10 @@ def retarget(src, tgt, clip, root_motion, vertical=None):
     """Rotações locais / posições do RPG-Character a 30 fps, em espaço Unity."""
     dur = src.g.duration(clip)
     times = np.arange(0.0, dur + 1e-6, 1.0 / FPS)
+    if vertical is not None and vertical[0] == 'inplace':
+        times = np.linspace(0.0, dur, int(round(dur * FPS)) + 1)        # o loop fecha exatamente na última key
     rot, pos = src.world(clip, times)
-    rot0, pos0 = src.world('A_TPose', np.array([0.0])) if 'A_TPose' in src.g.animations else (None, None)
-    rot0, pos0 = rot0[0], pos0[0]
+    rot0, pos0 = src.tpose()
     si = src.index
     scale = tgt.world_pos['B_Pelvis'][1] / pos0[si['pelvis']][1]
 
@@ -250,7 +306,8 @@ def retarget(src, tgt, clip, root_motion, vertical=None):
             local_pos[name] = np.einsum('nji,nj->ni', root_rot, pelvis_world - root_pos)
         else:
             local_pos[name] = np.repeat(tgt.local_pos[name][None], n, 0)
-    return times, local_rot, local_pos, scale
+    # as keys do FBX ficam na grade de 30 fps (num loop reamostrado, o ritmo muda menos de 3%)
+    return np.arange(n) / FPS, local_rot, local_pos, scale
 
 
 def inplace_speed(src, clip, times, scale):
@@ -416,29 +473,40 @@ def write_meta(path, clip_name, frames, loop, vertical_root_motion=False):
     open(path, 'w').write(s.rstrip('\n') + '\n')
 
 
+def folder_meta(folder, key):
+    path = folder + '.meta'
+    if not os.path.exists(path):
+        with open(path, 'w') as f:
+            f.write(f"fileFormatVersion: 2\nguid: {guid_for(key)}\nfolderAsset: yes\n"
+                    "DefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+
+
 def main():
     download()
-    os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:] or ['']
     tgt = Target()
     sources = {}
     report = []
     for entry in CLIPS:
         fname, clip, name, loop, root_motion = entry[:5]
+        if not any(o in name for o in only):
+            continue
         vertical = entry[5] if len(entry) > 5 else None
         if fname not in sources:
-            sources[fname] = Source(os.path.join(SOURCE, fname))
+            sources[fname] = Mesh2Motion(fname[4:]) if fname.startswith('m2m/') else Source(os.path.join(SOURCE, fname))
         src = sources[fname]
+        clip = clip or src.clip
+        folder = OUT_M2M if fname.startswith('m2m/') else OUT
+        os.makedirs(folder, exist_ok=True)
         times, lrot, lpos, scale = retarget(src, tgt, clip, root_motion, vertical)
-        path = os.path.join(OUT, name + '.fbx')
+        path = os.path.join(folder, name + '.fbx')
         write_fbx(path, times, lrot, lpos)
         write_meta(path + '.meta', name, len(times), loop, vertical is not None and vertical[0] == 'above')
         travel = np.linalg.norm(lpos['Motion'][-1] - lpos['Motion'][0])
         speed = travel / max(times[-1], 1e-6)
         report.append(f"{name:28s} {len(times):4d} frames  deslocamento {travel:5.2f} m  ({speed:4.1f} m/s)")
-    folder_meta = OUT + '.meta'
-    if not os.path.exists(folder_meta):
-        open(folder_meta, 'w').write(f"fileFormatVersion: 2\nguid: {guid_for('folder')}\nfolderAsset: yes\n"
-                                     "DefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+    folder_meta(OUT, 'folder')
+    folder_meta(OUT_M2M, 'm2m-folder')
     print('\n'.join(report))
     print(f"escala (quadril RPG / Quaternius): {scale:.3f}")
 

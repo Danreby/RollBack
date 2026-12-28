@@ -231,11 +231,11 @@ public class LockOnIndicator : MonoBehaviour
 
         // Fechando de longe ao travar (com um leve passo além do ponto final), abrindo ao soltar
         float closing = target != null ? Mathf.LerpUnclamped(2.4f, 1f, EaseOutBack(appearT)) : Mathf.Lerp(1.7f, 1f, visibility);
-        float scale   = Mathf.Clamp(Vector3.Distance(cam.transform.position, point) / referenceDistance, 0.85f, 2.2f);
-        float radiusScale = closing * scale * (1f + pulse * 0.18f);
-
         Vector3 toCam  = cam.transform.position - point;
         Vector3 center = point + toCam.normalized * Mathf.Min(towardCamera, toCam.magnitude * 0.5f);
+        // De perto os anéis encolhem junto: com tamanho fixo os prismas cobriam metade da tela
+        float scale   = Mathf.Clamp(toCam.magnitude / referenceDistance, 0.25f, 2.2f);
+        float radiusScale = closing * scale * (1f + pulse * 0.18f);
         Vector3 right  = cam.transform.right;
         Vector3 up     = cam.transform.up;
         Vector3 facing = -cam.transform.forward;

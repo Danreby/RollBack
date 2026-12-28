@@ -24,6 +24,32 @@ public class WeaponMoveset : ScriptableObject
     public AttackData[] airCombo;
     public AttackData slam;
     public AttackData dashAttack;
+    [Tooltip("Investida que reveza com a de cima (punhos: esquerda e direita). Vazio = sempre a mesma")]
+    public AttackData dashAttackAlternate;
+
+    [Header("Variações (vazio = o golpe comum entra no lugar)")]
+    [Tooltip("Para a frente + pesado com um alvo adiante: estocada que cobre a distância")]
+    public AttackData stinger;
+    [Tooltip("Pesado segurado: golpe carregado")]
+    public AttackData charged;
+    [Tooltip("Pausa curta depois do 2º golpe leve: a sequência segue por aqui")]
+    public AttackData[] delayedCombo;
+    [Tooltip("Golpe logo depois de aparar ou de uma esquiva perfeita")]
+    public AttackData counter;
+    [Tooltip("Finalização de um inimigo com a postura quebrada")]
+    public AttackData finisher;
+    [Tooltip("Clique escorregando")]
+    public AttackData slideAttack;
+    [Tooltip("Clique correndo na parede, pendurado ou saindo de uma barra")]
+    public AttackData wallAttack;
+
+    [Header("Parado em luta (estados da camada UpperBody, tocados pelo WeaponDraw; vazio = pose da locomoção)")]
+    [Tooltip("Em luta, sem ninguém prestes a bater")]
+    public string combatIdleState;
+    [Tooltip("Um inimigo perto está armando o golpe, ou a mira está travada")]
+    public string alertState;
+    [Tooltip("Vida baixa")]
+    public string tiredState;
 
     [Header("Esquiva (vazio = a padrão do PlayerCombat)")]
     public string dodgeState;
