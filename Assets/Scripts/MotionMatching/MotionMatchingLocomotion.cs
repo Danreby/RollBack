@@ -251,17 +251,18 @@ public class MotionMatchingLocomotion : MonoBehaviour
     // ---- Pose do Animator presa a um ponto do mundo (balanço na barra) ----
 
     private int anchorFrame = -1;
-    private Vector3 anchorRoot, anchorPivot;
+    private Vector3 anchorRoot, anchorPivot, anchorAxis;
     private float anchorTilt;
 
     // Neste quadro o clipe é desenhado como se a raiz estivesse em 'root' e girado 'tilt' graus em volta de 'pivot'
-    // (positivo = os pés vão para a frente). A raiz de verdade fica livre para acompanhar o corpo.
-    public void AnchorPose(Vector3 root, Vector3 pivot, float tilt)
+    // e de 'axis' (a direita do balanço; positivo = os pés vão para a frente). A raiz de verdade fica livre para acompanhar o corpo.
+    public void AnchorPose(Vector3 root, Vector3 pivot, float tilt, Vector3 axis)
     {
         anchorFrame = Time.frameCount;
         anchorRoot  = root;
         anchorPivot = pivot;
         anchorTilt  = tilt;
+        anchorAxis  = axis;
     }
 
     public void ReleaseAnchor() { anchorFrame = -1; }
@@ -271,7 +272,7 @@ public class MotionMatchingLocomotion : MonoBehaviour
     private void ApplyAnchor()
     {
         Quaternion inverse = Quaternion.Inverse(transform.rotation);
-        Quaternion tilt    = Quaternion.AngleAxis(-anchorTilt, Vector3.right);
+        Quaternion tilt    = Quaternion.AngleAxis(-anchorTilt, inverse * anchorAxis);
         Vector3 pivot = inverse * (anchorPivot - transform.position) / Scale;
         Vector3 hips  = ToVector(external.HipsPosition) + inverse * (anchorRoot - transform.position) / Scale;
         external.HipsPosition       = ToVec(pivot + tilt * (hips - pivot));

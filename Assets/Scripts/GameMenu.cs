@@ -15,16 +15,20 @@ public class GameMenu : MonoBehaviour
         { "WASD", "mover" },
         { "Shift", "disparar" },
         { "Alt / Caps Lock", "andar" },
-        { "Espaço", "pular, e de novo no ar; na parede, saltar dela" },
+        { "Espaço", "pular, e de novo no ar" },
+        { "W A D na parede", "escalar (gasta energia); Shift apressa, S desliza" },
+        { "Espaço na parede", "impulso para cima ou para o lado" },
+        { "Câmera para fora", "na parede: ele olha para lá e o Espaço salta" },
         { "Espaço num obstáculo", "passar por cima ou subir" },
         { "C (segurar)", "carregar um pulo alto" },
-        { "Shift + C", "escorregar" },
+        { "Shift + C", "escorregar; no ar, segure C para cair deslizando" },
         { "C pendurado", "descer para a beirada de baixo" },
-        { "W e S na barra", "alternar no ritmo para balançar; Espaço solta" },
+        { "W e S (barra, cipó)", "alternar no ritmo para balançar; Espaço solta" },
+        { "Shift + W / S no cipó", "subir ou descer; a câmera vira o balanço" },
         { "Clique", "golpe leve; pare um instante no 2º e o combo muda" },
         { "Botão direito", "golpe pesado; no ar, golpe de queda" },
         { "Botão direito (segurar)", "carregar o golpe" },
-        { "Até o alvo + direito", "estocada" },
+        { "Até o alvo + direito", "estocada; no ar, com a espada, mergulho" },
         { "Para trás + direito", "lançador" },
         { "Q", "lançador; segurando, você sobe junto" },
         { "Espaço num inimigo", "no ar, pisar nele e subir de novo" },
@@ -204,7 +208,7 @@ public class GameMenu : MonoBehaviour
 
         UiKit.Place(UiKit.Label("Controls", panel, "Controles", 34, TextAnchor.UpperLeft, UiKit.Accent), top, new Vector2(right, -240f), new Vector2(620f, 44f));
         y = -296f;
-        for (int i = 0; i < Controls.GetLength(0); i++, y -= 29f)
+        for (int i = 0; i < Controls.GetLength(0); i++, y -= 25f)
         {
             UiKit.Place(UiKit.Label("Key", panel, Controls[i, 0], 21, TextAnchor.UpperLeft, Color.white), top, new Vector2(right, y), new Vector2(620f, 30f));
             Text action = UiKit.Label("Action", panel, Controls[i, 1], 21, TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.7f));

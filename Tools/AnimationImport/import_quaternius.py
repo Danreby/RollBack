@@ -45,7 +45,8 @@ DOWNLOADS = {
 # Mesh2Motion (CC0): um arquivo por clipe. Os dois primeiros são corridas; os demais, base do parkour.py
 M2M_URL = 'https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/HEAD/static/assets/human/animations/'
 DOWNLOADS.update({f'm2m/{n}.glb': f'{M2M_URL}{n}.glb'
-                  for n in ('rest-pose', 'run-anime', 'run-female', 'ledge-hang', 'climb-wall')})
+                  for n in ('rest-pose', 'run-anime', 'run-female', 'ledge-hang', 'climb-wall',
+                            'rope-swing', 'rope-hang', 'climb-pipe')})
 
 # Quaternius -> RPG-Character
 BONE_MAP = {

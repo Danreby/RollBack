@@ -13,7 +13,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parkour as pk                    # noqa: E402
-from parkour import blend, smooth, turn  # noqa: E402
+from parkour import basis, blend, smooth, turn  # noqa: E402
 
 UP, RIGHT, FORWARD = np.eye(3)[1], np.eye(3)[0], np.eye(3)[2]
 UAL1, UAL2 = 'UAL1_Standard.glb', 'UAL2_Source_RM.glb'
@@ -26,15 +26,34 @@ def centered(p, y=None):
     return p
 
 
-def arm(p, side, up, forward, out, bend=None):
-    """Aponta o braço: 'up', 'forward' e 'out' são a direção da mão vista do ombro."""
+def arm(p, side, up, forward, out, bend=None, palm=(-0.15, -0.75, 0.55), flex=-14):
+    """Aponta o braço: 'up', 'forward' e 'out' são a direção da mão vista do ombro. palm: para onde a palma olha (x para
+    fora do corpo). flex: graus que a mão dobra para a palma.
+
+    A mão segue o antebraço. Guardar a rotação que ela tinha no clipe de origem, com o braço em outro lugar, dobraria o
+    pulso em mais de 90 graus."""
     s = -1.0 if side == 'L' else 1.0
     P = p.fk()[1]
     shoulder = P[f'B_{side}_UpperArm']
     length = np.linalg.norm(P[f'B_{side}_Forearm'] - shoulder) + np.linalg.norm(P[f'B_{side}_Hand'] - P[f'B_{side}_Forearm'])
     aim = np.array([s * out, up, forward])
     aim = aim / np.linalg.norm(aim) * length * (0.86 if bend is None else bend)
-    return p.hand(side, shoulder + aim, pole=np.array([s * 0.5, -0.6, -0.8]))
+    p.hand(side, shoulder + aim, pole=np.array([s * 0.5, -0.6, -0.8]))
+    names = [f'B_{side}_{b}' for b in ('UpperArm', 'Forearm', 'Hand')]
+    P = p.fk()[1]
+    shoulder, elbow, wrist = (P[n] for n in names)
+    line = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)
+    hinge = (elbow - shoulder) - ((elbow - shoulder) @ line) * line     # para onde o cotovelo aponta
+    side_out = np.array([s, 0.0, 0.0])
+    upper = basis(elbow - shoulder, -hinge) @ basis(side_out, FORWARD).T
+    fore = basis(wrist - elbow, -hinge) @ basis(side_out, FORWARD).T
+    held = basis(wrist - elbow, [s * palm[0], palm[1], palm[2]]) @ basis(side_out, -UP).T
+    rel = fore.T @ held
+    twist = np.clip(np.degrees(np.arctan2(rel[2, 1] - rel[1, 2], rel[1, 1] + rel[2, 2])), -70, 70)
+    # a torção se divide com o antebraço: sozinha no pulso ela estrangularia a malha
+    for name, d in zip(names, (upper, fore @ turn(RIGHT, 0.6 * twist), fore @ turn(RIGHT, twist) @ turn(FORWARD, -s * flex))):
+        p.set_global(name, d @ p.tgt.world_rot[name])
+    return p
 
 
 def leg(p, side, down, forward, out=0.10, toe=0.0):

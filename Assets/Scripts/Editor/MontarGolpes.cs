@@ -36,16 +36,16 @@ public static class MontarGolpes
         public float pose, attackRange, idealDistance, hitArcRange;
         public Named[] stances;
         public Blow[] light, heavy, delayed, air;
-        public Blow launcher, slam, dash, dashAlternate, stinger, charged, counter, finisher, slide, wall;
+        public Blow launcher, slam, dive, dash, dashAlternate, stinger, charged, counter, finisher, slide, wall;
     }
 
     [Serializable] private class Blow
     {
         public string name, state, clip, recoveryState, recoveryClip;
-        public float speed, damage, comboTime, chainStart, recoveryTime, endTime, rootMotionScale, rootTravel, carrySpeed;
+        public float speed, damage, comboTime, chainStart, branchStart, recoveryTime, endTime, rootMotionScale, rootTravel, carrySpeed;
         public float knockback, launchHeight, transition, airGravityScale, slamHoldTime, slamImpactTime, slamRadius;
         public Vector2[] windows;
-        public int hitBone, reaction;
+        public int hitBone, reaction, branchTo;
         public bool twoHanded, heavy, verticalRootMotion;
         public Vector3 rhythm;
     }
@@ -198,6 +198,7 @@ public static class MontarGolpes
         asset.airCombo        = Attacks(set.air, player);
         asset.launcher        = Attack(set.launcher, player);
         asset.slam            = Attack(set.slam, player);
+        asset.dive            = Attack(set.dive, player);
         asset.dashAttack      = Attack(set.dash, player);
         asset.dashAttackAlternate = Attack(set.dashAlternate, player);
         asset.stinger         = Attack(set.stinger, player);
@@ -223,7 +224,7 @@ public static class MontarGolpes
         return new AttackData
         {
             name = b.name, stateName = b.state, clip = clip, speed = b.speed, damage = b.damage, hitWindows = b.windows,
-            hitBone = (HumanBodyBones)b.hitBone, comboTime = b.comboTime, chainStart = b.chainStart, recoveryTime = b.recoveryTime,
+            hitBone = (HumanBodyBones)b.hitBone, comboTime = b.comboTime, chainStart = b.chainStart, branchTo = b.branchTo, branchStart = b.branchStart, recoveryTime = b.recoveryTime,
             endTime = b.endTime, recoveryState = b.recoveryState, recoveryClip = recovery, rootMotionScale = b.rootMotionScale,
             rootTravel = b.rootTravel, carrySpeed = b.carrySpeed, twoHanded = b.twoHanded, knockback = b.knockback, heavy = b.heavy,
             reaction = (HitReaction)b.reaction, launchHeight = b.launchHeight, transitionDuration = b.transition, rhythm = b.rhythm,

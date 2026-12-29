@@ -74,6 +74,10 @@ public class AttackData
     [Range(0f, 1f)] public float comboTime = 0.6f;
     [Tooltip("Encadeado em outro golpe, a animação entra por aqui: pula o começo do clipe, que volta à guarda")]
     [Range(0f, 1f)] public float chainStart;
+    [Tooltip("Trocando de botão depois deste golpe: qual golpe da outra sequência continua a pose dele (1 = primeiro, 0 = o do mesmo ponto)")]
+    public int branchTo;
+    [Tooltip("Ponto em que o golpe de branchTo entra")]
+    [Range(0f, 1f)] public float branchStart;
     [Tooltip("A partir daqui andar, pular ou esquivar cancela o golpe")]
     [Range(0f, 1f)] public float recoveryTime = 0.8f;
     [Tooltip("Aqui o golpe termina e o personagem volta para a locomoção")]

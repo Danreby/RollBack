@@ -169,6 +169,15 @@ class Measures:
         p = np.stack(p, 1)
         return p, np.gradient(p, clip.t, axis=0)
 
+    def entry(self, a, b, weapon, out, start):
+        """Melhor entrada em b para uma saída já marcada em a: (custo, entrada)"""
+        ca, cb = self[a], self[b]
+        (pa, va), (pb, vb) = self.features(ca, weapon), self.features(cb, weapon)
+        i = int(round(out * (ca.n - 1)))
+        costs = [(np.sqrt(((pa[i] - pb[j]) ** 2).sum() / pa.shape[1]) + 0.018 * np.sqrt(((va[i] - vb[j]) ** 2).sum() / pa.shape[1]), j / (cb.n - 1))
+                 for j in range(0, max(1, int(start * 0.6 * (cb.n - 1)) + 1))]
+        return min(costs)
+
     def junction(self, a, b, weapon, end, start, speed):
         """Melhor emenda de a (depois do corte, "end") para b (antes do corte, "start"): (custo, saída, entrada)"""
         ca, cb = self[a], self[b]
@@ -245,6 +254,11 @@ MOVESETS = {
                                 windows=[(0.36, 0.66)], endTime=0.74, comboTime=0.68, recoveryTime=0.7)),
         slam=G('E-slash5', 'Queda da lua', 18, 'slam', reaction='Slam', knockback=1.2, slamRadius=3.2, rootMotionScale=0.0,
                slamHoldTime=0.21, slamImpactTime=0.3, windows=[(0.2, 0.38)], comboTime=0.5, recoveryTime=0.55, endTime=0.85),
+        # slash5 inteiro: na origem ele despenca 4 m e avança 9 m com o corte saindo na chegada
+        dive=G('E-slash5', 'Mergulho da lua', 22, 'slam', heavy=True, reaction='Slam', knockback=1.6, slamRadius=2.4, rootMotionScale=0.0,
+               slamHoldTime=0.21, slamImpactTime=0.3, windows=[(0.2, 0.38)], comboTime=0.5, recoveryTime=0.55, endTime=0.85),
+        # trocar de botão segue a pose em que o corte parou: slash1 > slash4 > slash8 > slash7 > slash3
+        branches=dict(light={2: 0, 3: 2, 4: 2}, heavy={0: 3, 2: 4, 3: 3}),
         dash=SPRINT,
         stinger=H('E-slash7', 'Estocada relâmpago', 22, speed=1.6, carrySpeed=13.0, knockback=1.6, transition=0.07),
         charged=H('HumanM@Attack2H01', 'Corte carregado', 38, speed=1.25, twoHanded=True, reaction='Knockback', knockback=3.5),
@@ -329,7 +343,8 @@ MOVESETS = {
         delayed=[G('Q-Punch-Jab', 'Jab seco', 6, speed=1.5, knockback=0.2),
                  G('Q-Punch-Cross', 'Direto seco', 9, speed=1.5, knockback=0.3),
                  H('Q-Melee-Hook', 'Gancho de corpo', 15, knockback=1.2)],
-        launcher=G('Q-Melee-Uppercut', 'Uppercut', 9, reaction='Launch', launchHeight=2.4, knockback=0.2),
+        launcher=G('Q-Melee-Uppercut', 'Uppercut', 9, speed=1.15, reaction='Launch', launchHeight=2.4, knockback=0.2,
+                   windows=[(0.126, 0.296)], comboTime=0.409, recoveryTime=0.465, endTime=0.777),
         air=air(G('Unarmed-Run-Forward-Attack1-Right', 'Soco voador', 8, speed=1.25, launchHeight=0.55, rootMotionScale=0.15, endTime=0.6),
                 G('Unarmed-Run-Forward-Attack1-Left', 'Soco voador 2', 8, speed=1.25, launchHeight=0.6, rootMotionScale=0.15, endTime=0.6),
                 G('Q-Melee-Knee', 'Joelhada aérea', 10, speed=1.2, launchHeight=0.7, heavy=True, rootMotionScale=0.4, endTime=0.8)),
@@ -382,7 +397,7 @@ def finish_attack(m, spec, weapon):
         rhythm[1] = max(0.65, MAX_SWEEP / sweep)
     a = dict(name=spec['name'], state=STATE.get(clip.name, clip.name), clip=FLAT.get(clip.name, clip.path), length=clip.length,
              speed=speed, damage=spec['damage'], windows=[dict(x=x, y=y) for x, y in windows], hitBone=BONES[bone],
-             comboTime=combo, chainStart=0.0, recoveryState='', recoveryClip='',
+             comboTime=combo, chainStart=0.0, branchTo=0, branchStart=0.0, recoveryState='', recoveryClip='',
              rootMotionScale=spec.get('rootMotionScale', 1.0),
              rootTravel=float(np.hypot(travel[0], travel[2])) / m.data['humanScale'],
              carrySpeed=spec.get('carrySpeed', 0.0),
@@ -426,13 +441,25 @@ def link(m, chain, weapon, report, previous=None):
         report.append(f"      {a['name']} > {b['name']}: custo {cost:.2f}, sai {out:.2f}, entra {entry:.2f}")
 
 
+def branch(m, out, spec, weapon, report):
+    """Troca de botão no meio da sequência: qual golpe da outra segue a pose deste, e por onde entra."""
+    for here, there in (('light', 'heavy'), ('heavy', 'light')):
+        for i, k in spec.get('branches', {}).get(here, {}).items():
+            a, b = out[here][i], out[there][k]
+            cost, entry = m.entry(a['_clip'], b['_clip'], weapon, a['comboTime'], b['_first'])
+            a.update(branchTo=k + 1, branchStart=entry)
+            report.append(f"      {a['name']} > troca > {b['name']}: custo {cost:.2f}, entra {entry:.2f}")
+
+
 # ---------------------------------------------------------------- inimigos
 
 COMMON, BLUE, RED = 0, 1, 2        # comum; azul: bloqueável, caro, melhor aparar; vermelho: só a esquiva
 
 
-def E(state, clip, kind, name, speed=1.0, damage=1.0, limb=None):
-    return dict(state=state, clip=clip, kind=kind, speed=speed, damage=damage, limb=limb, name=name)
+# weight: chance relativa de escolha; chained: só sai emendado em outro golpe; glint: osso que brilha no aviso (vazio = a arma)
+def E(state, clip, kind, name, speed=1.0, damage=1.0, limb=None, weight=1, chained=False, glint=None):
+    return dict(state=state, clip=clip, kind=kind, speed=speed, damage=damage, limb=limb, name=name, weight=weight, chained=chained,
+                glint=glint if glint is not None else 'LeftHand' if limb == 'Body' else limb or '')
 
 
 U = 'Unarmed-GetHit-'
@@ -440,11 +467,11 @@ T = '2H-GetHit-'
 ENEMIES = {
     'Comum': dict(
         guards=[('GuardShield', 'Q-Shield-Idle'), ('Idle', 'HumanM@CombatIdle1H01'), ('F-GuardOpen', 'HumanF@CombatIdle01')],
-        attacks=[E('Attack', 'HumanM@Attack1H01_R', COMMON, 'Corte'),
-                 E('AttackLeft', 'HumanM@Attack1H01_L', COMMON, 'Soco de escudo', limb='LeftHand'),
-                 E('F-Thrust', 'HumanF@AttackPolearm01', COMMON, 'Estocada', 1.1),
+        attacks=[E('Attack', 'HumanM@Attack1H01_R', COMMON, 'Corte', weight=3),
                  E('M-ShieldPush', 'HumanM@AttackShield01', COMMON, 'Pancada de escudo', 1.0, 0.8, 'LeftHand'),
                  E('ShieldBash', 'Q-Shield-Bash', COMMON, 'Empurrão de escudo', 0.8, 0.7, 'LeftHand'),
+                 E('AttackLeft', 'HumanM@Attack1H01_L', COMMON, 'Soco de escudo', limb='LeftHand', weight=2),
+                 E('F-Thrust', 'HumanF@AttackPolearm01', COMMON, 'Estocada', 1.1, chained=True),
                  E('ShieldDash', 'Q-Shield-Dash', BLUE, 'Investida com escudo', 0.9, 1.1, 'Body'),
                  E('Overhead', 'Q-Sword-Attack', RED, 'Machadada', 0.9, 1.6)],
         front=[('HitFront', U + 'F1'), ('HitDamage', 'HumanM@CombatDamage01'), ('HitFront2', U + 'F2')],
@@ -453,18 +480,18 @@ ENEMIES = {
         deaths=[('M-Death', 'HumanM@Death01'), ('Knockdown', 'Unarmed-Knockdown1')], move='MoveShield'),
     'Ágil': dict(
         guards=[('F-Guard', 'HumanF@CombatIdle1H01')],
-        attacks=[E('F-SlashR', 'HumanF@Attack1H01_R', COMMON, 'Talho', 1.1),
-                 E('F-SlashL', 'HumanF@Attack1H01_L', COMMON, 'Talho de esquerda', 1.1, limb='LeftHand'),
-                 E('AttackHook', 'Q-Melee-Hook', COMMON, 'Gancho', 0.75, 0.9, 'RightHand'),
-                 E('Leap', 'E-slash2', BLUE, 'Giro saltado', 0.85, 1.3),
+        attacks=[E('F-SlashR', 'HumanF@Attack1H01_R', COMMON, 'Talho', 1.1, weight=2.2),
+                 E('F-SlashL', 'HumanF@Attack1H01_L', COMMON, 'Talho de esquerda', 1.1, limb='LeftHand', chained=True, glint=''),
+                 E('Leap', 'E-slash2', BLUE, 'Giro saltado', 0.85, 1.3, chained=True),
+                 E('AttackHook', 'Q-Melee-Hook', COMMON, 'Gancho', 0.75, 0.9, 'RightHand', weight=1.3),
                  E('Rush', 'Q-Sword-Dash', RED, 'Rasgo', 0.8, 1.5)],
         front=[('HitChest', 'Q-Hit-Chest'), ('F-Damage', 'HumanF@CombatDamage01'), ('HitHead', 'Q-Hit-Head')],
         back=('HitBack', U + 'B1'), left=('HitLeft', U + 'L1'), right=('HitRight', U + 'R1'), heavy=[('HitHeavy2', 'Unarmed-Knockback-Back1')],
         deaths=[('F-Death', 'HumanF@Death01')], shield=False),
     'Bruto': dict(
         guards=[('F-Guard2H', 'HumanF@CombatIdle2H01'), ('F-GuardPole', 'HumanF@CombatIdlePolearm01')],
-        attacks=[E('F-Shield', 'HumanF@AttackShield01', COMMON, 'Empurrão', 0.95, 0.8, 'LeftHand'),
-                 E('Sweep', '2H-Attack3', COMMON, 'Varredura', 0.85),
+        attacks=[E('F-Shield', 'HumanF@AttackShield01', COMMON, 'Empurrão', 0.95, 0.8, 'LeftHand', weight=1.4),
+                 E('Sweep', '2H-Attack3', COMMON, 'Varredura', 0.85, chained=True),
                  E('F-Chop', 'HumanF@Attack2H01', BLUE, 'Machadada', 1.15, 1.1),
                  E('Smash', 'Q-Sword-Heavy-D', RED, 'Esmagar', 1.2, 1.5)],
         front=[('2H-HitF1', T + 'F1'), ('2H-HitF2', T + 'F2')], back=('2H-HitB', T + 'B1'), left=('2H-HitL', T + 'L1'), right=('2H-HitR', T + 'R1'),
@@ -492,7 +519,8 @@ def enemy_attack(m, spec):
     a, b = a / (clip.n - 1), b / (clip.n - 1)
     b = min(1.0, max(b, a + 0.1 * spec['speed'] / clip.length))
     return dict(name=spec['name'], state=spec['state'], clip=clip.path, window=dict(x=a, y=b), speed=spec['speed'],
-                damage=spec['damage'], kind=spec['kind'], rhythm=dict(x=0.7 if spec['kind'] else 0.85, y=1.25, z=0.8))
+                damage=spec['damage'], kind=spec['kind'], rhythm=dict(x=0.7 if spec['kind'] else 0.85, y=1.25, z=0.8),
+                chained=spec['chained'], weight=spec['weight'], glint=spec['glint'])
 
 
 # ----------------------------------------------------------------
@@ -513,12 +541,13 @@ def main():
                    stances=[dict(state='Stance-' + ''.join(p.capitalize() for p in re.findall(r'[A-Za-z0-9]+', c.split('@')[-1].split('-', 1)[-1])), clip=m[c].path) for c in spec['stances']])
         for field in ('light', 'heavy', 'delayed', 'air'):
             out[field] = [finish_attack(m, s, key) for s in spec[field]]
-        for field in ('launcher', 'slam', 'dash', 'dashAlternate', 'stinger', 'charged', 'counter', 'finisher', 'slide', 'wall'):
+        for field in ('launcher', 'slam', 'dive', 'dash', 'dashAlternate', 'stinger', 'charged', 'counter', 'finisher', 'slide', 'wall'):
             if field in spec:
                 out[field] = finish_attack(m, spec[field], key)
         for field in ('light', 'heavy', 'air'):
             link(m, out[field], key, report)
         link(m, out['delayed'], key, report, previous=out['light'][1])      # entra depois do segundo leve
+        branch(m, out, spec, key, report)
         for field, value in out.items():
             for a in value if isinstance(value, list) else [value]:
                 if isinstance(a, dict) and 'windows' in a:

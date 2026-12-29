@@ -26,6 +26,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.375
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.497
     endTime: 0.839
     recoveryState: 
@@ -56,6 +58,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.528
     chainStart: 0.111
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.662
     endTime: 0.95
     recoveryState: 
@@ -86,6 +90,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.403
     chainStart: 0.153
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.543
     endTime: 0.897
     recoveryState: 
@@ -116,6 +122,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.528
     chainStart: 0.056
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.662
     endTime: 0.95
     recoveryState: 
@@ -146,6 +154,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.543
     chainStart: 0.194
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.608
     endTime: 0.95
     recoveryState: 
@@ -177,6 +187,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.472
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.598
     endTime: 0.928
     recoveryState: 
@@ -207,6 +219,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.514
     chainStart: 0.181
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.612
     endTime: 0.942
     recoveryState: 
@@ -237,6 +251,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.547
     chainStart: 0.208
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.604
     endTime: 0.923
     recoveryState: 
@@ -268,6 +284,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.72
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.9
     endTime: 0.98
     recoveryState: 
@@ -299,6 +317,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.912
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.913
     endTime: 0.962
     recoveryState: 
@@ -329,6 +349,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.917
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.967
     recoveryState: 
@@ -360,6 +382,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0.1
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
@@ -391,6 +415,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.5
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.55
     endTime: 0.85
     recoveryState: 
@@ -411,6 +437,39 @@ MonoBehaviour:
     slamHoldTime: 0.18
     slamImpactTime: 0.29
     slamRadius: 3.6
+  dive:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    comboTime: 0.6
+    chainStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
   dashAttack:
     name: Investida
     stateName: SprintAttackArmed
@@ -422,6 +481,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.5
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.55
     endTime: 0.8
     recoveryState: 
@@ -453,6 +514,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.6
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.8
     endTime: 0.95
     recoveryState: 
@@ -484,6 +547,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.46
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.524
     endTime: 0.871
     recoveryState: 
@@ -515,6 +580,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.708
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.768
     endTime: 0.95
     recoveryState: 
@@ -546,6 +613,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.653
     chainStart: 0.083
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.653
     endTime: 0.947
     recoveryState: 
@@ -576,6 +645,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.624
     chainStart: 0.139
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.684
     endTime: 0.95
     recoveryState: 
@@ -607,6 +678,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.594
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.662
     endTime: 0.95
     recoveryState: 
@@ -638,6 +711,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.675
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.725
     endTime: 0.95
     recoveryState: 
@@ -669,6 +744,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.558
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.628
     endTime: 0.95
     recoveryState: 
@@ -701,6 +778,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 

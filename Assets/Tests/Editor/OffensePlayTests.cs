@@ -572,6 +572,84 @@ public class OffensePlayTests
         yield return Free();
     }
 
+    // Do ar, para a frente + pesado com o alvo longe: desce em diagonal e o corte sai na chegada, sem salto no caminho
+    [UnityTest]
+    public IEnumerator DiveArrivesWithTheCut([Values(4f, 6.5f, 9f)] float distance, [Values(1.6f, 4f)] float height)
+    {
+        yield return Place(new Vector3(0f, height, -distance), 0);
+        wish = Vector3.forward;
+        yield return Step();
+        float start = Time.time, fastest = 0f;
+        Heavy(false);
+        yield return Step();
+        Assert.AreEqual(Set.dive, combat.CurrentAttack, "não saiu o mergulho");
+        Assert.AreEqual("Mergulho", combat.MoveLabel);
+        Vector3 last = movement.transform.position;
+        float landed = -1f, reach = 0f;     // a distância vale na chegada: depois o golpe arremessa o boneco
+        for (int i = 0; i < 120 && (hits.Count == 0 || landed < 0f); i++)
+        {
+            float before = Time.time;
+            yield return Step();
+            if (Time.time > before)
+                fastest = Mathf.Max(fastest, (movement.transform.position - last).magnitude / (Time.time - before));
+            last = movement.transform.position;
+            if (landed < 0f && movement.IsGrounded)
+            {
+                landed = Time.time;
+                reach  = Gap;
+            }
+        }
+        Assert.IsNotEmpty(hits, "o mergulho não alcançou o boneco");
+        Debug.Log($"MERGULHO {distance} m de {height} m: chão em {landed - start:F2} s, acerto em {hits[0].time - start:F2} s, a {reach:F2} m, até {fastest:F0} m/s");
+        Assert.AreEqual(landed, hits[0].time, 0.12f, "o corte e o chão não chegaram juntos");
+        Assert.AreEqual(HitReaction.Slam, hits[0].info.reaction);
+        Assert.Less(fastest, 50f, "teleporte no mergulho");
+        Assert.Less(landed - start, 0.8f, "demorou demais");
+        yield return Seconds(0.3f);
+        Assert.AreEqual(1, hits.Count, "o mergulho bateu mais de uma vez");
+        Assert.That(reach, Is.InRange(0.8f, Set.idealDistance + 1f), "parou na distância errada");
+        wish = Vector3.zero;
+        yield return Free();
+    }
+
+    [UnityTest]
+    public IEnumerator DiveNeedsDirectionDistanceAndTheSword([Values("sem direção", "perto", "para o outro lado", "outra arma")] string why)
+    {
+        if (why == "outra arma")
+            Equip("Espada Longa");
+        yield return Place(new Vector3(0f, 3f, why == "perto" ? -2f : -6f), 0);
+        wish = why == "sem direção" ? Vector3.zero : why == "para o outro lado" ? Vector3.back : Vector3.forward;
+        yield return Step();
+        Heavy(false);
+        yield return Step();
+        Assert.AreEqual(Set.slam, combat.CurrentAttack, "devia ser o golpe de queda comum");
+        wish = Vector3.zero;
+        yield return Free(4f);
+    }
+
+    // Parede no caminho ou dano no meio: o mergulho acaba e nada fica preso
+    [UnityTest]
+    public IEnumerator DiveInterruptedLeavesThePlayerFree([Values("parede", "dano")] string how)
+    {
+        if (how == "parede")
+            Box(new Vector3(0f, 3f, -3f), new Vector3(8f, 6f, 0.5f));
+        yield return Place(new Vector3(0f, 3f, -8f), 0);
+        wish = Vector3.forward;
+        yield return Step();
+        Heavy(false);
+        yield return Step();
+        Assert.AreEqual(Set.dive, combat.CurrentAttack);
+        wish = Vector3.zero;
+        if (how == "dano")
+        {
+            yield return Seconds(0.24f);
+            health.TakeDamage(new DamageInfo { amount = 5f, direction = Vector3.back });
+        }
+        yield return Free(4f);
+        if (how == "parede")
+            Assert.Less(movement.transform.position.z - Origin.z, -3f, "atravessou a parede");
+    }
+
     // ---- Parkour ----
 
     [UnityTest]

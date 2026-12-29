@@ -26,6 +26,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.864
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.914
     endTime: 0.98
     recoveryState: Q-Sword-Heavy-A-Rec
@@ -56,6 +58,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.933
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.933
     endTime: 0.98
     recoveryState: Q-Sword-Heavy-B-Rec
@@ -86,6 +90,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.98
     recoveryState: Q-Sword-Heavy-C-Rec
@@ -117,6 +123,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.417
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.493
     endTime: 0.735
     recoveryState: 
@@ -147,6 +155,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.338
     chainStart: 0.021
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.364
     endTime: 0.534
     recoveryState: 
@@ -178,6 +188,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.72
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.9
     endTime: 0.98
     recoveryState: 
@@ -209,6 +221,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.917
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.967
     recoveryState: 
@@ -239,6 +253,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.912
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.912
     endTime: 0.962
     recoveryState: 
@@ -270,6 +286,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
@@ -301,6 +319,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.5
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.55
     endTime: 0.85
     recoveryState: 
@@ -321,6 +341,39 @@ MonoBehaviour:
     slamHoldTime: 0.18
     slamImpactTime: 0.29
     slamRadius: 4.5
+  dive:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    comboTime: 0.6
+    chainStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
   dashAttack:
     name: Investida
     stateName: Q-Sword-Dash
@@ -332,6 +385,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.315
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.353
     endTime: 0.582
     recoveryState: 
@@ -363,6 +418,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.6
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.8
     endTime: 0.95
     recoveryState: 
@@ -394,6 +451,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.425
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.477
     endTime: 0.773
     recoveryState: 
@@ -425,6 +484,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.335
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.36
     endTime: 0.524
     recoveryState: 
@@ -456,6 +517,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.417
     chainStart: 0.167
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.447
     endTime: 0.637
     recoveryState: 
@@ -487,6 +550,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.98
     recoveryState: Q-Sword-Heavy-B-Rec
@@ -521,6 +586,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.658
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.677
     endTime: 0.817
     recoveryState: 
@@ -552,6 +619,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.98
     recoveryState: Q-Sword-Heavy-A-Rec
@@ -584,6 +653,8 @@ MonoBehaviour:
     hitBone: 18
     comboTime: 0.92
     chainStart: 0
+    branchTo: 0
+    branchStart: 0
     recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 

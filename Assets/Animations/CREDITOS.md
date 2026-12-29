@@ -9,8 +9,10 @@ Todos os clipes foram adaptados ao esqueleto do RPG-Character. Mantenha este arq
 | `Combate/C-Chute-Alto`, `C-Chute-Costas`, `C-Chute-Giratorio` | Open Motion Project by ACCAD/The Ohio State University, movimento adaptado | CC BY 3.0, crédito obrigatório |
 | `Corrida/R-Skid` | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | uso livre |
 | `Corrida/R-Sprint` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), copyright © 2020 Microsoft | MIT |
-| `Ar` | poses próprias (`Tools/AnimationImport/air.py`) sobre Quaternius e Mesh2Motion | CC0 |
-| `Mesh2Motion` | Mesh2Motion | CC0 |
+| `Ar`; `Parkour/P-WallClimb*`, `P-WallHold*`, `P-WallLeap*`, `P-WallLook*`, `P-LedgeLook*`, `P-WallSlide*` | poses próprias (`Tools/AnimationImport/air.py` e `parkour.py`) sobre Quaternius e Mesh2Motion | CC0 |
+| `Mesh2Motion`; `Parkour/P-Vine*` (a partir de `rope-swing`, `rope-hang` e `climb-pipe`) | [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) | CC0 |
 | `Quaternius` | Universal Animation Library 1 e 2, de Quaternius | CC0 |
+
+A casca do cipó e das árvores (`Assets/Materials/Vine/Bark*.jpg`) é a textura [Bark Platanus](https://polyhaven.com/a/bark_platanus), de Dimitrios Savva (Poly Haven), CC0.
 
 A CMU pede este agradecimento: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."

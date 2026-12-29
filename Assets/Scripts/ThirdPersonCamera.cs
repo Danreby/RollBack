@@ -91,6 +91,8 @@ public class ThirdPersonCamera : MonoBehaviour
     [Tooltip("A câmera fica para trás ao acelerar e adianta ao frear (m por m/s²)")]
     public float accelerationLag = 0.03f;
     public float maxAccelerationLag = 0.9f;
+    [Tooltip("Pendurado e olhando para fora da parede, quanto a câmera vai para o lado (m)")]
+    public float lookOutShift = 0.55f;
     [Header("Cena de finalização")]
     [Tooltip("Distância (m) da câmera quando enquadra dois personagens de perto")]
     public float frameDistance = 4.2f;
@@ -129,6 +131,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private float frameYaw;
     private bool wasSprinting;
     private float thinTime;
+    private float outBlend, outShift, outSide = 1f;
 
     private float yaw;
     private float pitch = 15f;
@@ -334,6 +337,15 @@ public class ThirdPersonCamera : MonoBehaviour
             // Só abaixa quem está olhando de cima; o ângulo guardado não muda, então volta sozinho ao parar
             shownPitch = pitch - Mathf.Max(0f, pitch - sprintPitch) * 0.75f * speedFactor;
         }
+        // Olhando para fora da parede, o corpo sai da frente da mira
+        outBlend = Mathf.MoveTowards(outBlend, parkour != null && parkour.LookingOut ? 1f : 0f, dt * 3.5f);
+        if (outBlend > 0f)
+        {
+            if (parkour.LookingOut)
+                outSide = parkour.LookSide;
+            outShift = Mathf.Lerp(outShift, outSide, 1f - Mathf.Exp(-8f * dt));
+            desiredPivot += (Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (outShift * lookOutShift) + Vector3.up * 0.2f) * Mathf.SmoothStep(0f, 1f, outBlend);
+        }
         ApplyFrame(dt, ref desiredPivot, ref wantedDistance, ref shownPitch, out float shownYaw);
 
         pivot = followSmoothTime > 0f
@@ -348,7 +360,7 @@ public class ThirdPersonCamera : MonoBehaviour
         // Aproxima na hora (para nunca atravessar nada) e afasta suavemente.
         float allowed   = GetAllowedDistance(pivot, back, wantedDistance);
         // Um poste que passa correndo entre a câmera e o personagem não é motivo para ela pular para perto
-        bool thin = allowed < wantedDistance - 0.05f && IsThinObstacle(pivot, back, allowed, wantedDistance);
+        bool thin = allowed < wantedDistance - 0.05f && !(parkour != null && parkour.HasSurface) && IsThinObstacle(pivot, back, allowed, wantedDistance);
         thinTime  = thin ? thinTime + dt : 0f;
         if (thin && thinTime < thinGrace)
             allowed = wantedDistance;
@@ -511,9 +523,28 @@ public class ThirdPersonCamera : MonoBehaviour
             // distance 0 = esfera já começou encostando; ignorar evita a câmera "colapsar"
             if (hit.distance <= 0f || IsIgnored(hit.collider))
                 continue;
-            allowed = Mathf.Min(allowed, hit.distance - collisionPadding);
+            float reach = hit.distance - collisionPadding;
+            if (parkour != null && parkour.LookingOut && IsClimbedWall(hit))
+                reach = Mathf.Max(reach, DepthInside(hit.collider, origin + direction * hit.distance, direction, maxDistance - hit.distance) + hit.distance - collisionRadius - 0.1f);
+            allowed = Mathf.Min(allowed, reach);
         }
         return Mathf.Max(allowed, 0.5f);
+    }
+
+    // Pendurado e olhando para fora, a câmera fica atrás do corpo, ou seja, dentro da parede: de lá ela é invisível.
+    // Só não pode sair pelo outro lado, onde a parede taparia tudo
+    private bool IsClimbedWall(in RaycastHit hit)
+    {
+        return Vector3.Dot(hit.normal, parkour.SurfaceNormal) > 0.9f && Mathf.Abs(Vector3.Dot(hit.point - parkour.SurfacePoint, parkour.SurfaceNormal)) < 0.5f;
+    }
+
+    private static float DepthInside(Collider wall, Vector3 entry, Vector3 direction, float most)
+    {
+        most += 1f;
+        for (float d = 0.5f; d < most + 0.5f; d += 0.5f)
+            if (wall.Raycast(new Ray(entry + direction * d, -direction), out RaycastHit exit, d - 0.05f) && Vector3.Dot(exit.normal, direction) > 0f)
+                return d - exit.distance;
+        return most;
     }
 
     // Fino e com espaço livre do outro lado, onde a câmera quer ficar

@@ -89,7 +89,7 @@ public class MovesetPlayTests
         for (int i = 0; i < set.heavyCombo.Length; i++) yield return ("pesado " + (i + 1), set.heavyCombo[i]);
         for (int i = 0; i < set.delayedCombo.Length; i++) yield return ("pausa " + (i + 1), set.delayedCombo[i]);
         for (int i = 0; i < set.airCombo.Length; i++) yield return ("ar " + (i + 1), set.airCombo[i]);
-        foreach (var item in new[] { ("lançador", set.launcher), ("queda", set.slam), ("investida", set.dashAttack), ("investida 2", set.dashAttackAlternate),
+        foreach (var item in new[] { ("lançador", set.launcher), ("queda", set.slam), ("mergulho", set.dive), ("investida", set.dashAttack), ("investida 2", set.dashAttackAlternate),
                                      ("estocada", set.stinger), ("carregado", set.charged), ("contra", set.counter), ("finalização", set.finisher),
                                      ("escorregando", set.slideAttack), ("parede", set.wallAttack) })
             if (item.Item2 != null && !string.IsNullOrEmpty(item.Item2.stateName))
@@ -139,7 +139,7 @@ public class MovesetPlayTests
         foreach ((string slot, AttackData attack) in Attacks(set))
         {
             bool inAir = slot.StartsWith("ar") || slot == "parede";
-            bool slam  = slot == "queda";
+            bool slam  = attack.IsSlam;
             bool runs  = attack.carrySpeed > 0f;
             float distance = slam ? 1.2f : inAir ? 1.3f : runs ? set.idealDistance + 1.5f : set.idealDistance + 0.4f;
             yield return Ready(distance, slam ? 3.5f : inAir ? 0.6f : 0f);
@@ -183,52 +183,66 @@ public class MovesetPlayTests
         Equip(weapon);
         yield return Frames(30);
         WeaponMoveset set = combat.CurrentMoveset;
-        foreach (string chain in new[] { "leve", "pesada" })
+        yield return Flow(weapon + " leve", new string('L', set.lightCombo.Length), set.lightCombo);
+        yield return Flow(weapon + " pesada", new string('P', set.heavyCombo.Length), set.heavyCombo);
+    }
+
+    // Trocar de botão no meio segue o golpe cuja pose continua a do anterior, sem salto
+    [UnityTest]
+    public IEnumerator SwitchingButtonsFollowsTheBlade()
+    {
+        Equip("Sword");
+        yield return Frames(30);
+        AttackData[] l = combat.CurrentMoveset.lightCombo, p = combat.CurrentMoveset.heavyCombo;
+        yield return Flow("espada trocando", "LLLPLPLP", new[] { l[0], l[1], l[2], p[0], l[3], p[2], l[4], p[2] });
+        yield return Flow("espada do ciclone", "PPPPL", new[] { p[0], p[1], p[2], p[3], l[3] });
+    }
+
+    // Uma letra por golpe: L = leve, P = pesado
+    private IEnumerator Flow(string label, string buttons, AttackData[] attacks)
+    {
+        combat.ResetAction();
+        movement.Teleport(movement.transform.position + Vector3.up * 0.05f, Quaternion.identity);
+        yield return Frames(30);
+        var played = new List<string>();
+        int sinceStart = 99;
+        Action<AttackData, int> started = (a, i) => { played.Add(a.stateName); sinceStart = 0; };
+        combat.AttackStarted += started;
+        var last = new Vector3[Joints.Length];
+        var fastest = new float[Joints.Length];
+        float atJunction = 0f;
+        HumanBodyBones worst = HumanBodyBones.Hips;
+        for (int f = 0; f < 900 && played.Count <= attacks.Length; f++)
         {
-            AttackData[] attacks = chain == "leve" ? set.lightCombo : set.heavyCombo;
-            combat.ResetAction();
-            movement.Teleport(movement.transform.position + Vector3.up * 0.05f, Quaternion.identity);
-            yield return Frames(30);
-            var played = new List<string>();
-            int sinceStart = 99;
-            Action<AttackData, int> started = (a, i) => { played.Add(a.stateName); sinceStart = 0; };
-            combat.AttackStarted += started;
-            var last = new Vector3[Joints.Length];
-            var fastest = new float[Joints.Length];
-            float atJunction = 0f;
-            HumanBodyBones worst = HumanBodyBones.Hips;
-            for (int f = 0; f < 600 && played.Count <= attacks.Length; f++)
+            if (played.Count < attacks.Length)
             {
-                if (played.Count < attacks.Length)
+                if (buttons[played.Count] == 'L') combat.RequestAttack(); else combat.RequestHeavy();
+            }
+            else if (!combat.IsAttacking)
+                break;
+            yield return null;
+            sinceStart++;
+            for (int j = 0; j < Joints.Length; j++)
+            {
+                Vector3 p = movement.transform.InverseTransformPoint(animator.GetBoneTransform(Joints[j]).position);
+                float step = f == 0 ? 0f : (p - last[j]).magnitude;
+                last[j] = p;
+                if (played.Count < 2 || Time.timeScale < 0.99f)
+                    continue;
+                if (sinceStart > 3)
+                    fastest[j] = Mathf.Max(fastest[j], step);
+                else if (step > atJunction)
                 {
-                    if (chain == "leve") combat.RequestAttack(); else combat.RequestHeavy();
-                }
-                else if (!combat.IsAttacking)
-                    break;
-                yield return null;
-                sinceStart++;
-                for (int j = 0; j < Joints.Length; j++)
-                {
-                    Vector3 p = movement.transform.InverseTransformPoint(animator.GetBoneTransform(Joints[j]).position);
-                    float step = f == 0 ? 0f : (p - last[j]).magnitude;
-                    last[j] = p;
-                    if (played.Count < 2 || Time.timeScale < 0.99f)
-                        continue;
-                    if (sinceStart > 3)
-                        fastest[j] = Mathf.Max(fastest[j], step);
-                    else if (step > atJunction)
-                    {
-                        atJunction = step;
-                        worst = Joints[j];
-                    }
+                    atJunction = step;
+                    worst = Joints[j];
                 }
             }
-            combat.AttackStarted -= started;
-            float inside = fastest[Array.IndexOf(Joints, worst)];
-            Debug.Log($"EMENDA {weapon} {chain}: {string.Join(" > ", played)} | na emenda {atJunction:F2} m/quadro ({worst}), no meio {inside:F2}");
-            Assert.AreEqual(attacks.Select(a => a.stateName), played.Take(attacks.Length), "sequência incompleta");
-            Assert.Less(atJunction, Mathf.Max(0.36f, inside), $"{weapon} {chain}: salto de pose na emenda");
         }
+        combat.AttackStarted -= started;
+        float inside = fastest[Array.IndexOf(Joints, worst)];
+        Debug.Log($"EMENDA {label}: {string.Join(" > ", played)} | na emenda {atJunction:F2} m/quadro ({worst}), no meio {inside:F2}");
+        Assert.AreEqual(attacks.Select(a => a.stateName), played.Take(attacks.Length), label + ": sequência errada");
+        Assert.Less(atJunction, Mathf.Max(0.36f, inside), label + ": salto de pose na emenda");
     }
 
     // ---- Sacar e guardar ----
@@ -550,6 +564,11 @@ public class MovesetContentTests
                 Assert.Greater(a.endTime, a.recoveryTime, label);
                 foreach (Vector2 w in a.hitWindows)
                     Assert.GreaterOrEqual((w.y - w.x) * a.Duration, 0.03f, label + ": janela curta demais");
+                if (a.branchTo == 0)
+                    continue;
+                AttackData[] other = where.StartsWith("leve") ? set.heavyCombo : set.lightCombo;
+                Assert.LessOrEqual(a.branchTo, other.Length, label + ": continua num golpe que não existe");
+                Assert.Greater(other[a.branchTo - 1].FirstHitWindowStart, a.branchStart, label + ": a troca entra depois do corte");
             }
     }
 

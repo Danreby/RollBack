@@ -502,6 +502,7 @@ public class CombatContentTests
         foreach (AttackData a in set.airCombo) yield return a;
         yield return set.launcher;
         yield return set.slam;
+        yield return set.dive;
         yield return set.dashAttack;
     }
 

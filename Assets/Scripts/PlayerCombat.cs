@@ -179,6 +179,7 @@ public partial class PlayerCombat : MonoBehaviour
     private float poseBlend;
     private int airAttacksUsed;
     private SlamPhase slamPhase;
+    private float branchEntry = -1f;
     private float hurtInvulnerableUntil;
     private Vector3 hurtKnockVelocity;
     private bool gettingUp;
@@ -541,6 +542,8 @@ public partial class PlayerCombat : MonoBehaviour
         }
         else
         {
+            if (HeavyBuffered && StartDive(set))
+                return;
             if (HeavyBuffered && IsValid(set.slam))
                 StartAttack(set.slam, Chain.Special, 0);
             else if (AttackBuffered && airAttacksUsed < maxAirAttacks)
@@ -599,7 +602,8 @@ public partial class PlayerCombat : MonoBehaviour
         // O embalo de um ataque em corrida não some de uma vez ao encadear o próximo golpe.
         carryMomentum = state == ActionState.Attack ? transform.forward * CarrySpeed() : Vector3.zero;
         // Emendado em outro golpe, o clipe entra depois da volta à guarda que ele tem no começo
-        float entry = state == ActionState.Attack ? attack.chainStart : 0f;
+        float entry = state != ActionState.Attack ? 0f : branchEntry >= 0f ? branchEntry : attack.chainStart;
+        branchEntry = -1f;
         if (CurrentMoveset != null && (attack == CurrentMoveset.dashAttack || attack == CurrentMoveset.dashAttackAlternate))
             alternateDash = attack == CurrentMoveset.dashAttack;
         momentumStrike = state != ActionState.Attack && momentum != null ? momentum.Strike() : 0f;
@@ -688,7 +692,10 @@ public partial class PlayerCombat : MonoBehaviour
         if (slamPhase == SlamPhase.Rising || slamPhase == SlamPhase.Diving)
         {
             UpdateSlam();
-            TrackSlam(dt, distance, toTarget);
+            if (diving)
+                UpdateDive(dt, distance, toTarget);
+            else
+                TrackSlam(dt, distance, toTarget);
             return;
         }
         else if (chain == Chain.Air && controller.IsGrounded && actionTime > 0.1f)
@@ -740,6 +747,8 @@ public partial class PlayerCombat : MonoBehaviour
 
         if (!grounded)
         {
+            if (HeavyBuffered && StartDive(set))
+                return true;
             if (HeavyBuffered && IsValid(set.slam))
             {
                 StartAttack(set.slam, Chain.Special, 0);
@@ -793,6 +802,12 @@ public partial class PlayerCombat : MonoBehaviour
         }
         else if (chain == Chain.Special || chain == Chain.Air)
             index = 0;
+        else if (attack.branchTo > 0 && !switchedWeapon && attack == ChainAttacks(chain)[comboIndex])
+        {
+            // Troca de sequência num golpe que tem continuação própria: segue a pose em que ele parou
+            index       = Mathf.Min(attack.branchTo, attacks.Length) - 1;
+            branchEntry = attack.branchStart;
+        }
         else
             index = Mathf.Min(comboIndex + 1, attacks.Length - 1); // troca de sequência: continua do mesmo ponto
         return StartChain(wanted, index);

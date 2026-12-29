@@ -367,6 +367,7 @@ public partial class PlayerCombat
         riseOnHold       = riseDecided = staysDown = leapOnHold = false;
         lateAim          = false;
         dash             = Dash.None;
+        diving           = false;
         delayedIndex     = -1;
         momentumDrag     = momentumDecay;
         cutDirection     = Vector3.zero;
@@ -728,6 +729,8 @@ public partial class PlayerCombat
             case ParkourController.State.WallRun:
             case ParkourController.State.WallRunUp:
             case ParkourController.State.WallSlide:
+            case ParkourController.State.WallClimb:
+            case ParkourController.State.WallLeap:
             case ParkourController.State.LedgeHang:
             case ParkourController.State.BarSwing:
             case ParkourController.State.BarLeap:

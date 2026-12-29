@@ -256,6 +256,108 @@ public class RunPlayTests
         Assert.Less(scarf.Stream.y, -0.5f, "o cachecol não caiu ao parar");
     }
 
+    private static float DistanceToTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 n = Vector3.Cross(b - a, c - a);
+        if (n.sqrMagnitude > 1e-14f)
+        {
+            Vector3 q = p - n * (Vector3.Dot(p - a, n) / n.sqrMagnitude);
+            if (Vector3.Dot(Vector3.Cross(b - a, q - a), n) >= 0f && Vector3.Dot(Vector3.Cross(c - b, q - b), n) >= 0f && Vector3.Dot(Vector3.Cross(a - c, q - c), n) >= 0f)
+                return Vector3.Distance(p, q);
+        }
+        float Edge(Vector3 from, Vector3 to) => Vector3.Distance(p, from + (to - from) * Mathf.Clamp01(Vector3.Dot(p - from, to - from) / Mathf.Max((to - from).sqrMagnitude, 1e-12f)));
+        return Mathf.Min(Edge(a, b), Edge(b, c), Edge(c, a));
+    }
+
+    // Nada do cachecol fica por dentro do corpo, parado, na disparada, pulando e lutando
+    [UnityTest]
+    public IEnumerator ScarfStaysOutsideTheBody()
+    {
+        Scarf scarf = combat.GetComponentInChildren<Scarf>();
+        SkinnedMeshRenderer body = null;
+        foreach (SkinnedMeshRenderer r in combat.GetComponentsInChildren<SkinnedMeshRenderer>())
+            if (r.enabled)
+                body = r;
+        var baked = new Mesh();
+        BoneWeight[] weights = body.sharedMesh.boneWeights;
+        float deepest = 0f, gapAtNape = 0f;
+        int inside = 0, total = 0;
+        string worst = "";
+        IEnumerator Check(string when)
+        {
+            yield return new WaitForEndOfFrame();
+            body.BakeMesh(baked, true);
+            Vector3[] v = baked.vertices;
+            int[] tri = baked.triangles;
+            Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            for (int i = 0; i < v.Length; i++)
+                v[i] = body.transform.TransformPoint(v[i]);
+            float nearest = float.MaxValue;
+            int index = -1;
+            foreach (Vector3 p in scarf.Surface)
+            {
+                index++;
+                total++;
+                nearest = Mathf.Min(nearest, Vector3.Distance(p, neck.position));
+                // Quantas voltas a malha dá em torno do ponto: perto de zero fora, uma ou mais dentro
+                float turns = 0f;
+                for (int t = 0; t < tri.Length; t += 3)
+                {
+                    Vector3 a = v[tri[t]] - p, b = v[tri[t + 1]] - p, c = v[tri[t + 2]] - p;
+                    float la = a.magnitude, lb = b.magnitude, lc = c.magnitude;
+                    turns += 2f * Mathf.Atan2(Vector3.Dot(a, Vector3.Cross(b, c)), la * lb * lc + Vector3.Dot(a, b) * lc + Vector3.Dot(b, c) * la + Vector3.Dot(c, a) * lb);
+                }
+                if (Mathf.Abs(turns) / (4f * Mathf.PI) < 0.5f)
+                    continue;
+                float depth = float.MaxValue;
+                int touched = 0;
+                for (int t = 0; t < tri.Length; t += 3)
+                {
+                    float d = DistanceToTriangle(p, v[tri[t]], v[tri[t + 1]], v[tri[t + 2]]);
+                    if (d >= depth)
+                        continue;
+                    depth   = d;
+                    touched = tri[t];
+                }
+                inside++;
+                if (depth > deepest)
+                {
+                    deepest = depth;
+                    worst   = $"{when}, {(index < 400 ? "volta" : "ponta")}, ponto {index}, {(p - neck.position).magnitude * 100f:F0} cm do pescoço, em {body.bones[weights[touched].boneIndex0].name}";
+                }
+            }
+            gapAtNape = Mathf.Max(gapAtNape, nearest);
+        }
+
+        wish = Vector3.zero;
+        yield return Seconds(1f);
+        yield return Check("parado");
+        yield return Sprint(Vector3.forward, 1.2f);
+        for (int i = 0; i < 3; i++)
+        {
+            yield return Seconds(0.13f);
+            yield return Check("na disparada");
+        }
+        input.JumpPressed = true;
+        yield return Seconds(0.3f);
+        yield return Check("no pulo");
+        yield return Seconds(0.35f);
+        yield return Check("caindo");
+        input.SprintHeld = false;
+        wish = Vector3.zero;
+        yield return Seconds(0.6f);
+        for (int i = 0; i < 3; i++)
+        {
+            input.AttackPressed = true;
+            yield return Seconds(0.2f);
+            yield return Check("no golpe " + (i + 1));
+        }
+        Debug.Log($"CACHECOL: {inside} de {total} pontos dentro do corpo, o mais fundo a {deepest * 100f:F1} cm da pele ({worst}); volta a até {gapAtNape * 100f:F0} cm do osso do pescoço");
+        Assert.Less(deepest, 0.02f, "o cachecol entrou no corpo: " + worst);
+        Assert.Less((float)inside / total, 0.02f, "parte demais do cachecol dentro do corpo");
+        Assert.Less(gapAtNape, 0.17f, "a volta ficou longe do pescoço");
+    }
+
     // ---- No ar ----
 
     // Distância do quadril ao pé mais alto: pequena com os joelhos recolhidos
@@ -263,6 +365,38 @@ public class RunPlayTests
     {
         float hips = animator.GetBoneTransform(HumanBodyBones.Hips).position.y;
         return hips - Mathf.Max(animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y, animator.GetBoneTransform(HumanBodyBones.RightFoot).position.y);
+    }
+
+    // Pulando e caindo, a mão continua o antebraço: o punho não dobra ao meio
+    [UnityTest]
+    public IEnumerator WristsStayNaturalInTheAir()
+    {
+        var arms = new[]
+        {
+            (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal),
+            (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal),
+        };
+        movement.Teleport(Origin + Vector3.up * 25f, Quaternion.identity);
+        movement.Launch(Vector3.up * 4f);
+        float worst = 0f;
+        string where = "";
+        for (int i = 0; i < 95; i++)
+        {
+            yield return new WaitForEndOfFrame();
+            if (i < 12)
+                continue;
+            foreach (var (lower, hand, finger) in arms)
+            {
+                Vector3 wrist = animator.GetBoneTransform(hand).position;
+                float bend = Vector3.Angle(wrist - animator.GetBoneTransform(lower).position, animator.GetBoneTransform(finger).position - wrist);
+                if (bend <= worst)
+                    continue;
+                worst = bend;
+                where = $"{hand} no quadro {i}";
+            }
+        }
+        Debug.Log($"PUNHO no ar: até {worst:F0} graus ({where})");
+        Assert.Less(worst, 50f, "o punho dobrou demais: " + where);
     }
 
     [UnityTest]

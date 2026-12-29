@@ -23,6 +23,8 @@ public class WeaponMoveset : ScriptableObject
     public AttackData launcher;
     public AttackData[] airCombo;
     public AttackData slam;
+    [Tooltip("No ar, para a frente + pesado com um alvo longe: mergulho em diagonal até ele (vazio = golpe de queda)")]
+    public AttackData dive;
     public AttackData dashAttack;
     [Tooltip("Investida que reveza com a de cima (punhos: esquerda e direita). Vazio = sempre a mesma")]
     public AttackData dashAttackAlternate;

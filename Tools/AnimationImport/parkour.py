@@ -419,6 +419,136 @@ class Figure:
         return out, contact
 
 
+# ---------------------------------------------------------------- escalar a parede
+
+CLIMB_CYCLE, CLIMB_SURGE, CLIMB_PEAK = 41, 0.55, 0.36       # quadros do ciclo; o corpo sobe aos arrancos, dois por ciclo (ParkourController.cs)
+CLIMB_RISE, CLIMB_SIDE = 1.0, 0.62                          # metros por ciclo, para cima e para o lado (idem)
+CLIMB_REST = 0.46                                           # fase em que mãos e pés estão todos na parede (e meio ciclo depois)
+# (começo, duração) da troca de cada apoio, em fração do ciclo: mão, pé do outro lado, outra mão, outro pé
+CLIMB_MOVES = {'hand_R': (0.0, 0.30), 'foot_L': (0.10, 0.32), 'hand_L': (0.5, 0.30), 'foot_R': (0.60, 0.32)}
+
+
+def climbed(t):
+    """Quanto do ciclo o corpo já andou na fase t. O C# move o personagem por esta mesma conta: apoio preso não escorrega."""
+    wave = lambda x: np.sin(4 * np.pi * (x - CLIMB_PEAK))
+    return t + CLIMB_SURGE / (4 * np.pi) * (wave(t) - wave(0.0))
+
+
+def climb_at(t, m=0):
+    """Controles na fase t. m: 0 sobe, -1 vai para a esquerda, 1 para a direita."""
+    c, w = {}, WALL
+    for name, (start, go) in CLIMB_MOVES.items():
+        part, s = name.split('_')
+        k, hand = (-1.0 if s == 'L' else 1.0), part == 'hand'
+        p = (t - start) % 1.0
+        path = climbed(start + 1) - climbed(start + go)         # quanto o apoio fica para trás enquanto está preso
+        if p < go:
+            x = smooth(0, 1, p / go)
+            behind, lift = path * (1 - x), np.sin(np.pi * p / go)
+        else:
+            behind, lift = climbed(start + p) - climbed(start + go), 0.0
+        if m:
+            place = [k * (0.33 if hand else 0.23) + m * CLIMB_SIDE * (0.5 * path - behind) + 0.04 * m, (2.18 if hand else 0.60) + (0.10 if hand else 0.06) * k * m + 0.05 * lift]
+        else:
+            place = [k * ((0.27 if hand else 0.25) + 0.05 * lift), (2.43 if hand else 0.93) - CLIMB_RISE * behind]
+        c[name] = (*place, w - (0.13 if hand else 0.15) * lift)
+        if hand:
+            c[f'grip_{s}'] = (-0.10 * k, 1, 0.35 * lift, 0, -0.35 * lift, 1)
+            c[f'curl_{s}'], c[f'plant_{s}'], c[f'elbow_{s}'] = 0.10 + 0.25 * lift, 1, (k * 0.85, -0.65, -0.40)
+        else:
+            c[f'sole_{s}'] = (k * 0.22, 1, 0.55 * lift, 0, -0.55 * lift, 1)
+            c[f'step_{s}'], c[f'knee_{s}'] = 1, (k * 0.80, 0.62, 0.20)
+    wave = lambda at, n=1: np.cos(2 * np.pi * n * (t - at))
+    if m:
+        c.update(hips=(0.03 * m + 0.05 * m * wave(0.40, 2), 1.15 + 0.02 * wave(0.45, 2), -0.09 + 0.02 * wave(0.1, 2)), pelvis=(-4, 8 * m + 6 * wave(0.3), -5 * m * wave(0.15, 2)),
+                 chest=(-2, 10 * m - 9 * wave(0.2), -3 * m - 6 * wave(0.2)), head=(-8, 40 * m, 3 * m))
+    else:
+        # A mão que sobe leva o ombro dela: o peito gira e tomba para o outro lado, e o quadril vai para baixo da mão presa
+        c.update(hips=(-0.055 * wave(0.22), 1.14 + 0.025 * wave(0.45, 2), -0.10 + 0.025 * wave(0.12, 2)), pelvis=(-3, 9 * wave(0.32), 6 * wave(0.32)),
+                 chest=(3 + 3 * wave(0.4, 2), -13 * wave(0.20), -8 * wave(0.20)), head=(-34, 5 * wave(0.20), 0))
+    return c
+
+
+def wall_climb(fig, m=0):
+    """Um ciclo de escalada: mão, pé do outro lado, outra mão, outro pé."""
+    fig.wall = WALL
+    out = [fig.pose(climb_at(i / (CLIMB_CYCLE - 1), m)) for i in range(CLIMB_CYCLE)]
+    fig.wall = None
+    return closed(out)
+
+
+def wall_hold(fig):
+    """Parado na parede, na pose em que a escalada descansa: mãos e pés não saem do lugar, o peso passa de um lado para o outro."""
+    out, base = [], climb_at(CLIMB_REST)
+    fig.wall = WALL
+    for i in range(HOLD_FRAMES):
+        a = 2 * np.pi * i / (HOLD_FRAMES - 1)
+        c = dict(base)
+        c['hips'] = np.array(base['hips']) + (0.022 * (1 - np.cos(a)), 0.012 * np.sin(2 * a), -0.012 * np.sin(2 * a - 0.5))
+        c['pelvis'] = np.array(base['pelvis']) + (0, 2.5 * np.sin(a), 2.5 * (1 - np.cos(a)))
+        c['chest'] = np.array(base['chest']) + (2.5 * np.sin(2 * a - 0.7), -4 * np.sin(a - 0.4) - 4 * np.sin(0.4), 2 * (1 - np.cos(a)))
+        c['head'] = np.array(base['head']) + (5 * (1 - np.cos(a)), 13 * np.sin(a - 0.6) + 13 * np.sin(0.6), 0)
+        out.append(fig.pose(c))
+    fig.wall = None
+    return closed(out)
+
+
+HOLD_FRAMES = 91
+
+
+def wall_leap(fig, m=0):
+    """Impulso na parede: encolhe, estica empurrando com os pés e agarra mais adiante. Começa e acaba na pose de descanso.
+    m: 0 para cima, -1 e 1 para os lados. O trajeto é do C# (LeapMove)."""
+    n, w, e = 20, WALL, {k: np.array(v, float) for k, v in climb_at(CLIMB_REST).items()}
+    o = lambda x, y, z: (x, y, z)
+    lead = 'L' if m < 0 else 'R'
+    keys = {}
+    for s, k in (('L', -1.0), ('R', 1.0)):
+        hand, foot, first = e[f'hand_{s}'], e[f'foot_{s}'], s == lead
+        low = o(m * -0.14, -0.40 * (1 - abs(m)), 0)     # empurrando, o apoio fica para trás do corpo
+        a, b = (6, 13) if first else (7, 15)
+        mid = (a + b) // 2
+        keys[f'hand_{s}'] = [(0, hand), (4, hand), (a, hand + low), (mid, hand + np.array(low) * 0.35 + o(k * 0.04 + m * 0.12, 0.04, -0.17)), (b - 2, hand + o(m * 0.05, 0.10, -0.08)), (b, hand)]
+        keys[f'plant_{s}'], keys[f'elbow_{s}'] = 1, (k * 0.85, -0.65, -0.40)
+        keys[f'grip_{s}'] = [(a, (-0.10 * k, 1, 0, 0, 0, 1)), (mid, (-0.10 * k, 1, 0.45, 0, -0.45, 1)), (b, (-0.10 * k, 1, 0, 0, 0, 1))]
+        keys[f'curl_{s}'] = [(0, 0.10), (4, 0.16), (9, 0.30), (b, 0.08), (19, 0.10)]
+        keys[f'foot_{s}'] = [(0, foot), (4, foot + o(0, 0.10, 0)), (9, foot + o(m * -0.45, -0.42 * (1 - abs(m)), 0)), (14, foot + o(0, 0.04, 0)), (19, foot)]
+        keys[f'step_{s}'] = [(0, 1), (7, 1), (9, 0), (12, 0), (15, 1)]
+        keys[f'air_{s}'] = [(0, (k * 0.24, -0.70, 0.30)), (9, (k * 0.18 - 0.30 * m, -1.08, 0.12)), (13, (k * 0.26, -0.72, 0.30))]
+        keys[f'sole_{s}'], keys[f'knee_{s}'], keys[f'point_{s}'] = (k * 0.22, 1, 0, 0, 0, 1), (k * 0.80, 0.62, 0.20), [(0, 20), (10, 52), (15, 20)]
+    h, p, c, d = (e[k] for k in ('hips', 'pelvis', 'chest', 'head'))
+    up = 1 - abs(m)
+    keys.update(hips=[(0, h), (4, h + o(-0.10 * m, -0.10, -0.05)), (8, h + o(0.06 * m, 0.13 * up + 0.04, -0.03)), (12, h + o(0, 0.06, -0.05)), (15, h + o(0.05 * m, -0.06, 0.03)), (19, h)],
+                pelvis=[(0, p), (4, (-14, 6 * m, -10 * m)), (8, (4, 14 * m, 14 * m)), (15, (-6, 0, -6 * m)), (19, p)],
+                chest=[(0, c), (4, (8, 8 * m, -12 * m)), (8, (-4, 18 * m, 14 * m)), (15, (8, -4 * m, -6 * m)), (19, c)],
+                head=[(0, d), (3, (-40 * up - 8, 46 * m, 0)), (10, (-36 * up - 8, 34 * m, 0)), (19, d)])
+    return near_play(fig, keys, n)
+
+
+LOOK_FRAMES = 91
+
+
+def look_tracks(ledge=False):
+    """Olhando para fora, pronto para saltar: a mão esquerda segura atrás do ombro, os pés escoram e o corpo abre para a direita."""
+    w, up = WALL, 0.22 if ledge else 0.0
+    keys = dict(
+        hips=[(0, (0.06, 1.15 + up, -0.14)), (30, (0.08, 1.13 + up, -0.16)), (62, (0.05, 1.16 + up, -0.13))],
+        pelvis=[(0, (-4, 48, -7)), (34, (-6, 53, -10)), (66, (-3, 46, -6))],
+        chest=[(0, (2, 98, -8)), (34, (0, 104, -11)), (66, (4, 96, -6))],
+        head=[(0, (4, 146, 0)), (30, (8, 158, 2)), (60, (2, 138, 0))],
+        hand_L=(-0.27, 2.06, w), grip_L=(-0.30, 1, 0, 0, 0, 1), plant_L=1, curl_L=0.12, elbow_L=(-0.75, -0.75, -0.25),
+        free_R=[(0, (0.44, -0.60, 0.20)), (30, (0.48, -0.56, 0.16)), (62, (0.42, -0.62, 0.24))], elbow_R=(0.6, -0.4, -0.9), curl_R=0.3, wrist_R=(10, 0), plant_R=0,
+        foot_L=(-0.20, 0.62 + up, w), sole_L=(-0.10, 1, 0, 0, 0, 1), step_L=1, knee_L=(-0.40, 0.85, 0.20),
+        foot_R=(0.36, 0.34 + up, w), sole_R=(0.75, 1, 0, 0, 0, 1), step_R=1, knee_R=(0.95, 0.45, -0.10))
+    if ledge:
+        keys.update(hand_L=EDGE_L, grip_L=GRIP_L, curl_L=0.42, elbow_L=(-0.8, -0.5, -0.3))
+    return keys
+
+
+def wall_look(fig, ledge=False):
+    return fig.play(look_tracks(ledge), LOOK_FRAMES, True, late=dict(chest=2, head=4, free_R=4))
+
+
 # ---------------------------------------------------------------- deslizar na parede
 
 SLIDE_FRAMES = 73
@@ -430,32 +560,29 @@ def near_wall(contact, lane_z):
 
 
 def slide_tracks(fast=0.0, side=0.0):
-    """Um ciclo do deslize. Aberto, o corpo pende da mão esquerda, que o atrito vai deixando para trás; no limite ela
-    escapa, o corpo cai e fecha contra a parede, a direita bate para segurar, a esquerda agarra de novo embaixo e ele
-    torna a abrir para olhar aonde vai cair. fast: segurando Shift. side: indo para um lado."""
+    """Um ciclo do deslize, de frente para a parede: o atrito vai deixando cada mão para trás até ela escapar e agarrar de
+    novo embaixo, uma de cada vez; o corpo pende da que segura. fast: segurando Shift. side: indo para um lado."""
     f, s = fast, side
     w = WALL
     lean = 13 * s
     keys = dict(
         hips=[(0, (0.07, 1.15, -0.13)), (14, (0.09, 1.11, -0.16)), (21, (0.10, 1.12, -0.17)), (27, (0.02, 0.98, -0.03)), (31, (-0.01, 0.95, -0.01)),
               (38, (0.00, 1.04, -0.06)), (46, (0.04, 1.11, -0.14)), (54, (0.10, 1.18, -0.18)), (62, (0.07, 1.16, -0.13))],
-        pelvis=[(0, (-8, 20, -9)), (18, (-11, 25, -12)), (27, (8, 4, 2)), (32, (11, -2, 4)), (44, (-2, 9, -4)), (54, (-10, 25, -13)), (64, (-7, 21, -9))],
-        chest=[(0, (-10, 38, -17)), (18, (-14, 44, -21)), (27, (12, 3, 4)), (32, (16, -8, 7)), (43, (2, 12, -7)), (54, (-15, 46, -22)), (64, (-9, 39, -16))],
-        head=[(0, (30, 74, 4)), (12, (34, 80, 6)), (21, (22, 62, 0)), (28, (-14, 10, 0)), (36, (-10, -14, -4)), (44, (14, 24, 0)), (54, (32, 70, 6)), (64, (28, 72, 4))],
+        pelvis=[(0, (-6, 6, -5)), (18, (-8, 9, -7)), (27, (6, 2, 1)), (32, (8, -3, 3)), (44, (-3, -7, 5)), (54, (-8, -2, 2)), (64, (-6, 4, -3))],
+        chest=[(0, (-6, 8, -7)), (18, (-9, 12, -10)), (27, (9, 2, 2)), (32, (12, -6, 5)), (43, (0, -10, 7)), (54, (-9, -3, 2)), (64, (-6, 5, -4))],
+        head=[(0, (18, 12, 0)), (12, (22, 18, 2)), (21, (14, 10, 0)), (28, (-6, 0, 0)), (36, (-8, -10, -2)), (48, (16, -16, 0)), (60, (20, -2, 0))],
         # a esquerda: arrasta (sobe em relação ao corpo), escapa, agarra embaixo
         hand_L=[(0, (-0.36, 2.10, w)), (12, (-0.36, 2.24, w)), (22, (-0.35, 2.36, w)), (26, (-0.40, 2.16, w - 0.15)), (31, (-0.44, 1.90, w)), (40, (-0.41, 1.92, w)), (56, (-0.37, 2.00, w))],
         grip_L=[(0, (-0.12, 1, 0, 0, 0, 1)), (22, (-0.02, 1, 0, 0, 0, 1)), (26, (-0.2, 0.9, 0.45, 0, -0.4, 1)), (31, (-0.32, 1, 0, 0, 0, 1))],
         curl_L=[(0, 0.05), (20, 0.02), (26, 0.22), (31, 0.04)],
         elbow_L=[(0, (-1, -0.55, -0.35)), (22, (-1, -0.2, -0.5)), (31, (-1, -0.5, -0.3))],
         plant_L=1,
-        # a direita: solta, equilibra; bate na parede quando a outra escapa; empurra e volta a abrir
-        hand_R=[(0, (0.46, 1.86, w)), (27, (0.44, 1.92, w)), (43, (0.46, 2.06, w)), (47, (0.50, 1.98, w - 0.1))],
-        grip_R=[(0, (0.30, 1, 0, 0, 0, 1)), (43, (0.18, 1, 0, 0, 0, 1))],
-        free_R=[(0, (0.76, 0.02, 0.06)), (10, (0.74, 0.16, 0.08)), (20, (0.77, 0.06, 0.00)), (25, (0.56, 0.02, 0.36)), (30, (0.42, -0.05, 0.45)), (45, (0.55, -0.12, 0.36)), (52, (0.74, -0.30, 0.14)), (59, (0.74, 0.14, -0.10)), (66, (0.77, 0.00, 0.04))],
-        plant_R=[(0, 0), (23, 0), (27, 1), (43, 1), (49, 0)],
-        curl_R=[(0, 0.22), (22, 0.18), (27, 0.03), (43, 0.02), (52, 0.32), (62, 0.2)],
-        elbow_R=[(0, (0.1, -0.8, -0.7)), (22, (0.3, -0.7, -0.7)), (27, (1, -0.45, -0.35)), (43, (1, -0.4, -0.45)), (52, (0.4, -0.8, -0.5))],
-        wrist_R=[(0, (-14, 10)), (52, (16, 0)), (60, (-20, 14))],
+        # a direita: o mesmo, meio ciclo depois
+        hand_R=[(4, (0.37, 2.02, w)), (20, (0.36, 2.10, w)), (48, (0.36, 2.24, w)), (58, (0.35, 2.36, w)), (62, (0.40, 2.16, w - 0.15)), (67, (0.43, 1.92, w))],
+        grip_R=[(20, (0.12, 1, 0, 0, 0, 1)), (58, (0.02, 1, 0, 0, 0, 1)), (62, (0.2, 0.9, 0.45, 0, -0.4, 1)), (67, (0.32, 1, 0, 0, 0, 1))],
+        curl_R=[(20, 0.05), (56, 0.02), (62, 0.22), (67, 0.04)],
+        elbow_R=[(20, (1, -0.55, -0.35)), (58, (1, -0.2, -0.5)), (67, (1, -0.5, -0.3))],
+        plant_R=1,
         # o pé esquerdo escora alto; o direito vai embaixo, comprido, e dá um salto quando o corpo abre
         foot_L=[(0, (-0.30, 0.76, w)), (24, (-0.29, 0.92, w)), (27, (-0.33, 0.82, w - 0.10)), (31, (-0.35, 0.68, w)), (54, (-0.32, 0.72, w))],
         sole_L=[(0, (-0.22, 1, 0, 0, 0, 1)), (27, (-0.25, 0.9, 0.3, 0, -0.3, 1)), (31, (-0.28, 1, 0, 0, 0, 1))],
@@ -473,20 +600,19 @@ def slide_tracks(fast=0.0, side=0.0):
         shift('hips', lambda t, v: np.array([0.05 * s, -0.10 * f, -0.05 * f]))
         shift('hand_L', lambda t, v: np.array([0.06 * f + 0.05 * s, 0.20 * f, 0]))
         shift('hand_R', lambda t, v: np.array([0.05 * s, 0.22 * f, 0]))
-        shift('free_R', lambda t, v: np.array([-0.08 * f, 0.48 * f - 0.10 * s, 0.05 * f]))
         shift('foot_L', lambda t, v: np.array([-0.14 * f - 0.06 * s, -0.08 * f + 0.10 * s, 0]))
         shift('foot_R', lambda t, v: np.array([0.16 * f - 0.06 * s, 0.10 * f - 0.08 * s, 0]))
-        shift('pelvis', lambda t, v: np.array([-6 * f, -10 * f + 6 * s, 0.8 * lean]))
-        shift('chest', lambda t, v: np.array([-10 * f, -12 * f + 10 * s, 1.25 * lean]))
-        shift('head', lambda t, v: np.array([10 * f, -14 * f + (14 if s > 0 else 62 if s < 0 else 0) * s, 0.8 * lean]))
+        shift('pelvis', lambda t, v: np.array([-6 * f, 6 * s, 0.8 * lean]))
+        shift('chest', lambda t, v: np.array([-10 * f, 8 * s, 1.25 * lean]))
+        shift('head', lambda t, v: np.array([10 * f, 34 * s, 0.8 * lean]))
     return keys
 
 
 def wall_slide(fig, fast=0.0, side=0.0):
     keys = slide_tracks(fast, side)
     n = SLIDE_FRAMES
-    frames, contact = fig.play(keys, n, True, late=dict(chest=1.0, head=2.5, free_R=1.0),
-                               springs=dict(chest=(2.6, 0.55), head=(3.0, 0.6), free_R=(2.4, 0.5), hips=(3.4, 0.6), pelvis=(3.2, 0.65)))
+    frames, contact = fig.play(keys, n, True, late=dict(chest=1.0, head=2.5),
+                               springs=dict(chest=(2.6, 0.55), head=(3.0, 0.6), hips=(3.4, 0.6), pelvis=(3.2, 0.65)))
     for s in 'LR':
         for part, key in (('Hand', f'hand_{s}'), ('Foot', f'foot_{s}')):
             track = Track(keys[key], n - 1)
@@ -501,24 +627,22 @@ def held(pose, fig):
 
 
 def wall_slide_in(fig):
-    """Chegada: vem de pés e mãos na frente, a esquerda e o pé alto tocam primeiro, o corpo continua e amassa, volta, a
-    direita empurra e abre para a pose do ciclo. Acaba no quadro 0 dele, com o mesmo embalo."""
+    """Chegada: vem de pés e mãos na frente, a esquerda e o pé alto tocam primeiro, o corpo continua e amassa, volta e
+    assenta na pose do ciclo. Acaba no quadro 0 dele, com o mesmo embalo."""
     n, w = 20, WALL
     loop = {k: Track(v, SLIDE_FRAMES - 1) for k, v in slide_tracks().items()}
     end = lambda k, d=0.0: tuple(loop[k](d))
     keys = dict(
         hips=[(0, (0.00, 1.24, -0.30)), (3, (0.00, 1.12, -0.10)), (6, (-0.01, 0.92, 0.04)), (10, (0.03, 1.00, -0.08)), (15, (0.10, 1.17, -0.19)), (19, end('hips'))],
-        pelvis=[(0, (-20, 4, 0)), (3, (-6, 2, 0)), (6, (14, -4, 3)), (10, (4, 6, -2)), (15, (-10, 24, -12)), (19, end('pelvis'))],
-        chest=[(0, (-14, 6, 0)), (3, (2, 2, 0)), (6, (24, -12, 7)), (10, (8, 4, 0)), (15, (-15, 44, -21)), (19, end('chest'))],
-        head=[(0, (-8, 0, 0)), (4, (-4, 0, 0)), (7, (18, -18, 4)), (12, (12, 30, 0)), (19, end('head'))],
+        pelvis=[(0, (-20, 4, 0)), (3, (-6, 2, 0)), (6, (14, -4, 3)), (10, (4, 3, -1)), (15, (-9, 7, -6)), (19, end('pelvis'))],
+        chest=[(0, (-14, 6, 0)), (3, (2, 2, 0)), (6, (24, -12, 7)), (10, (8, 0, 0)), (15, (-10, 9, -9)), (19, end('chest'))],
+        head=[(0, (-8, 0, 0)), (4, (-4, 0, 0)), (7, (14, -14, 4)), (12, (4, 4, 0)), (19, end('head'))],
         hand_L=[(0, (-0.34, 2.30, w - 0.26)), (3, (-0.38, 2.26, w)), (7, (-0.40, 2.30, w)), (12, (-0.38, 2.06, w)), (19, end('hand_L'))],
         grip_L=[(0, (-0.1, 0.8, 0.6, 0, -0.6, 0.8)), (3, (-0.2, 1, 0, 0, 0, 1)), (19, end('grip_L'))],
         elbow_L=[(0, (-0.8, -0.8, -0.2)), (6, (-1, -0.35, -0.5)), (19, end('elbow_L'))], curl_L=[(0, 0.2), (3, 0.03), (19, 0.05)], plant_L=1,
-        hand_R=[(0, (0.36, 2.02, w - 0.36)), (4, (0.42, 1.94, w)), (8, (0.43, 2.00, w)), (11, (0.46, 1.96, w - 0.03))],
-        grip_R=[(0, (0.1, 0.7, 0.7, 0, -0.7, 0.7)), (4, (0.28, 1, 0, 0, 0, 1))],
-        free_R=[(0, (0.45, 0.10, 0.50)), (9, (0.52, 0.05, 0.42)), (13, (0.70, -0.26, 0.24)), (17, (0.76, 0.10, -0.08)), (19, end('free_R'))],
-        plant_R=[(0, 1), (9, 1), (13, 0)], curl_R=[(0, 0.2), (4, 0.03), (10, 0.05), (14, 0.3), (19, 0.22)],
-        elbow_R=[(0, (0.8, -0.8, -0.2)), (6, (1, -0.4, -0.5)), (12, (0.6, -0.8, -0.4)), (19, end('elbow_R'))], wrist_R=[(0, (0, 0)), (14, (14, 0)), (19, (-14, 10))],
+        hand_R=[(0, (0.36, 2.02, w - 0.36)), (4, (0.42, 1.94, w)), (8, (0.43, 2.00, w)), (13, (0.39, 1.96, w)), (19, end('hand_R'))],
+        grip_R=[(0, (0.1, 0.7, 0.7, 0, -0.7, 0.7)), (4, (0.28, 1, 0, 0, 0, 1)), (19, end('grip_R'))], plant_R=1, curl_R=[(0, 0.2), (4, 0.03), (19, 0.05)],
+        elbow_R=[(0, (0.8, -0.8, -0.2)), (6, (1, -0.4, -0.5)), (19, end('elbow_R'))],
         foot_L=[(0, (-0.24, 0.92, w - 0.20)), (2, (-0.28, 0.90, w)), (7, (-0.31, 0.98, w)), (13, (-0.31, 0.74, w)), (19, end('foot_L'))],
         sole_L=[(0, (-0.2, 0.7, 0.7, 0, -0.7, 0.7)), (2, (-0.2, 1, 0, 0, 0, 1)), (19, end('sole_L'))], knee_L=[(0, (-0.4, 0.9, 0.2)), (6, (-0.9, 0.5, 0)), (19, end('knee_L'))],
         foot_R=[(0, (0.22, 0.42, w - 0.34)), (4, (0.26, 0.46, w)), (8, (0.28, 0.54, w)), (14, (0.28, 0.28, w)), (19, end('foot_R'))],
@@ -536,24 +660,24 @@ KICK_AWAY, KICK_UP = 8.5, 9.6                       # m/s com que o salto da par
 
 
 def wall_kick(fig):
-    """Salto da parede: os pés empurram enquanto o corpo já vai embora, os braços puxam, ele vira pelo lado para onde já
-    olhava e abre a passada no ar. A raiz já está virada: o quadro 0 tem a parede atrás."""
+    """Salto da parede: parte da pose de quem já olhava para fora (look_tracks). Os pés empurram enquanto o corpo já vai embora, os
+    braços puxam, ele acaba de virar e abre a passada no ar. A raiz já está virada: o quadro 0 tem a parede atrás."""
     n, w = 26, WALL
-    start = {k: tuple(Track(v, SLIDE_FRAMES - 1)(0)) for k, v in slide_tracks().items()}
+    start = {k: tuple(Track(v, LOOK_FRAMES - 1)(0)) for k, v in look_tracks().items()}
     gone = lambda i: KICK_AWAY * i / FPS            # quanto o personagem já se afastou da parede
     drop = lambda i: KICK_UP * i / FPS
     back = lambda x, y, z, i: (x, y - drop(i), z + gone(i))
     keys = dict(
         hips=[(0, start['hips']), (2, (0.03, 1.08, 0.04)), (5, (0.02, 1.20, -0.05)), (9, (0.0, 1.27, 0.0)), (25, (0.0, 1.27, 0.0))],
         # vira pela direita: de frente para a parede (0) até de costas para ela (180)
-        pelvis=[(0, start['pelvis']), (3, (-14, 44, -8)), (7, (-4, 104, -14)), (12, (12, 164, -8)), (17, (10, 186, 4)), (25, (6, 180, 0))],
-        chest=[(0, start['chest']), (3, (-22, 78, -16)), (7, (2, 142, -20)), (12, (20, 190, -6)), (18, (12, 184, 6)), (25, (10, 176, 0))],
-        head=[(0, start['head']), (2, (10, 100, 0)), (6, (4, 168, -6)), (12, (10, 184, 0)), (25, (16, 180, 0))],
+        pelvis=[(0, start['pelvis']), (3, (-10, 70, -8)), (7, (-2, 116, -12)), (12, (12, 164, -8)), (17, (10, 186, 4)), (25, (6, 180, 0))],
+        chest=[(0, start['chest']), (3, (-14, 118, -12)), (7, (4, 154, -14)), (12, (18, 186, -6)), (18, (12, 184, 6)), (25, (10, 176, 0))],
+        head=[(0, start['head']), (2, (8, 152, 0)), (6, (4, 172, -6)), (12, (10, 184, 0)), (25, (16, 180, 0))],
         hand_L=[(0, start['hand_L']), (4, (-0.34, 1.62, w + 0.55))], grip_L=start['grip_L'], elbow_L=[(0, start['elbow_L']), (6, (-0.6, -0.6, 0.6)), (14, (0.6, -0.6, 0.8))],
-        plant_L=[(0, 1), (2, 1), (5, 0)], curl_L=[(0, 0.05), (5, 0.4), (25, 0.25)],
-        free_L=[(0, (-0.45, 0.4, 0.45)), (5, (-0.30, -0.10, 0.62)), (10, (-0.20, 0.10, 0.62)), (16, (-0.50, -0.30, 0.42)), (25, (-0.68, -0.12, 0.10))],
-        free_R=[(0, start['free_R']), (4, (0.60, 0.30, -0.30)), (9, (0.62, -0.30, -0.42)), (16, (0.72, 0.00, -0.34)), (25, (0.70, 0.12, 0.02))],
-        elbow_R=[(0, start['elbow_R']), (6, (0.2, -0.8, 0.6)), (14, (-0.7, -0.6, 0.6))], curl_R=[(0, 0.22), (8, 0.5), (25, 0.22)],
+        plant_L=[(0, 1), (2, 1), (5, 0)], curl_L=[(0, 0.12), (5, 0.4), (25, 0.25)],
+        free_L=[(0, (-0.55, 0.10, -0.10)), (5, (-0.55, -0.10, 0.30)), (10, (-0.20, 0.10, 0.62)), (16, (-0.50, -0.30, 0.42)), (25, (-0.68, -0.12, 0.10))],
+        free_R=[(0, start['free_R']), (4, (0.56, -0.40, -0.26)), (9, (0.62, -0.30, -0.42)), (16, (0.72, 0.00, -0.34)), (25, (0.70, 0.12, 0.02))],
+        elbow_R=[(0, start['elbow_R']), (6, (0.2, -0.8, 0.6)), (14, (-0.7, -0.6, 0.6))], curl_R=[(0, 0.3), (8, 0.5), (25, 0.22)],
         # os pés ficam onde estavam na parede até a perna esticar
         foot_L=[(0, start['foot_L']), (4, back(*start['foot_L'], 4))], sole_L=[(0, start['sole_L']), (4, (-0.15, 0.8, -0.5, 0, 0.4, 1))],
         step_L=[(0, 1), (3, 1), (6, 0)], knee_L=[(0, start['knee_L']), (6, (0.5, 0.4, -0.6)), (12, (0.2, 0.3, -1)), (25, (0.15, 0.2, -1))],
@@ -813,7 +937,10 @@ def bar_leap(fig):
         phase = np.arcsin(np.clip(degrees / BAR_SWING, -1, 1)) / (2 * np.pi) % 1
         return at(swing, phase * (BAR_FRAMES - 1)).move(y=-BAR_BODY * (1 - np.cos(a)), z=-BAR_BODY * np.sin(a))
 
-    first, last = hanging(40), hanging(BAR_CATCH)
+    return leap(hanging(40), hanging(BAR_CATCH), n), None
+
+
+def leap(first, last, n=25):
     out = []
     for i in range(n):
         t = i / (n - 1)
@@ -833,7 +960,143 @@ def bar_leap(fig):
             near = shoulder + np.array([k * 0.16, 0.30, 0.34])
             p.hand(s, P[f'B_{s}_Hand'] * (1 - 0.8 * arc) + near * (0.8 * arc), (k, -0.5, -0.1))
         out.append(p)
-    return out, None
+    return out
+
+
+# ---------------------------------------------------------------- cipó
+
+VINE_FRAMES, VINE_RADIUS, VINE_STACK = 61, 0.045, 0.24      # raio do cipó e distância entre as mãos
+VINE_BODY, VINE_LAG = 1.36, -26                             # da mão de cima ao quadril; atraso do corpo ao agarrar o seguinte
+VINE_RISE, VINE_PULL = 0.90, (0.30, 0.75)                   # quanto sobe por ciclo, e em que parte dele o corpo sobe (ParkourController.cs)
+
+
+VINE_ELBOW = (0.75, -0.60, -0.30)       # subindo: cotovelos para fora e para baixo
+
+
+def about(p, pivot, degrees):
+    """Gira o corpo inteiro em volta de um ponto: + leva os pés para a frente."""
+    T = turn(RIGHT, -degrees)
+    p.hips = pivot + T @ (p.hips - pivot)
+    return p.spin('B_Pelvis', RIGHT, -degrees)
+
+
+def grasp(p, fig, s, y, off=0.0, pole=None):
+    """Fecha a mão no cipó, que passa em x = z = 0, na altura y. A palma encosta de lado e o punho fica no caminho entre o
+    antebraço e a horizontal, como quem segura uma corda acima da cabeça. off: quanto a mão está solta, no meio de uma pegada."""
+    k = -1.0 if s == 'L' else 1.0
+    P = p.fk()[1]
+    shoulder, elbow, wrist = (P[f'B_{s}_{b}'] for b in ('UpperArm', 'Forearm', 'Hand'))
+    pole = elbow - 0.5 * (shoulder + wrist) if pole is None else np.array([k * pole[0], pole[1], pole[2]])
+    palm = np.array([-k, 0.0, 0.0])
+    axis = np.array([0.0, y, 0.0])
+    fingers = np.array([0.0, 0.5, 1.0])
+    for _ in range(3):                              # a direção do antebraço depende de onde o punho vai parar
+        base = basis(fingers, palm)
+        target = axis - base[:, 1] * (VINE_RADIUS + fig.THICK + 0.10 * off) - base[:, 0] * (fig.PALM - 0.02 + 0.05 * off)
+        p.hand(s, target, pole)
+        P = p.fk()[1]
+        arm = P[f'B_{s}_Hand'] - P[f'B_{s}_Forearm']
+        arm = arm / np.linalg.norm(arm)
+        level = np.array([0.0, 0.0, 1.0])
+        fingers = 0.55 * arm + 0.75 * level
+        fingers[0] *= 0.3
+    D = {f'B_{s}_Hand': basis(fingers, palm) @ basis(np.array([k, 0.0, 0.0]), -UP).T}
+    p.set_global(f'B_{s}_Hand', D[f'B_{s}_Hand'] @ fig.W[f'B_{s}_Hand'])
+    fig.fingers(D, f'B_{s}_Hand', k, 0.92 - 0.6 * off, 1.0)
+    for name in fig.tgt.order:                      # pais antes dos filhos
+        if name in D and name != f'B_{s}_Hand':
+            p.set_global(name, D[name] @ fig.W[name])
+    return p
+
+
+def clamp(p, s, y, w, z=0.0):
+    """Leva o pé para o cipó, preso entre os dois."""
+    k = -1.0 if s == 'L' else 1.0
+    P = p.fk()[1]
+    ankle = P[f'B_{s}_Foot']
+    return p.foot(s, ankle * (1 - w) + np.array([k * 0.085, y, z]) * w, (k * 0.35, 0.1, 1.0))
+
+
+def looped(frames, n):
+    """n quadros com a última pose igual à primeira; o que faltava para fechar se espalha pelo ciclo."""
+    out = [at(frames, i / (n - 1) * (len(frames) - 1)) for i in range(n)]
+    first, last = out[0].copy(), out[-1].copy()
+    for i, p in enumerate(out):
+        w = i / (n - 1)
+        fix = {k: mix(np.eye(3), last.rot[k].T @ first.rot[k], w) for k in p.rot}
+        out[i] = Pose(p.tgt, {k: p.rot[k] @ fix[k] for k in p.rot}, p.hips + (first.hips - last.hips) * w)
+    return closed(out)
+
+
+def vine_grip(p):
+    P = p.fk()[1]
+    return 0.5 * (P['B_L_Hand'] + P['B_R_Hand'])
+
+
+def vine_swing(lib, fig):
+    """rope-swing é um pêndulo em volta das mãos, com o chute na subida da frente e as pernas recolhidas atrás. Quem gira o corpo
+    no jogo é o cipó, então aqui quase todo esse giro sai e fica o gesto. Fase 0 = embaixo indo para a frente, como na barra."""
+    source = looped(lib.clip('rope-swing'), 61)
+    out = []
+    for i in range(VINE_FRAMES):
+        p = source[(30 + i) % 60].copy()
+        grip = vine_grip(p)
+        line = p.hips - grip
+        lean = np.degrees(np.arctan2(line[2], -line[1]))
+        about(p, grip, -9.0 + 0.25 * (lean + 9.5) - lean)
+        p.move(*(np.array([0.0, HANG - 0.5 * VINE_STACK, 0.0]) - grip))
+        out.append(grasp(grasp(p, fig, 'R', HANG), fig, 'L', HANG - VINE_STACK))
+    return closed(out)
+
+
+def vine_hang(lib, fig):
+    """Pendurado parado: rope-hang, com a mão de baixo mais perto da de cima e o cipó preso entre os pés."""
+    out = []
+    for p in looped(lib.clip('rope-hang'), VINE_FRAMES):
+        P = p.fk()[1]
+        p.move(x=-0.5 * (P['B_L_Foot'][0] + P['B_R_Foot'][0]), y=HANG - 0.09 - P['B_R_Hand'][1], z=-0.19 - p.hips[2])
+        grasp(grasp(p, fig, 'R', HANG), fig, 'L', HANG - VINE_STACK)
+        P = p.fk()[1]
+        clamp(p, 'R', P['B_R_Foot'][1] + 0.02, 1.0, 0.03)
+        clamp(p, 'L', P['B_L_Foot'][1], 1.0, -0.02)
+        out.append(p)
+    return closed(out)
+
+
+def vine_climb(lib, fig):
+    """climb-pipe: sobem os pés, prendem, e as pernas empurram enquanto as mãos trocam. No clipe o corpo fica no lugar e o cipó
+    desce VINE_RISE por ciclo, no trecho VINE_PULL; a mão que segura desce junto com ele, então nada escorrega."""
+    n, out = 41, []
+    source = looped(lib.clip('climb-pipe'), n)
+    pull = lambda t: VINE_RISE * (np.floor(t) + smooth(*VINE_PULL, t % 1))
+    # (começo e fim da troca de mão em fração do ciclo; altura da pegada nova)
+    change = {'R': (0.76, 0.97, HANG), 'L': (0.06, 0.29, HANG - 0.07)}
+    for i, p in enumerate(source):
+        t = i / (n - 1)
+        P = p.fk()[1]
+        p.move(x=-0.5 * (P['B_L_Foot'][0] + P['B_R_Foot'][0]), y=0.38, z=-0.36)
+        for s in 'RL':
+            a, b, top = change[s]
+            held = top - (pull(t + (1 if t < b else 0)) - pull(b))          # desce com o cipó desde que agarrou
+            if a <= t < b:
+                w = smooth(0, 1, (t - a) / (b - a))
+                old = top - (pull(1 + a) - pull(b))
+                grasp(p, fig, s, old * (1 - w) + top * w, np.sin(np.pi * (t - a) / (b - a)), VINE_ELBOW)
+            else:
+                grasp(p, fig, s, held, 0.0, VINE_ELBOW)
+        for s in 'LR':
+            clamp(p, s, p.fk()[1][f'B_{s}_Foot'][1], 0.85, 0.02)
+        out.append(p)
+    return closed(out)
+
+
+def vine_leap(swing, loose):
+    """De um cipó para outro: sai no alto da frente e chega com o corpo ainda atrás das mãos."""
+    def hanging(frames, phase, degrees):
+        a = np.radians(degrees)
+        p = about(at(frames, phase * (VINE_FRAMES - 1)), np.array([0.0, HANG, 0.0]), degrees)
+        return p.move(y=-VINE_BODY * (1 - np.cos(a)), z=-VINE_BODY * np.sin(a))
+    return leap(hanging(swing, 0.13, 40), hanging(loose, 0.92, VINE_LAG))
 
 
 # ---------------------------------------------------------------- pulo carregado
@@ -1101,11 +1364,36 @@ def build(lib):
     for name, fast, side in (('P-WallSlide', 0, 0), ('P-WallSlide-Fast', 1, 0), ('P-WallSlide-L', 0, -1), ('P-WallSlide-R', 0, 1)):
         clips[name] = (wall_slide(fig, fast, side)[0], True)
     clips['P-WallSlideIn'] = (wall_slide_in(fig)[0], False)
-    clips['P-WallKick'] = (wall_kick(fig)[0], False)
+    kick = wall_kick(fig)[0]
+    clips['P-WallKick'] = (kick, False)
+    clips['P-WallKick-L'] = (mirrored(kick), False)
+
+    # ---- escalar; olhar para fora, com uma mão só, na parede e na beirada
+    rest = wall_hold(fig)
+    clips['P-WallClimb'] = (wall_climb(fig), True)
+    clips['P-WallClimb-L'] = (wall_climb(fig, -1), True)
+    clips['P-WallClimb-R'] = (wall_climb(fig, 1), True)
+    clips['P-WallHold'] = (rest, True)
+    clips['P-WallHold-M'] = (mirrored(rest), True)
+    for name, m in (('Up', 0), ('L', -1), ('R', 1)):
+        clips[f'P-WallLeap-{name}'] = (wall_leap(fig, m)[0], False)
+    for name, ledge in (('P-WallLook', False), ('P-LedgeLook', True)):
+        look = wall_look(fig, ledge)[0]
+        clips[f'{name}-R'] = (look, True)
+        clips[f'{name}-L'] = (mirrored(look), True)
     clips['P-BarSwing'] = (bar_swing(fig)[0], True)
     clips['P-BarSwing-Loose'] = (bar_swing(fig, 'loose')[0], True)
     clips['P-BarHang'] = (bar_swing(fig, 'loose', 0.0)[0], True)
     clips['P-BarLeap'] = (bar_leap(fig)[0], False)
+
+    # ---- cipó: movimentos de corda da biblioteca, com as mãos presas nele
+    swing, hang = vine_swing(lib, fig), vine_hang(lib, fig)
+    loose = [grasp(grasp(blend(a, b, 0.45), fig, 'R', HANG), fig, 'L', HANG - VINE_STACK) for a, b in zip(hang, swing)]
+    clips['P-VineSwing'] = (swing, True)
+    clips['P-VineSwing-Loose'] = (loose, True)
+    clips['P-VineHang'] = (hang, True)
+    clips['P-VineClimb'] = (vine_climb(lib, fig), True)
+    clips['P-VineLeap'] = (vine_leap(swing, loose), False)
     return clips
 
 

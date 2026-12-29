@@ -264,11 +264,19 @@ public class ParkourPlayTests
             yield return Seconds(0.15f);
             Assert.AreEqual(top - 2.8f, Height, 0.08f);
         }
-        input.JumpPressed = true;               // não há mais nada acima: salta da parede
+        input.JumpPressed = true;               // não há mais beirada acima: contorna a prateleira e segue pela parede
         yield return Step();
-        yield return Step();
-        Assert.AreEqual(ParkourController.State.None, parkour.Current);
-        Assert.Less(movement.PlanarVelocity.z, -3f, "não saltou para longe");
+        Assert.AreEqual(ParkourController.State.WallLeap, parkour.Current);
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        yield return Seconds(0.3f);
+        Assert.AreEqual(ParkourController.State.WallClimb, parkour.Current);
+        Assert.Greater(Height, 8.9f - 2.8f + 0.6f);
+        // A prateleira sai até z = 9,7: nem o tronco nem a cabeça ficam dentro dela
+        foreach (HumanBodyBones bone in new[] { HumanBodyBones.Hips, HumanBodyBones.Chest, HumanBodyBones.Head })
+        {
+            Vector3 at = animator.GetBoneTransform(bone).position - Origin;
+            Assert.IsFalse(at.y > 8.6f && at.y < 8.9f && at.z > 9.62f, $"{bone} dentro da prateleira ({at})");
+        }
     }
 
     // Barra: agarra, balança com as mãos nela, e solta no embalo; com outra adiante, chega nela
@@ -318,6 +326,321 @@ public class ParkourPlayTests
         Assert.Greater(Local.z, 16f, "soltou sem embalo");
         yield return Until(ParkourController.State.None, 1f);   // solta a quase 7 m, a queda termina rolando
         AssertPlayable();
+    }
+
+    // ---- Cipós ----
+
+    private static SwingVine Vine(Vector3 anchor, float length = 6f)
+    {
+        var vine = new GameObject("Cipó de teste");
+        vine.SetActive(false);
+        vine.transform.position = Origin + anchor;
+        var swing = vine.AddComponent<SwingVine>();
+        swing.length = length;
+        vine.SetActive(true);
+        return swing;
+    }
+
+    private IEnumerator GrabVine()
+    {
+        yield return RunAndJump(Vector3.forward, 6.4f);
+        yield return Until(ParkourController.State.BarSwing, 1f);
+        Assert.IsTrue(parkour.OnVine);
+    }
+
+    private IEnumerator HangStillOnVine()
+    {
+        yield return GrabVine();
+        wish = Vector3.zero;
+        input.SprintHeld = false;
+        yield return Seconds(11f);
+        Assert.IsTrue(parkour.OnVine);
+        Assert.Less(parkour.BarAmplitude, 12f, "solto, o balanço não morreu");
+    }
+
+    // W e S no ritmo, com o atraso de quem reage à virada
+    private IEnumerator PumpVine(float seconds)
+    {
+        bool forward = true;
+        int late = 0;
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            late    = parkour.BarGoingForward == forward ? 0 : late + 1;
+            forward = late > 7 ? parkour.BarGoingForward : forward;
+            wish    = forward ? Vector3.forward : Vector3.back;
+            yield return Step();
+        }
+    }
+
+    private void AssertOnVine(SwingVine vine, ref float knee, string when)
+    {
+        foreach (HumanBodyBones hand in new[] { HumanBodyBones.LeftHand, HumanBodyBones.RightHand })
+            Assert.Less(vine.DistanceTo(animator.GetBoneTransform(hand).position), 0.3f, $"{hand} longe do cipó {when}");    // o punho fica a uns 13 cm
+        knee = Mathf.Min(knee, Bend(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot),
+                               Bend(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot));
+    }
+
+    // As regras da barra: chegar rende balanço, ele morre sozinho, W sem S não sustenta, W e S no ritmo embalam
+    [UnityTest]
+    public IEnumerator VineSwingNeedsBothKeys()
+    {
+        SwingVine vine = Vine(new Vector3(0f, 8.5f, 9f));
+        float knee = 180f, top = 0f;
+        yield return GrabVine();
+        Assert.Greater(parkour.BarAmplitude, 25f, "a velocidade da chegada não virou balanço");
+        wish = Vector3.zero;
+        yield return Seconds(0.3f);
+        for (int i = 0; i < 150; i++)
+        {
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            AssertOnVine(vine, ref knee, $"no quadro {i}");
+        }
+        yield return Seconds(9f);
+        Assert.Less(parkour.BarAmplitude, 12f, "solto, o balanço não morreu");
+        wish = Vector3.forward;
+        for (int i = 0; i < 480; i++)
+        {
+            yield return Step();
+            top = Mathf.Max(top, parkour.BarAmplitude);
+        }
+        Assert.Less(top, 32f, "segurar W sozinho balançou demais");
+        Assert.Less(parkour.BarAmplitude, 14f, "segurar W manteve o balanço");
+        yield return PumpVine(7f);
+        Assert.Greater(parkour.BarAmplitude, 45f, "W e S no ritmo não embalaram");
+        for (int i = 0; i < 120; i++)
+        {
+            wish = parkour.BarGoingForward ? Vector3.forward : Vector3.back;
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            AssertOnVine(vine, ref knee, "embalado");
+        }
+        Assert.Greater(knee, -3f, "joelho dobrado para a frente");
+        wish = Vector3.forward;
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 0.3f);
+        Assert.Greater(movement.PlanarVelocity.magnitude, 8f, "o balanço não virou velocidade");
+        yield return Seconds(0.5f);
+        Assert.AreEqual(ParkourController.State.None, parkour.Current, "agarrou de novo o cipó que soltou");
+    }
+
+    // De cipó em cipó, e de volta para uma barra: o voo é medido até as mãos chegarem
+    [UnityTest]
+    public IEnumerator VineChainsToVineAndBar()
+    {
+        Vine(new Vector3(0f, 8.5f, 9f));
+        SwingVine second = Vine(new Vector3(0f, 8.5f, 17f));
+        Bar(new Vector3(0f, 5f, 24f));
+        yield return GrabVine();
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.BarLeap, 0.2f);
+        Assert.IsTrue(Playing("P-VineLeap"));
+        Vector3 before = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+        for (int i = 0; i < 60 && parkour.Current == ParkourController.State.BarLeap; i++)
+        {
+            wish = Vector3.back;        // S no voo é ritmo adiantado, não desistência
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            Vector3 hips = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+            Assert.Less((hips - before).magnitude, 0.5f, "o corpo pulou de lugar no voo");
+            before = hips;
+        }
+        Assert.IsTrue(parkour.OnVine, "não agarrou o segundo cipó");
+        wish = Vector3.zero;
+        yield return Seconds(0.25f);
+        yield return new WaitForEndOfFrame();
+        float knee = 180f;
+        AssertOnVine(second, ref knee, "depois do voo");
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.BarLeap, 0.2f);
+        Assert.IsTrue(Playing("P-BarLeap"));
+        yield return Until(ParkourController.State.BarSwing, 1f);
+        Assert.IsFalse(parkour.OnVine, "a barra não foi agarrada");
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 0.4f);
+        yield return Seconds(2.2f);
+        AssertPlayable();
+    }
+
+    // Shift + W sobe e Shift + S desce, sem passar das pontas; quem chega disparando não sobe sem querer
+    [UnityTest]
+    public IEnumerator VineClimbsWithinItsEnds()
+    {
+        SwingVine vine = Vine(new Vector3(0f, 8.5f, 9f));
+        yield return GrabVine();
+        float start = parkour.VineGrip;
+        wish = Vector3.forward;
+        yield return Seconds(0.6f);
+        Assert.AreEqual(start, parkour.VineGrip, 0.001f, "o Shift da corrida subiu sozinho");
+        input.SprintHeld = false;
+        wish = Vector3.zero;
+        yield return Seconds(9f);
+        input.SprintHeld = true;
+        wish = Vector3.forward;
+        float knee = 180f;
+        for (int i = 0; i < 90; i++)
+        {
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            if (i > 15)
+                Assert.IsTrue(parkour.VineClimbing && Playing("P-VineClimb"));
+            Assert.Less(vine.DistanceTo(animator.GetBoneTransform(HumanBodyBones.Hips).position), 0.85f, "o corpo se afastou do cipó");
+            AssertAHandOn(vine, i);
+            knee = Mathf.Min(knee, Bend(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot),
+                                   Bend(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot));
+        }
+        Assert.Greater(knee, -3f, "joelho dobrado para a frente");
+        Assert.Less(parkour.VineGrip, start - 1f, "não subiu");
+        yield return Seconds(4f);
+        Assert.AreEqual(vine.MinGrip, parkour.VineGrip, 0.05f, "parou longe do galho");
+        Assert.IsFalse(parkour.VineClimbing);
+        wish = Vector3.back;
+        yield return Seconds(9f);
+        Assert.Greater(parkour.VineGrip, start, "não desceu");
+        Assert.GreaterOrEqual(Local.y, -0.05f, "desceu para dentro do chão");
+        input.SprintHeld = false;
+        wish = Vector3.zero;
+        input.CrouchPressed = true;
+        yield return Until(ParkourController.State.None, 0.2f);
+        yield return Seconds(1.2f);
+        AssertPlayable();
+    }
+
+    private void AssertAHandOn(SwingVine vine, int frame)
+    {
+        float near = Mathf.Min(vine.DistanceTo(animator.GetBoneTransform(HumanBodyBones.LeftHand).position), vine.DistanceTo(animator.GetBoneTransform(HumanBodyBones.RightHand).position));
+        Assert.Less(near, 0.24f, $"subindo sem nenhuma mão no cipó, quadro {frame}");
+    }
+
+    private void LookTo(Vector3 direction)
+    {
+        typeof(ThirdPersonCamera).GetField("yaw", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .SetValue(cam.GetComponent<ThirdPersonCamera>(), Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg);
+    }
+
+    // O balanço vai para onde a câmera olha, sem A nem D, e solta para lá. Virando de costas o corpo não troca de lugar
+    [UnityTest]
+    public IEnumerator VineSwingsWhereTheCameraLooks([Values(0f, 90f, -90f, 180f)] float turn)
+    {
+        SwingVine vine = Vine(new Vector3(0f, 8.5f, 9f));
+        yield return GrabVine();
+        input.SprintHeld = false;
+        wish = Vector3.zero;
+        yield return Seconds(0.3f);
+        Vector3 look = Quaternion.Euler(0f, turn, 0f) * Vector3.forward;
+        LookTo(look);
+        yield return Step();
+        yield return new WaitForEndOfFrame();
+        float knee = 180f;
+        Vector3 before = animator.GetBoneTransform(HumanBodyBones.Hips).position, pace = Vector3.zero;
+        int frame = Time.frameCount;
+        for (int i = 0; i < 72; i++)
+        {
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            // Uma volta deste laço passa mais de um quadro: a conta é por quadro
+            Vector3 hips = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+            Vector3 now  = (hips - before) / (Time.frameCount - frame);
+            Assert.Less(now.magnitude, 0.3f, $"o corpo pulou de lugar na volta {i}");
+            if (i > 0)
+                Assert.Less((now - pace).magnitude, 0.1f, $"o corpo deu um tranco na volta {i}");
+            before = hips;
+            pace   = now;
+            frame  = Time.frameCount;
+            AssertOnVine(vine, ref knee, $"virando, no quadro {i}");
+        }
+        Assert.Greater(Vector3.Dot(parkour.SwingForward, look), 0.98f, "o balanço não foi para onde a câmera olha");
+        Assert.Greater(Vector3.Dot(movement.transform.forward, look), 0.95f, "o corpo não virou junto");
+
+        for (int i = 0; i < 300; i++)
+        {
+            wish = (parkour.BarGoingForward ? look : -look) + Quaternion.Euler(0f, 90f, 0f) * look * 0.7f;    // D apertado não desvia
+            yield return Step();
+        }
+        Assert.Greater(Vector3.Dot(parkour.SwingForward, look), 0.98f, "A ou D desviaram o balanço");
+        Assert.Greater(parkour.BarAmplitude, 40f, "W e S deixaram de embalar para o lado novo");
+        wish = Vector3.zero;
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 0.3f);
+        Assert.Greater(Vector3.Dot(movement.PlanarVelocity, look), 6f, "não saiu para onde a câmera olha");
+        yield return Seconds(2f);
+        AssertPlayable();
+    }
+
+    // Olhar para uma parede colada ao cipó não atravessa nem prende o corpo
+    [UnityTest]
+    public IEnumerator VineLookingAtAWallStaysOut()
+    {
+        Vine(new Vector3(0f, 8.5f, 9f));
+        Box(new Vector3(2.5f, 4f, 9f), new Vector3(1f, 8f, 12f));       // face em x = 2
+        yield return GrabVine();
+        input.SprintHeld = false;
+        LookTo(Vector3.right);
+        int still = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            wish = parkour.BarGoingForward ? Vector3.right : Vector3.left;
+            float angle = parkour.BarAngle;
+            yield return Step();
+            still = Mathf.Abs(parkour.BarAngle - angle) < 0.01f ? still + 1 : 0;
+            Assert.Less(Local.x, 1.75f, "entrou na parede");
+            Assert.Less(still, 12, "o balanço travou na parede");
+        }
+        Assert.Greater(Vector3.Dot(parkour.SwingForward, Vector3.right), 0.95f);
+        input.JumpPressed = true;
+        for (int i = 0; i < 240 && parkour.OnVine; i++)
+            yield return Step();
+        Assert.IsFalse(parkour.OnVine, "o Espaço não soltou");
+    }
+
+    // O balanço do cipó é largo: uma parede devolve o corpo, e o Espaço continua soltando
+    [UnityTest]
+    public IEnumerator VineBouncesOffWalls()
+    {
+        Vine(new Vector3(0f, 8.5f, 9f));
+        Box(new Vector3(0f, 4f, 11.6f), new Vector3(8f, 8f, 1f));
+        yield return GrabVine();
+        wish = Vector3.zero;
+        bool bounced = false;
+        for (int i = 0; i < 240; i++)
+        {
+            bool going = parkour.BarGoingForward;
+            yield return Step();
+            bounced |= going && !parkour.BarGoingForward && parkour.BarAngle > 5f;
+            Assert.Less(Local.z, 11.1f, "atravessou a parede");
+        }
+        Assert.IsTrue(bounced);
+        Assert.IsTrue(parkour.OnVine);
+        input.JumpPressed = true;
+        for (int i = 0; i < 240 && parkour.OnVine; i++)
+            yield return Step();
+        Assert.IsFalse(parkour.OnVine, "o Espaço não soltou");
+    }
+
+    [UnityTest]
+    public IEnumerator VineAlwaysLetsGo()
+    {
+        SwingVine vine = Vine(new Vector3(0f, 8.5f, 9f));
+        yield return HangStillOnVine();
+        wish = Vector3.forward;
+        yield return Seconds(0.8f);
+        wish = Vector3.zero;
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 2.5f);
+        yield return Step();
+        Assert.IsFalse(vine.IsHeld);
+        yield return Seconds(1.8f);
+        Assert.IsTrue(movement.IsGrounded);
+        AssertPlayable();
+        yield return Seconds(6f);
+        Vector3 tip = vine.Tip - vine.transform.position;
+        Assert.Less(new Vector2(tip.x, tip.z).magnitude, 1.5f, "largado, o cipó não sossegou");
+        Assert.AreEqual(-vine.length, tip.y, 0.25f, "o cipó esticou ou encolheu");
     }
 
     private IEnumerator UntilBarWindow()
@@ -578,18 +901,19 @@ public class ParkourPlayTests
         AssertPlayable();
     }
 
-    // Deslizando: para o lado leva junto, Shift desce rápido, e a chegada tem animação própria
+    // Deslizando com S: para o lado leva junto, Shift desce rápido, a chegada tem animação própria, e largar o S segura
     [UnityTest]
     public IEnumerator WallSlideSteersAndSpeedsUp()
     {
         Box(new Vector3(0f, 25f, 11f), new Vector3(40f, 50f, 2f));
-        yield return Place(new Vector3(0f, 24f, 9.3f), Vector3.forward, 0);
+        yield return Place(new Vector3(0f, 30f, 9.3f), Vector3.forward, 0);
         yield return Seconds(0.25f);            // já caindo: sem queda ele subiria correndo, e do alto da subida o deslize não tem batida
         wish = Vector3.forward;
         yield return Until(ParkourController.State.WallSlide, 1.5f);
         Assert.IsTrue(Playing("P-WallSlideIn"), "sem a animação de chegada");
+        wish = Vector3.back;
         yield return Seconds(0.6f);
-        wish = Vector3.right;
+        wish = Vector3.back + Vector3.right * 0.9f;
         yield return Seconds(0.8f);
         Assert.AreEqual(ParkourController.State.WallSlide, parkour.Current, "soltou a parede ao ir para o lado");
         Assert.Greater(Local.x, 0.9f, "não foi para o lado");
@@ -598,27 +922,39 @@ public class ParkourPlayTests
         float before = Height;
         yield return Seconds(0.3f);
         Assert.Greater((before - Height) / 0.3f, 5.5f, "Shift não acelerou o deslize");
-        wish = Vector3.back;
-        yield return Seconds(0.3f);
-        Assert.AreEqual(ParkourController.State.None, parkour.Current, "não soltou a parede puxando para trás");
+        input.SprintHeld = false;
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        before = Height;
+        yield return Seconds(0.5f);
+        Assert.AreEqual(before, Height, 0.03f, "sem direcional, não ficou parado na parede");
+        input.CrouchPressed = true;
+        yield return Step();
+        Assert.AreEqual(ParkourController.State.None, parkour.Current, "C não soltou a parede");
+        yield return Seconds(0.4f);
+        Assert.AreEqual(ParkourController.State.None, parkour.Current, "grudou de novo logo depois de soltar");
     }
 
     [UnityTest]
     public IEnumerator WallSlideIsSlowAndKicksOff()
     {
         Box(new Vector3(0f, 15f, 11f), new Vector3(20f, 30f, 2f));      // face em z = 10, alta demais para agarrar
-        yield return Place(new Vector3(0f, 9f, 9.3f), Vector3.forward, 0);
+        yield return Place(new Vector3(0f, 14f, 9.3f), Vector3.forward, 0);
+        yield return Seconds(0.25f);
         wish = Vector3.forward;
         yield return Until(ParkourController.State.WallSlide, 1.5f);
-        yield return Seconds(0.6f);
+        wish = Vector3.back;
+        yield return Seconds(0.8f);
         Assert.IsTrue(Playing("P-WallSlide"));
         float before = Height;
         yield return Seconds(0.3f);
         Assert.That((before - Height) / 0.3f, Is.InRange(2f, 3.4f), "velocidade do deslize");
         before = Height;
+        LookTo(Vector3.back);
+        yield return Step();
         input.JumpPressed = true;
         yield return Step();
-        Assert.IsTrue(Playing("P-WallKick"));
+        Assert.IsTrue(Playing("P-WallKick") || Playing("P-WallKick-L"));
         float top = Height;
         for (int i = 0; i < 24; i++)
         {
@@ -629,23 +965,246 @@ public class ParkourPlayTests
         Assert.Less(Local.z, 8f, "o salto não se afastou da parede");
     }
 
-    // Uma parede sozinha não pode ser escalada para sempre; duas, sim
-    [UnityTest]
-    public IEnumerator SingleWallCannotBeClimbedForever()
+    // ---- Escalar ----
+
+    private CombatEnergy Energy => combat.GetComponent<CombatEnergy>();
+
+    private IEnumerator OnTheWall(float height = 14f)
     {
-        Box(new Vector3(0f, 30f, 11f), new Vector3(20f, 60f, 2f));
+        yield return Place(new Vector3(0f, height, 9.3f), Vector3.forward, 0);
+        LookTo(Vector3.forward);
+        Energy.Set(100f);
+        yield return Seconds(0.25f);
+        wish = Vector3.forward;
+        yield return Until(ParkourController.State.WallSlide, 1.5f);
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.WallClimb, 1.5f);
+        yield return Seconds(0.3f);
+    }
+
+    // Correr para a parede e segurar W: sobe correndo, emenda na escalada e chega à beirada, sem largar nem escorregar
+    [UnityTest]
+    public IEnumerator HoldingForwardClimbsToTheTop()
+    {
+        Box(new Vector3(0f, 5f, 15f), new Vector3(8f, 10f, 10f));       // topo a 10 m: a corrida sozinha não chega
         yield return RunAndJump(Vector3.forward, 7f);
-        float top = 0f;
-        for (float t = 0f; t < 12f; t += Time.deltaTime)
+        yield return Until(ParkourController.State.WallClimb, 2f);
+        input.SprintHeld = false;
+        float highest = Height, lost = 0f;
+        for (float t = 0f; t < 10f && Height < 9.9f; t += Time.deltaTime)
         {
-            wish = Vector3.forward;
-            if (Time.frameCount % 14 == 0)
+            yield return Step();
+            highest = Mathf.Max(highest, Height);
+            lost    = Mathf.Max(lost, highest - Height);
+            Assert.AreNotEqual(ParkourController.State.WallSlide, parkour.Current, "escorregou segurando W");
+        }
+        Assert.Less(lost, 0.1f, "perdeu altura no caminho");
+        yield return Until(ParkourController.State.None, 1f);
+        wish = Vector3.zero;
+        yield return Seconds(0.4f);
+        Assert.AreEqual(10f, Height, 0.15f, "não chegou ao topo");
+        AssertPlayable();
+    }
+
+    // Mão e pé apoiados não escorregam, nada entra na parede, e parado ele fica onde está
+    [UnityTest]
+    public IEnumerator ClimbingKeepsItsHolds([Values(0f, 1f, -1f)] float to)
+    {
+        Box(new Vector3(0f, 25f, 11f), new Vector3(60f, 50f, 2f));      // face em z = 10
+        yield return OnTheWall();
+        Vector3 start = Local;
+        yield return Seconds(1f);
+        Assert.Less(Vector3.Distance(start, Local), 0.02f, "parado, saiu do lugar");
+        wish = to == 0f ? Vector3.forward : Vector3.right * to;
+        yield return Seconds(0.8f);
+        start = Local;
+        var bones = new[] { HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
+        var last  = new Vector3[4];
+        int still = 0, frames = 0;
+        float deepest = 0f, alone = 0f, longest = 0f;
+        for (float t = 0f; t < 2f; t += Time.deltaTime)
+        {
+            ApplyWish();
+            yield return new WaitForEndOfFrame();
+            bool held = false;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = animator.GetBoneTransform(bones[i]).position - Origin;
+                deepest = Mathf.Max(deepest, p.z - 10f);
+                if (frames > 0 && Vector3.Distance(p, last[i]) < 0.008f)
+                {
+                    still++;
+                    held |= i < 2;
+                }
+                last[i] = p;
+            }
+            alone   = held || frames == 0 ? 0f : alone + Time.deltaTime;
+            longest = Mathf.Max(longest, alone);
+            frames++;
+        }
+        Vector3 moved = Local - start;
+        Debug.Log($"PARKOUR escalada {to}: andou {moved}, apoios parados {still / (float)frames:F2} de 4 por quadro, sem mão firme por {longest:F2} s, mais fundo {deepest * 100f:F0} cm");
+        Assert.AreEqual(ParkourController.State.WallClimb, parkour.Current);
+        Assert.Greater(to == 0f ? moved.y : moved.x * to, to == 0f ? 1.9f : 1.2f, "quase não andou");
+        Assert.Less(to == 0f ? Mathf.Abs(moved.x) : Mathf.Abs(moved.y), 0.05f, "saiu da direção");
+        Assert.Less(deepest, 0.02f, "entrou na parede");
+        Assert.Greater(still / (float)frames, 1.8f, "os apoios escorregam");
+        Assert.Less(longest, 0.12f, "ficou sem mão firme");
+        wish = Vector3.zero;
+        yield return Seconds(0.6f);
+        start = Local;
+        yield return Seconds(0.5f);
+        Assert.Less(Vector3.Distance(start, Local), 0.02f, "não parou");
+    }
+
+    // Com a câmera na parede, nenhuma combinação de teclas com Espaço joga o personagem para fora
+    [UnityTest]
+    public IEnumerator SpaceNeverLeavesTheWallWhileLookingAtIt([Values(0f, 45f, -60f)] float turn)
+    {
+        Box(new Vector3(0f, 40f, 11f), new Vector3(80f, 80f, 2f));
+        yield return OnTheWall(30f);
+        LookTo(Quaternion.Euler(0f, turn, 0f) * Vector3.forward);
+        int kicks = 0;
+        parkour.WallJumped += () => kicks++;
+        var keys = new[] { Vector2.up, Vector2.right, Vector2.left, Vector2.down, Vector2.zero, new Vector2(0.7f, 0.7f), new Vector2(-0.7f, -0.7f) };
+        for (int i = 0; i < 700; i++)
+        {
+            Energy.Set(100f);
+            input.Move = keys[i / 50 % keys.Length];
+            input.JumpPressed = i % 17 == 0;
+            yield return null;
+            Assert.IsFalse(parkour.LookingOut, "olhou para fora com a câmera na parede");
+            Assert.AreNotEqual(ParkourController.State.None, parkour.Current, $"largou a parede no quadro {i}");
+            Assert.Greater(Local.z, 9.1f, $"afastou-se da parede no quadro {i}");
+        }
+        Assert.AreEqual(0, kicks);
+    }
+
+    // Virando a câmera para fora, o corpo olha para lá, espera, e o Espaço salta para onde ela aponta
+    [UnityTest]
+    public IEnumerator LookingOutJumpsWhereTheCameraPoints([Values(180f, 125f, -125f, 95f)] float turn)
+    {
+        Box(new Vector3(0f, 25f, 11f), new Vector3(60f, 50f, 2f));
+        yield return OnTheWall(20f);
+        Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+        Vector3 look = Quaternion.Euler(0f, turn, 0f) * Vector3.forward;
+        bool enough  = Vector3.Dot(look, Vector3.back) > 0.3f;          // de raspão ainda não é olhar para fora
+        LookTo(look);
+        Vector3 start = Local;
+        yield return Seconds(1f);
+        yield return new WaitForEndOfFrame();
+        Assert.AreEqual(enough, parkour.LookingOut);
+        Assert.AreEqual(ParkourController.State.WallClimb, parkour.Current);
+        Assert.Less(Vector3.Distance(start, Local), 0.05f, "saiu do lugar");
+        if (!enough)
+            yield break;
+        Assert.IsTrue(Playing("P-WallLook-R") || Playing("P-WallLook-L"), "o corpo não virou para fora");
+        Assert.IsTrue(Playing(look.x >= 0f && turn != 180f ? "P-WallLook-R" : "P-WallLook-L") || turn == 180f, "virou para o lado errado");
+        Vector3 hand = animator.GetBoneTransform(parkour.LookSide > 0f ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position - Origin;
+        Assert.Less(10f - hand.z, 0.13f, "a mão de apoio saiu da parede");
+        Camera view = cam.GetComponentInChildren<Camera>();
+        Vector3 seen = view.WorldToViewportPoint(head.position);
+        Debug.Log($"PARKOUR olhando para fora {turn}: câmera a {Vector3.Distance(view.transform.position, head.position):F1} m, cabeça em {seen}");
+        Assert.Greater(Vector3.Distance(view.transform.position, head.position), 1.6f, "câmera colada no corpo");
+        Assert.That(seen.x, Is.InRange(0.1f, 0.9f));
+        input.JumpPressed = true;
+        yield return Step();
+        Assert.IsTrue(Playing("P-WallKick") || Playing("P-WallKick-L"));
+        yield return Seconds(0.15f);
+        Assert.Greater(Vector3.Dot(movement.PlanarVelocity.normalized, look), 0.97f, "não saltou para onde a câmera olha");
+        yield return Seconds(0.3f);
+        Assert.Less(Local.z, 8.8f, "não se afastou");
+        Assert.Greater(Vector3.Dot(movement.transform.forward, look), 0.9f, "não ficou de frente para o salto");
+        yield return Seconds(2.5f);
+        wish = Vector3.zero;
+        AssertPlayable();
+    }
+
+    // Espaço com a câmera na parede: um impulso para cima ou para o lado, cruzando um vão se preciso
+    [UnityTest]
+    public IEnumerator ClimbLeapsUpAndAcrossGaps()
+    {
+        Box(new Vector3(-10f, 25f, 11f), new Vector3(22f, 50f, 2f));    // até x = 1
+        Box(new Vector3(12.2f, 25f, 11f), new Vector3(20f, 50f, 2f));   // de x = 2,2 em diante
+        yield return OnTheWall();
+        float height = Height, before = Energy.Current;
+        input.JumpPressed = true;
+        yield return Step();
+        Assert.AreEqual(ParkourController.State.WallLeap, parkour.Current, "não saltou");
+        Assert.Less(Energy.Current, before - 5f, "o impulso não custou energia");
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        Assert.AreEqual(height + parkour.climbLeap.y, Height, 0.06f);
+        Assert.AreEqual(10f - 0.48f, Local.z, 0.04f);
+        wish = Vector3.right;
+        for (int i = 0; i < 240; i++)
+            yield return Step();
+        Assert.Less(Local.x, 1f, "passou da ponta da parede");
+        Assert.AreEqual(ParkourController.State.WallClimb, parkour.Current);
+        input.JumpPressed = true;
+        yield return Step();
+        Assert.AreEqual(ParkourController.State.WallLeap, parkour.Current, "não cruzou o vão");
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        Assert.Greater(Local.x, 2.4f, "não chegou ao outro lado");
+    }
+
+    // Subir custa energia; sem ela o corpo escorrega, e uma parede lisa nunca é escalada para sempre
+    [UnityTest]
+    public IEnumerator ClimbingRunsOutOfEnergy([Values(false, true)] bool fast)
+    {
+        Box(new Vector3(0f, 40f, 11f), new Vector3(20f, 80f, 2f));
+        yield return RunAndJump(Vector3.forward, 7f);
+        input.SprintHeld = fast;
+        float top = 0f;
+        bool slid = false;
+        for (float t = 0f; t < 45f; t += Time.deltaTime)
+        {
+            if (fast && Time.frameCount % 40 == 0)
                 input.JumpPressed = true;
             yield return Step();
-            top = Mathf.Max(top, Height);
+            top   = Mathf.Max(top, Height);
+            slid |= parkour.Current == ParkourController.State.WallSlide;
         }
-        Debug.Log($"PARKOUR parede sozinha: subiu {top:F1} m");
-        Assert.Less(top, 13f, "dá para escalar uma parede sozinha para sempre");
+        Debug.Log($"PARKOUR escalada até esgotar (Shift {fast}): subiu {top:F1} m");
+        Assert.IsTrue(slid, "nunca cansou");
+        Assert.That(top, Is.InRange(12f, 30f));
+    }
+
+    // Na beirada vale a mesma regra: só salta para fora olhando para fora; S desce para a parede
+    [UnityTest]
+    public IEnumerator LedgeLooksOutOnlyWithTheCamera()
+    {
+        Box(new Vector3(0f, 4f, 15f), new Vector3(8f, 8f, 10f));        // topo a 8 m
+        yield return RunAndJump(Vector3.forward, 7f);
+        yield return Until(ParkourController.State.LedgeHang, 6f);
+        wish = Vector3.zero;
+        input.SprintHeld = false;
+        yield return Seconds(0.5f);
+        Assert.IsTrue(Playing("P-LedgeGrab") || Playing("P-LedgeHang"));
+        LookTo(Vector3.back);
+        yield return Seconds(0.6f);
+        Assert.IsTrue(Playing("P-LedgeLook-R") || Playing("P-LedgeLook-L"), "não olhou para fora");
+        LookTo(Vector3.forward);
+        yield return Seconds(0.4f);
+        Assert.IsTrue(Playing("P-LedgeHang"), "não voltou a olhar para a parede");
+        wish = Vector3.back;
+        yield return Until(ParkourController.State.WallSlide, 0.6f);
+        yield return Seconds(0.4f);
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        Assert.AreEqual(10f - 0.48f, Local.z, 0.05f);
+        wish = Vector3.forward;
+        yield return Until(ParkourController.State.LedgeHang, 3f);
+        wish = Vector3.zero;
+        yield return Seconds(0.3f);
+        LookTo(Vector3.back);
+        yield return Seconds(0.3f);
+        input.JumpPressed = true;
+        yield return Step();
+        yield return Seconds(0.3f);
+        Assert.Less(movement.PlanarVelocity.z, -5f, "não saltou para fora");
+        yield return Seconds(2f);
+        AssertPlayable();
     }
 
     [UnityTest]
@@ -661,10 +1220,11 @@ public class ParkourPlayTests
         for (float t = 0f; t < 7f; t += Time.deltaTime)
         {
             ParkourController.State state = parkour.Current;
-            if (state == ParkourController.State.WallSlide || (state == ParkourController.State.WallRunUp && movement.PlanarVelocity.y < 1f && Time.frameCount % 20 == 0))
+            if (state == ParkourController.State.WallSlide || state == ParkourController.State.WallClimb)
             {
-                input.JumpPressed = true;
+                input.JumpPressed = true;       // vira a câmera para a outra parede e salta
                 wish = Vector3.Dot(movement.transform.forward, Vector3.forward) > 0f ? Vector3.back : Vector3.forward;
+                LookTo(wish);
             }
             yield return Step();
             top = Mathf.Max(top, Height);
@@ -748,6 +1308,7 @@ public class ParkourPlayTests
         yield return Seconds(0.25f);
         wish = Vector3.forward;
         yield return Until(ParkourController.State.WallSlide, 1.5f);
+        wish = Vector3.back;
         yield return Seconds(0.7f);
         Transform left = animator.GetBoneTransform(HumanBodyBones.LeftHand), right = animator.GetBoneTransform(HumanBodyBones.RightHand);
         Transform head = animator.GetBoneTransform(HumanBodyBones.Head), hips = animator.GetBoneTransform(HumanBodyBones.Hips);
@@ -794,6 +1355,7 @@ public class ParkourPlayTests
         yield return Seconds(0.25f);
         wish = Vector3.forward;
         yield return Until(ParkourController.State.WallSlide, 1.5f);
+        wish = Vector3.back;
         input.SprintHeld = true;
         Camera view = cam.GetComponentInChildren<Camera>();
         Transform head = animator.GetBoneTransform(HumanBodyBones.Head), foot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
@@ -824,6 +1386,9 @@ public class ParkourPlayTests
         yield return Seconds(0.25f);
         wish = Vector3.forward;
         yield return Until(ParkourController.State.WallSlide, 1.5f);
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.WallClimb, 1f);
+        LookTo(Quaternion.Euler(0f, 150f, 0f) * Vector3.forward);
         var bones = new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.Hips };
         var last  = new Vector3[bones.Length];
         float worst = 0f;
@@ -959,6 +1524,62 @@ public class ParkourPlayTests
         yield return Until(ParkourController.State.GroundSlide, 0.3f);
         input.CrouchHeld = false;
         yield return Seconds(1.2f);
+        AssertPlayable();
+    }
+
+    // C segurado no ar, muito antes do chão: chega escorregando, disparando ou só correndo, de um pulo ou de uma queda alta
+    [UnityTest]
+    public IEnumerator HoldingCrouchInTheAirSlidesOnLanding([Values(true, false)] bool sprint, [Values(0f, 7f)] float height)
+    {
+        if (height > 0f)
+        {
+            Box(new Vector3(0f, height * 0.5f, 0f), new Vector3(6f, height, 16f));
+            yield return Place(new Vector3(0f, height, 0f), Vector3.forward);
+        }
+        bool rolled = false;
+        parkour.Rolled += () => rolled = true;
+        wish = Vector3.forward;
+        input.SprintHeld = sprint;
+        while (Local.z < 6.5f)
+            yield return Step();
+        input.JumpPressed = true;
+        yield return Seconds(0.15f);
+        Assert.IsFalse(movement.IsGrounded);
+        input.CrouchPressed = input.CrouchHeld = true;
+        float air = 0f;
+        for (; air < 3f && !movement.IsGrounded; air += Time.deltaTime)
+            yield return Step();
+        Assert.Greater(air, 0.35f, "o C foi apertado perto demais do chão para o teste valer");
+        yield return Until(ParkourController.State.GroundSlide, 0.05f);
+        Assert.IsFalse(rolled, "rolou em vez de escorregar");
+        float start = Local.z;
+        yield return Seconds(0.4f);
+        Assert.AreEqual(ParkourController.State.GroundSlide, parkour.Current, "a escorregada acabou no começo");
+        Assert.Greater(Local.z - start, 2.4f, "quase não deslizou");
+        input.CrouchHeld = false;
+        yield return Seconds(1.2f);
+        AssertPlayable();
+    }
+
+    // Só a tecla ainda apertada conta, e só com o corpo em movimento
+    [UnityTest]
+    public IEnumerator LandingOnlySlidesHoldingCrouchAndMoving([Values(true, false)] bool moving)
+    {
+        wish = moving ? Vector3.forward : Vector3.zero;
+        input.SprintHeld = moving;
+        yield return Seconds(1f);
+        input.JumpPressed = true;
+        yield return Seconds(0.15f);
+        input.CrouchPressed = input.CrouchHeld = true;
+        yield return Seconds(0.1f);
+        input.CrouchHeld = !moving;     // correndo, solta o C no ar; parado, segura até o chão
+        for (float t = 0f; t < 2f; t += Time.deltaTime)
+        {
+            yield return Step();
+            Assert.AreNotEqual(ParkourController.State.GroundSlide, parkour.Current);
+        }
+        input.CrouchHeld = false;
+        yield return Seconds(0.6f);
         AssertPlayable();
     }
 
@@ -1120,7 +1741,7 @@ public class ParkourPlayTests
 
     // Dano, retrocesso e teleporte no meio de qualquer movimento devolvem o personagem inteiro
     [UnityTest]
-    public IEnumerator InterruptionsLeaveNothingBehind([Values("dano", "teleporte", "golpe")] string what)
+    public IEnumerator InterruptionsLeaveNothingBehind([Values("dano", "teleporte", "golpe")] string what, [Values(false, true)] bool climbing)
     {
         Box(new Vector3(0f, 15f, 11f), new Vector3(20f, 30f, 2f));
         foreach (bool wall in new[] { true, false })
@@ -1129,7 +1750,10 @@ public class ParkourPlayTests
             {
                 yield return Place(new Vector3(0f, 8f, 9.3f), Vector3.forward, 0);
                 wish = Vector3.forward;
-                yield return Until(ParkourController.State.WallSlide, 1.5f);
+                yield return Until(ParkourController.State.WallClimb, 1.5f);
+                if (!climbing)
+                    wish = Vector3.back;
+                yield return Until(climbing ? ParkourController.State.WallClimb : ParkourController.State.WallSlide, 0.5f);
             }
             else
             {

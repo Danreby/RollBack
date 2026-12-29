@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // Energia de combate do player (0 a 100). Uma barra só, com regras que dá para ver:
-//   gasta: bloquear um golpe (proporcional ao dano; azul custa mais) e golpe pesado;
+//   gasta: bloquear um golpe (proporcional ao dano; azul custa mais), golpe pesado e escalar;
 //   ganha: golpe leve que acerta, aparo, esquiva perfeita, troca de arma no meio da luta;
 //   sozinha: volta devagar depois de um instante sem gastar.
 // Zerou bloqueando: a guarda quebra (PlayerDefense). Golpe pesado sem energia sai mais fraco, nunca trava.
@@ -102,6 +102,9 @@ public class CombatEnergy : MonoBehaviour
         Emptied?.Invoke();
         return false;
     }
+
+    // Pendurado na parede: não gasta, mas também não volta
+    public void HoldBreath() => regenAt = Mathf.Max(regenAt, Time.time + 0.3f);
 
     public void Gain(float amount)
     {

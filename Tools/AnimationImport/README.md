@@ -8,7 +8,7 @@ combate hack'n slash e pelas reações dos bonecos de treino.
 | Asset | Origem | Licença |
 |---|---|---|
 | Universal Animation Library 1 e 2 (`UAL1_Standard.glb`, `UAL2_Source_RM.glb`): disparada, andar/correr com arma, sequências de espada leve/normal/pesada, lançador, golpe de queda, combo aéreo, investida, socos, pulo duplo e reações (lançado, golpes no ar, queda, arremesso, kip-up) | Quaternius ([quaternius.com](https://quaternius.com)), cópia pública em [Arod231/monomachia](https://github.com/Arod231/monomachia) | CC0 1.0 |
-| Mesh2Motion (`run-anime`, `run-female`, `ledge-hang`, `climb-wall`): corrida, disparada e parte do parkour | [Mesh2Motion/mesh2motion-app](https://github.com/Mesh2Motion/mesh2motion-app) | CC0 1.0 |
+| Mesh2Motion (`run-anime`, `run-female`, `ledge-hang`, `climb-wall`, `rope-swing`, `rope-hang`, `climb-pipe`): corrida, disparada e parte do parkour, incluindo o cipó | [Mesh2Motion/mesh2motion-app](https://github.com/Mesh2Motion/mesh2motion-app) | CC0 1.0 |
 | Mannequin (malha do `UAL1_Standard.glb`): corpo do jogador | Quaternius, mesma cópia pública | CC0 1.0 |
 | LowPoly Medieval Weapons (`Dagger.fbx`, `Sword_Big.fbx`): adagas e espadão | Quaternius ([quaternius.itch.io](https://quaternius.itch.io)), mesma cópia pública | CC0 1.0 |
 | Chutes `C-Chute-Alto`, `C-Chute-Costas` e `C-Chute-Giratorio` (`Assets/Animations/Combate`): captura de movimento | ACCAD, The Ohio State University, Open Motion Project ([accad.osu.edu](https://accad.osu.edu/research/motion-lab/system-data)) | CC BY 3.0 (exige crédito) |
@@ -51,7 +51,9 @@ python3 movesets.py            # medidas.json -> golpes.json (depois, na Unity: 
   ritmo) e calcula o resto a partir de `medidas.json`. A janela de acerto é o trecho em que a ponta da
   arma passa de metade da velocidade máxima; nos clipes em que ela também corre na preparação, vale a
   janela anotada em `CUTS`. Para emendar dois golpes, compara as poses e escolhe onde sair do primeiro
-  (`comboTime`) e onde entrar no segundo (`chainStart`). O resultado vai para `golpes.json`.
+  (`comboTime`) e onde entrar no segundo (`chainStart`). O campo `branches` diz qual golpe da outra
+  sequência continua a pose quando o jogador troca de botão no meio; sem ele, a troca segue do mesmo
+  ponto. O resultado vai para `golpes.json`.
 
 ## Mudar ou acrescentar um golpe
 
@@ -89,3 +91,5 @@ personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpe
 Todas têm lançador (Q), combo aéreo (clique no ar), golpe de queda (botão direito no ar) e
 investida (clique disparando). Cada uma tem também sequência com pausa depois do segundo leve,
 estocada, golpe carregado, contra-golpe, finalização, golpe ao escorregar e golpe saindo da parede.
+A Espada tem ainda o mergulho (no ar, para a frente + botão direito, com um alvo a 3 a 10 m): é o
+`slash5` inteiro, que na origem já desce avançando.
