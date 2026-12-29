@@ -730,6 +730,7 @@ public partial class PlayerCombat
             case ParkourController.State.WallSlide:
             case ParkourController.State.LedgeHang:
             case ParkourController.State.BarSwing:
+            case ParkourController.State.BarLeap:
                 return StartWallAttack(set);
             default:
                 return false;
@@ -757,7 +758,7 @@ public partial class PlayerCombat
     private bool StartWallAttack(WeaponMoveset set)
     {
         Vector3 away = Flat(parkour.LastWallNormal);
-        if (parkour.YieldedFrom == ParkourController.State.BarSwing || away.sqrMagnitude < 0.01f)
+        if (parkour.YieldedFrom == ParkourController.State.BarSwing || parkour.YieldedFrom == ParkourController.State.BarLeap || away.sqrMagnitude < 0.01f)
             away = transform.forward;
         away.Normalize();
         Health target = FindLeapTarget(away);

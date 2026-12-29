@@ -286,17 +286,30 @@ public class ParkourPlayTests
             foreach (HumanBodyBones hand in new[] { HumanBodyBones.LeftHand, HumanBodyBones.RightHand })
             {
                 Vector3 p = animator.GetBoneTransform(hand).position - Origin;
-                Assert.Less(new Vector2(p.y - 4.6f, p.z - 9f).magnitude, 0.3f, $"{hand} longe da barra ({p})");
+                Assert.Less(new Vector2(p.y - 4.6f, p.z - 9f).magnitude, 0.36f, $"{hand} longe da barra ({p})");     // do punho à barra
             }
         }
+        yield return UntilBarWindow();
         input.JumpPressed = true;
-        yield return Step();
-        yield return Step();
-        Assert.AreEqual(ParkourController.State.None, parkour.Current);
-        Assert.IsTrue(Playing("JumpFlip"));
-        yield return Until(ParkourController.State.BarSwing, 1.2f);
-        yield return Seconds(0.3f);
-        Assert.AreEqual(13.2f, Local.z, 0.1f, "não chegou à segunda barra");
+        yield return Until(ParkourController.State.BarLeap, 0.2f);
+        Assert.IsTrue(Playing("P-BarLeap"));
+        Vector3 before = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+        for (int i = 0; i < 60 && parkour.Current == ParkourController.State.BarLeap; i++)
+        {
+            yield return new WaitForEndOfFrame();
+            Vector3 hips = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+            Assert.Less((hips - before).magnitude, 0.5f, "o corpo pulou de lugar no voo");
+            before = hips;
+        }
+        Assert.AreEqual(ParkourController.State.BarSwing, parkour.Current, "não agarrou a segunda barra");
+        yield return Seconds(0.2f);
+        yield return new WaitForEndOfFrame();
+        foreach (HumanBodyBones hand in new[] { HumanBodyBones.LeftHand, HumanBodyBones.RightHand })
+        {
+            Vector3 p = animator.GetBoneTransform(hand).position - Origin;
+            Assert.Less(new Vector2(p.y - 4.9f, p.z - 13.2f).magnitude, 0.36f, $"{hand} longe da segunda barra ({p})");
+        }
+        yield return UntilBarWindow();
         input.JumpPressed = true;
         yield return Step();
         wish = Vector3.forward;
@@ -304,6 +317,264 @@ public class ParkourPlayTests
         Assert.IsTrue(movement.IsGrounded);
         Assert.Greater(Local.z, 16f, "soltou sem embalo");
         yield return Until(ParkourController.State.None, 1f);   // solta a quase 7 m, a queda termina rolando
+        AssertPlayable();
+    }
+
+    private IEnumerator UntilBarWindow()
+    {
+        for (int i = 0; i < 180 && !(parkour.InBarWindow && parkour.BarAngle > 30f); i++)
+            yield return Step();
+        Assert.IsTrue(parkour.InBarWindow, "o balanço não chegou à hora de soltar");
+    }
+
+    // Pendura na barra e espera o balanço da chegada morrer
+    private IEnumerator HangStill()
+    {
+        Bar(new Vector3(0f, 4.6f, 9f));
+        yield return RunAndJump(Vector3.forward, 6.4f);
+        yield return Until(ParkourController.State.BarSwing, 1f);
+        wish = Vector3.zero;
+        float before = parkour.BarAmplitude;
+        yield return Seconds(7f);
+        Assert.AreEqual(ParkourController.State.BarSwing, parkour.Current);
+        Assert.Less(parkour.BarAmplitude, 12f, $"solto, o balanço não morreu (chegou com {before:F0} graus)");
+    }
+
+    // Balançar é alternar W e S no ritmo; segurar uma tecla só não mantém o balanço
+    [UnityTest]
+    public IEnumerator BarSwingNeedsBothKeys()
+    {
+        yield return HangStill();
+        float top = 0f;
+        wish = Vector3.forward;
+        for (int i = 0; i < 300; i++)
+        {
+            yield return Step();
+            top = Mathf.Max(top, parkour.BarAmplitude);
+        }
+        Assert.Less(top, 32f, "segurar W sozinho balançou demais");
+        Assert.Less(parkour.BarAmplitude, 14f, "segurar W manteve o balanço");
+
+        // Quem joga reage à virada com um pequeno atraso
+        bool forward = true;
+        int late = 0;
+        for (int i = 0; i < 270; i++)
+        {
+            late    = parkour.BarGoingForward == forward ? 0 : late + 1;
+            forward = late > 7 ? parkour.BarGoingForward : forward;
+            wish    = forward ? Vector3.forward : Vector3.back;
+            yield return Step();
+        }
+        Assert.Greater(parkour.BarAmplitude, 50f, "W e S no ritmo não embalaram");
+        wish = Vector3.forward;
+        yield return UntilBarWindow();
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 0.3f);
+        Assert.Greater(movement.PlanarVelocity.magnitude, 6f, "o balanço feito na mão não virou velocidade");
+    }
+
+    // Com qualquer balanço o Espaço solta: parado na hora, balançando pouco na primeira subida
+    [UnityTest]
+    public IEnumerator BarAlwaysLetsGo()
+    {
+        yield return HangStill();
+        wish = Vector3.forward;
+        yield return Seconds(0.5f);
+        wish = Vector3.zero;
+        input.JumpPressed = true;
+        yield return Until(ParkourController.State.None, 1.6f);
+        yield return Seconds(1.5f);
+        Assert.IsTrue(movement.IsGrounded);
+        AssertPlayable();
+    }
+
+    // Joelho só dobra para trás: vale parado, balançando e voando para a outra barra
+    [UnityTest]
+    public IEnumerator BarPoseIsAnatomical()
+    {
+        Bar(new Vector3(0f, 4.6f, 14f));
+        yield return HangStill();
+        float worst = 180f;
+        string where = "";
+        bool leaped = false;
+        for (int i = 0; i < 420 && !(leaped && parkour.Current == ParkourController.State.BarSwing); i++)
+        {
+            wish = parkour.BarGoingForward ? Vector3.forward : Vector3.back;
+            if (i > 270 && parkour.InBarWindow && parkour.BarAngle > 30f)
+                input.JumpPressed = true;
+            leaped |= parkour.Current == ParkourController.State.BarLeap;
+            yield return Step();
+            yield return new WaitForEndOfFrame();
+            foreach (bool left in new[] { true, false })
+            {
+                float knee = Bend(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg, left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg,
+                                  left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                if (knee < worst)
+                {
+                    worst = knee;
+                    where = $"{parkour.Current} {parkour.BarAngle:F0} graus, quadro {i}";
+                }
+            }
+        }
+        Assert.IsTrue(leaped, "não chegou a voar para a outra barra");
+        Assert.AreEqual(ParkourController.State.BarSwing, parkour.Current, "S apertado no voo derrubou da segunda barra");
+        Assert.Greater(worst, -3f, "joelho dobrado para a frente em " + where);
+    }
+
+    // Dobra da junta do meio, em graus: positiva quando o osso de baixo vai para trás do de cima
+    private float Bend(HumanBodyBones top, HumanBodyBones middle, HumanBodyBones end)
+    {
+        Vector3 a = animator.GetBoneTransform(top).position, b = animator.GetBoneTransform(middle).position, c = animator.GetBoneTransform(end).position;
+        Vector3 upper = movement.transform.InverseTransformDirection(b - a), lower = movement.transform.InverseTransformDirection(c - b);
+        return Vector3.Angle(upper, lower) * Mathf.Sign(upper.y * lower.z - upper.z * lower.y);
+    }
+
+    // A barra devolve a velocidade da chegada, e a hora de soltar faz diferença
+    [UnityTest]
+    public IEnumerator BarReleaseRewardsTiming()
+    {
+        Bar(new Vector3(0f, 4.6f, 9f));
+        Bar(new Vector3(20f, 4.6f, 9f));
+        var momentum = movement.GetComponent<Momentum>();
+        var speed    = new float[2];
+        var gained   = new float[2];
+        for (int late = 0; late < 2; late++)
+        {
+            yield return Place(new Vector3(20f * late, 0f, -8f), Vector3.forward);
+            momentum.Clear();
+            wish = Vector3.forward;
+            input.SprintHeld = true;
+            for (int i = 0; i < 200 && Local.z < 5.9f; i++)
+                yield return Step();
+            float arrival = movement.PlanarVelocity.magnitude;
+            input.JumpPressed = true;
+            yield return Until(ParkourController.State.BarSwing, 1f);
+            if (late == 0)
+                yield return UntilBarWindow();
+            else
+                for (int i = 0; i < 200 && !(Seen(parkour.BarAngle) && parkour.BarAngle < 26f && parkour.BarAngle > 14f); i++)
+                    yield return Step();
+            float before = momentum.Amount;
+            input.JumpPressed = true;
+            yield return Until(ParkourController.State.None, 0.3f);
+            speed[late]  = movement.PlanarVelocity.magnitude;
+            gained[late] = momentum.Amount - before;
+            if (late == 0)
+                Assert.Greater(speed[0], arrival * 0.95f, "a barra comeu a velocidade da corrida");
+        }
+        Assert.Greater(speed[0], speed[1] + 1f, "soltar na hora exata não rende mais velocidade");
+        Assert.Greater(gained[0], gained[1] + 0.05f, "soltar na hora exata não rende mais embalo");
+    }
+
+    private float lastBarAngle;
+    private bool Seen(float angle)      // já voltando: o ângulo diminuiu desde a última leitura
+    {
+        bool back = angle < lastBarAngle;
+        lastBarAngle = angle;
+        return back;
+    }
+
+    // Embalo: a disparada sozinha enche só o começo, e com a barra cheia corre mais, pula mais alto e se perde parando
+    [UnityTest]
+    public IEnumerator MomentumChangesTheRun()
+    {
+        var momentum = movement.GetComponent<Momentum>();
+        wish = Vector3.forward;
+        input.SprintHeld = true;
+        yield return Seconds(6f);
+        float alone = movement.PlanarVelocity.magnitude;
+        Assert.LessOrEqual(momentum.Amount, momentum.runningLimit + 0.01f, "correr sozinho encheu a barra");
+        Assert.Greater(momentum.Amount, 0.1f, "a disparada não rende embalo");
+        foreach (string move in new[] { "a", "b", "c", "d" })
+            momentum.Gain(move, 0.25f);
+        Assert.IsTrue(momentum.IsFull);
+        yield return Seconds(1.2f);
+        float rushing = movement.PlanarVelocity.magnitude;
+        Assert.Greater(rushing, alone + 1.8f, "embalo cheio não deixa correr mais");
+        input.SprintHeld = false;
+        yield return Seconds(0.25f);
+        Assert.Greater(movement.PlanarVelocity.magnitude, rushing - 4f, "soltar o Shift matou a velocidade de uma vez");
+        wish = Vector3.zero;
+        yield return Seconds(4f);
+        Assert.Less(momentum.Amount, 0.05f, "parado, o embalo não some");
+    }
+
+    [UnityTest]
+    public IEnumerator MomentumRewardsVarietyAndIsLostOnHit()
+    {
+        var momentum = movement.GetComponent<Momentum>();
+        momentum.Clear();
+        momentum.Gain("Barra", 0.2f);
+        float first = momentum.Amount;
+        momentum.Gain("Barra", 0.2f);
+        Assert.Less(momentum.Amount - first, 0.15f, "repetir o mesmo movimento rende o mesmo");
+        momentum.Gain("Obstáculo", 0.5f);
+        float before = momentum.Amount;
+        combat.GetComponent<Health>().TakeDamage(new DamageInfo { amount = 1f, direction = Vector3.forward, point = movement.transform.position + Vector3.up });
+        Assert.Less(momentum.Amount, before - 0.3f, "apanhar não tira embalo");
+        yield return Seconds(0.2f);
+    }
+
+    // Correndo, cada arma tem o seu lugar, e o braço esquerdo balança solto como na corrida desarmada
+    [UnityTest]
+    public IEnumerator WeaponsAreCarriedNaturallyWhileRunning([Values("Sword", "Espada Longa", "Espadao")] string weaponName)
+    {
+        foreach (WeaponPickup pickup in Object.FindObjectsByType<WeaponPickup>(FindObjectsSortMode.None))
+            if (pickup.name == weaponName)
+                pickup.Equip(combat);
+        wish = Vector3.forward;
+        yield return Seconds(1.6f);
+        Transform left  = animator.GetBoneTransform(HumanBodyBones.LeftHand), right = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        Transform chest = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        float nearest = 9f, farthest = -9f, lowest = 9f;
+        for (int i = 0; i < 60; i++)
+        {
+            ApplyWish();
+            yield return new WaitForEndOfFrame();
+            float z  = movement.transform.InverseTransformPoint(left.position).z;
+            nearest  = Mathf.Min(nearest, z);
+            farthest = Mathf.Max(farthest, z);
+            Vector3 blade = movement.transform.InverseTransformDirection(combat.Weapon.GripAxisWorld);
+            Vector3 hand  = movement.transform.InverseTransformPoint(right.position);
+            lowest = Mathf.Min(lowest, hand.y + blade.y * 1.2f);
+            Assert.Less(blade.z, -0.5f, "a lâmina não aponta para trás");
+            if (weaponName == "Sword")
+                Assert.Less(right.position.y, chest.position.y - 0.4f, "a katana deveria ir baixa");
+            else
+                Assert.Greater(right.position.y, chest.position.y - 0.3f, "a espada grande deveria ir no ombro");
+        }
+        Assert.Greater(farthest - nearest, 0.35f, "o braço livre não balança");
+        Assert.Greater(lowest, 0.05f, "a lâmina arrasta no chão");
+        wish = Vector3.zero;
+        yield return Seconds(1.5f);
+        Assert.Less(animator.GetComponent<MotionMatchingLocomotion>().CarryWeight, 0.05f, "parado, a arma não voltou para a guarda");
+    }
+
+    // Quem aperta Espaço várias vezes contra a parede quer subir: nada disso pode jogar o personagem para trás
+    [UnityTest]
+    public IEnumerator SpaceAgainstTheWallNeverKicksBack()
+    {
+        Box(new Vector3(0f, 2.75f, 12f), new Vector3(12f, 5.5f, 4f));       // face em z = 10
+        int kicks = 0;
+        parkour.WallJumped += () => kicks++;
+        foreach (int every in new[] { 7, 13, 19, 26 })
+        {
+            yield return Place(new Vector3(0f, 0f, 4f), Vector3.forward);
+            wish = Vector3.forward;
+            for (int i = 0; i < 60 && Local.z < 8.6f; i++)
+                yield return Step();
+            for (int i = 0; i < 200 && Height < 5.45f; i++)
+            {
+                if (i % every == 0)
+                    input.JumpPressed = true;
+                yield return Step();
+            }
+            Assert.AreEqual(0, kicks, $"chutou a parede apertando a cada {every} quadros");
+            Assert.Greater(Height, 5.4f, $"não subiu apertando a cada {every} quadros");
+        }
+        wish = Vector3.zero;
+        yield return Until(ParkourController.State.None, 1.5f);
+        yield return Seconds(0.5f);
         AssertPlayable();
     }
 
@@ -935,7 +1206,7 @@ public class ParkourPlayTests
     public IEnumerator PoseStaysContinuousThroughAChain()
     {
         Box(new Vector3(1.6f, 4f, 16f), new Vector3(1f, 8f, 26f));
-        Box(new Vector3(-4f, 2.25f, 42f), new Vector3(16f, 4.5f, 12f));
+        Box(new Vector3(-4f, 2.9f, 42f), new Vector3(16f, 5.8f, 12f));
         var bones = new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.Hips };
         var last  = new Vector3[bones.Length];
         float worst = 0f;

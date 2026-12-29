@@ -163,8 +163,10 @@ public class BodyFollowThrough : MonoBehaviour
         {
             if (state == ParkourController.State.WallSlide || state == ParkourController.State.WallRunUp)
                 Kick(transform.forward, 90f);
-            else if (state == ParkourController.State.LedgeHang || state == ParkourController.State.BarSwing)
+            else if (state == ParkourController.State.LedgeHang)
                 Kick(transform.forward, 130f);
+            else if (state == ParkourController.State.BarSwing)
+                Kick(transform.forward, 60f);
             lastState = state;
         }
 

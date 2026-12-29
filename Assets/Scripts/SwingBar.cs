@@ -47,8 +47,9 @@ public class SwingBar : MonoBehaviour
     }
 
     // A próxima barra no rumo do balanço
-    public static bool FindAhead(SwingBar from, Vector3 point, Vector3 forward, float maxDistance, out Vector3 next)
+    public static bool FindAhead(SwingBar from, Vector3 point, Vector3 forward, float maxDistance, out SwingBar bar, out Vector3 next)
     {
+        bar  = null;
         next = Vector3.zero;
         float best = maxDistance;
         foreach (SwingBar candidate in active)
@@ -63,9 +64,10 @@ public class SwingBar : MonoBehaviour
             if (distance < 1.5f || distance >= best || Mathf.Abs(rise) > 1.5f || Vector3.Dot(path / distance, forward) < 0.85f)
                 continue;
             best = distance;
+            bar  = candidate;
             next = p;
         }
-        return best < maxDistance;
+        return bar != null;
     }
 
     private void OnDrawGizmos()

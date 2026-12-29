@@ -115,6 +115,8 @@ public class CombatAudio : MonoBehaviour
             parkour.Rolled       += OnRoll;
             parkour.Vaulted      += OnRoll;
             parkour.FullyCharged += OnFullyCharged;
+            parkour.WallStepped  += OnWallJump;
+            parkour.BarReleased  += OnBarReleased;
         }
         if (animationEvents != null)
             animationEvents.Footstep += OnFootstep;
@@ -156,6 +158,8 @@ public class CombatAudio : MonoBehaviour
             parkour.Rolled       -= OnRoll;
             parkour.Vaulted      -= OnRoll;
             parkour.FullyCharged -= OnFullyCharged;
+            parkour.WallStepped  -= OnWallJump;
+            parkour.BarReleased  -= OnBarReleased;
         }
         if (animationEvents != null)
             animationEvents.Footstep -= OnFootstep;
@@ -181,9 +185,10 @@ public class CombatAudio : MonoBehaviour
         // Começa um pouco acima da corrida e sobe até a velocidade máxima da disparada
         float speed  = movement.PlanarVelocity.magnitude;
         float amount = Mathf.InverseLerp(movement.moveSpeed * 1.1f, movement.sprintTopSpeed, speed);
+        float rush   = Mathf.InverseLerp(movement.sprintTopSpeed, movement.sprintTopSpeed + 4f, speed); // acima do limite, só com embalo
         float blend  = 1f - Mathf.Exp(-5f * Time.deltaTime);
-        windSource.volume = Mathf.Lerp(windSource.volume, amount * amount * windVolume * volume, blend);
-        windSource.pitch  = Mathf.Lerp(windSource.pitch, 0.75f + 0.5f * amount, blend);
+        windSource.volume = Mathf.Lerp(windSource.volume, amount * amount * (1f + 0.6f * rush) * windVolume * volume, blend);
+        windSource.pitch  = Mathf.Lerp(windSource.pitch, 0.75f + 0.5f * amount + 0.25f * rush, blend);
         if (windSource.volume > 0.002f && !windSource.isPlaying)
             windSource.Play();
         else if (windSource.volume <= 0.002f && windSource.isPlaying)
@@ -246,6 +251,12 @@ public class CombatAudio : MonoBehaviour
 
     private void OnGrab() => Play(movementSource, land, 0.4f, 1.4f);
     private void OnRoll() => Play(source, dodge, 0.25f, 0.85f);
+    private void OnBarReleased(bool exact)
+    {
+        if (exact)
+            Play(interfaceSource, lockOn, 0.3f, 1.25f);
+    }
+
     private void OnFullyCharged() => Play(interfaceSource, lockOn, 0.25f, 0.7f);
     private void OnFootstep() => Play(movementSource, step, footstepVolume, Random.Range(0.85f, 1.15f));
     private void OnLanded(float impact) => Play(movementSource, land, footstepVolume * Mathf.Clamp01(impact / 10f) * 2.5f, Random.Range(0.9f, 1.05f));

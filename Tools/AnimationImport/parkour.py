@@ -740,45 +740,100 @@ def ledge_drop(fig):
 
 # ---------------------------------------------------------------- barra
 
-BAR_FRAMES, BAR_SWING = 46, 52
+BAR_FRAMES, BAR_SWING, BAR_ARM = 46, 52, 0.91
 
 
-def bar_swing(fig):
+# Dobra do quadril (+ = coxa à frente do tronco) e do joelho (só para trás), por fase do balanço em graus:
+# 0 embaixo indo para a frente, 90 no alto da frente, 180 embaixo voltando, 270 no alto de trás
+BAR_HIPS = {'kick': [(0, -14), (40, 14), (80, 45), (108, 44), (145, 18), (180, 2), (225, -16), (265, -12), (315, -6)],
+            'loose': [(0, -9), (60, 3), (110, 11), (180, 7), (240, -4), (300, -10)]}
+BAR_KNEES = {'kick': [(0, 24), (40, 36), (75, 14), (100, 10), (150, 18), (200, 32), (245, 62), (285, 58), (330, 36)],
+             'loose': [(0, 20), (90, 14), (180, 26), (270, 34)]}
+
+
+def bar_swing(fig, style='kick', swing=None):
     """Um ciclo do balanço, fase 0 = embaixo indo para a frente. O corpo é um chicote: braços, tronco e pernas passam pelo
-    mesmo arco, cada um com mais atraso. Embaixo as pernas ainda vêm atrás (corpo em arco); na subida da frente elas chutam
-    e o corpo fecha; na volta estendem, e atrás os joelhos dobram para juntar o próximo impulso."""
-    n = BAR_FRAMES
+    mesmo arco, cada um com mais atraso. 'kick' é quem se impulsiona: embaixo as pernas ainda vêm atrás, na subida da frente
+    elas chutam e o corpo fecha, na volta o quadril estende e os calcanhares vão para trás. 'loose' só se deixa levar."""
+    n, swing = BAR_FRAMES, BAR_SWING if swing is None else swing
     pivot = np.array([0.0, HANG, 0.0])
     frames, last = [], {'HandL': np.ones(n), 'HandR': np.ones(n), 'FootL': np.zeros(n), 'FootR': np.zeros(n)}
     down = lambda deg: np.array([0.0, -np.cos(np.radians(deg)), np.sin(np.radians(deg))])
-    # dobra do quadril (+ = pernas à frente do tronco), por fase
-    pike = Track([(0, -20.0), (6, 4.0), (11, 44.0), (17, 40.0), (24, 10.0), (31, -6.0), (38, -14.0)], n - 1)
-    knee = {'L': Track([(0, 26.0), (6, 40.0), (12, 10.0), (18, 6.0), (26, 14.0), (34, 58.0), (40, 48.0)], n - 1),
-            'R': Track([(0, 44.0), (7, 54.0), (14, 16.0), (20, 8.0), (28, 24.0), (36, 78.0), (42, 64.0)], n - 1)}
+    turns = lambda keys: Track([(d / 360 * (n - 1), float(v)) for d, v in keys], n - 1)
+    kick, hip, knee = float(style == 'kick'), turns(BAR_HIPS[style]), turns(BAR_KNEES[style])
     for i in range(n):
         a = 2 * np.pi * i / (n - 1)
-        arm, body = BAR_SWING * np.sin(a), BAR_SWING * 0.94 * np.sin(a - 0.24)
-        pull = 0.05 * np.cos(a - 0.5) ** 2 * (np.cos(a) > 0)        # encolhe os braços no embalo da frente
-        shoulder = pivot + down(arm) * (0.81 - pull)
+        arm, body = swing * np.sin(a), swing * 0.94 * np.sin(a - 0.24)
+        pull = kick * 0.07 * np.cos(a - 0.5) ** 2 * (np.cos(a) > 0)     # encolhe os braços no embalo da frente
+        shoulder = pivot + down(arm) * (BAR_ARM - pull)
         hips = shoulder + down(body) * 0.66
-        hips[0] = 0.03 * np.sin(a + 0.6)
-        c = dict(hips=hips, chest=(-body - 5 * np.cos(a), 7 * np.sin(a - 0.4), 3 * np.sin(a)), pelvis=(-body - 0.45 * pike(i)[0], -6 * np.sin(a - 0.7), -4 * np.sin(a - 0.3)),
-                 head=(-0.55 * body - 6 + 20 * np.sin(a - 1.0), 4 * np.sin(a), 0))
+        hips[0] = 0.02 * np.sin(a + 0.6)
+        # a bacia acompanha um terço da dobra do quadril, como na coluna de verdade; o resto é da coxa
+        c = dict(hips=hips, chest=(-body - 5 * kick * np.cos(a), 4 * np.sin(a - 0.4), 2 * np.sin(a)),
+                 pelvis=(-body - 0.33 * hip(i)[0], -4 * np.sin(a - 0.7), -2 * np.sin(a - 0.3)),
+                 head=(-0.55 * body - 4 + 12 * np.sin(a - 1.0), 3 * np.sin(a), 0))
         for s, k in (('L', -1.0), ('R', 1.0)):
-            late = i - (1.6 if s == 'R' else 0.0)
+            late = i - (1.4 if s == 'R' else 0.0)
             # a palma olha para a frente, os dedos fecham por cima da barra; o punho acompanha metade do balanço
             up, front = -down(arm * 0.8), np.cross(RIGHT, -down(arm * 0.8))
             hand = pivot + np.array([k * 0.25, 0.0, 0.0]) - front * 0.02
-            c.update({f'hand_{s}': tuple(hand), f'grip_{s}': (*(up + [k * 0.05, 0, 0]), *front), f'plant_{s}': 1.0, f'curl_{s}': 1.0, f'elbow_{s}': (k, -0.15, -0.5)})
-            leg = body + pike(late)[0] * 1.05 + (4 if s == 'L' else -5)
-            bend = knee[s](late)[0]
+            # pendurado pela frente, o cotovelo dobra para fora e um pouco à frente
+            c.update({f'hand_{s}': tuple(hand), f'grip_{s}': (*(up + [k * 0.05, 0, 0]), *front), f'plant_{s}': 1.0, f'curl_{s}': 1.0, f'elbow_{s}': (k, 0.0, 0.3)})
+            leg = body + hip(late)[0] + (3 if s == 'L' else -3)
+            bend = max(6.0, knee(late)[0] + (0 if s == 'L' else 6))
             thigh, calf = down(leg), down(leg - bend)
             socket = hips + facing(*c['pelvis']) @ (fig.P[f'B_{s}_Thigh'] - fig.P['B_Pelvis'])
-            ankle = socket + thigh * fig.leg[s][0] + calf * fig.leg[s][1] * 0.995 + np.array([k * 0.05, 0, 0])
-            c.update({f'air_{s}': tuple(facing(*c['pelvis']).T @ (ankle - hips)), f'knee_{s}': tuple(np.array([k * 0.15, 0, 0]) + np.cross(thigh, RIGHT) * -1), f'point_{s}': 48.0 - 0.2 * bend})
-        frames.append(fig.pose(c))
+            ankle = socket + thigh * fig.leg[s][0] + calf * fig.leg[s][1] + np.array([k * 0.03, 0, 0])
+            # o joelho aponta para a frente da coxa: a canela só dobra para trás
+            c.update({f'air_{s}': tuple(facing(*c['pelvis']).T @ (ankle - hips)), f'knee_{s}': tuple(np.cross(thigh, RIGHT) + np.array([k * 0.12, 0, 0])), f'point_{s}': 40.0 - 0.2 * bend})
+        p = fig.pose(c)
+        # sem a folga que a Figure guarda no fim do alcance: braço que segura o peso e perna que chuta quase esticam
+        for s, k in (('L', -1.0), ('R', 1.0)):
+            grip = np.array(c[f'grip_{s}'])
+            fingers = grip[:3] / np.linalg.norm(grip[:3])
+            p.hand(s, np.array(c[f'hand_{s}']) - fingers * fig.PALM - grip[3:] * fig.THICK, c[f'elbow_{s}'])
+            p.foot(s, hips + facing(*c['pelvis']) @ np.array(c[f'air_{s}']), c[f'knee_{s}'])
+        frames.append(p)
     frames[-1] = frames[0].copy()
     return frames, last
+
+
+BAR_BODY, BAR_CATCH = BAR_ARM + 0.66, -38                     # da barra ao quadril e ângulo em que agarra a seguinte (ParkourController.cs)
+
+
+def bar_leap(fig):
+    """De uma barra para a outra. O quadro segue o voo (ParkourPhase): sai estendido com os braços ainda para trás, na barra;
+    recolhe as pernas no alto, uma mais que a outra, e abre os braços para a frente até as mãos chegarem na próxima.
+    As pontas são o próprio balanço, no ângulo em que se solta e no ângulo em que se agarra, então nada salta na emenda."""
+    n, swing = 25, bar_swing(fig)[0]
+
+    def hanging(degrees):
+        """Pose do balanço neste ângulo, indo para a frente, com o quadril onde ele fica quando a raiz acompanha o corpo."""
+        a = np.radians(degrees)
+        phase = np.arcsin(np.clip(degrees / BAR_SWING, -1, 1)) / (2 * np.pi) % 1
+        return at(swing, phase * (BAR_FRAMES - 1)).move(y=-BAR_BODY * (1 - np.cos(a)), z=-BAR_BODY * np.sin(a))
+
+    first, last = hanging(40), hanging(BAR_CATCH)
+    out = []
+    for i in range(n):
+        t = i / (n - 1)
+        p = blend(first, last, smooth(0.0, 1.0, t))
+        tuck = np.sin(np.pi * smooth(0.0, 0.94, t)) ** 1.3          # sobe rápido, abre um pouco antes de agarrar
+        p.spin('B_Pelvis', RIGHT, 16 * tuck).spin('B_Spine1', RIGHT, 20 * tuck).spin('B_Head', RIGHT, -26 * tuck + 8 * t)
+        P = p.fk()[1]
+        for s, k, high in (('L', -1.0, 1.0), ('R', 1.0, 0.72)):
+            lag = np.sin(np.pi * smooth(0.0 if s == 'L' else 0.06, 0.9 if s == 'L' else 1.0, t)) ** 1.2
+            hip = P[f'B_{s}_Thigh']
+            folded = hip + np.array([k * 0.05, -0.52, 0.30 if s == 'L' else 0.12])
+            ankle = P[f'B_{s}_Foot'] * (1 - lag * high) + folded * (lag * high)
+            p.foot(s, ankle, np.cross((ankle - hip) / np.linalg.norm(ankle - hip), RIGHT) + [k * 0.2, 0, 0])     # joelho sempre à frente da coxa
+            # os cotovelos dobram ao passar por cima da cabeça: mãos perto do corpo, depois esticam para a barra
+            arc = np.sin(np.pi * smooth(0.02 if s == 'L' else 0.0, 0.96 if s == 'L' else 0.88, t))
+            shoulder = P[f'B_{s}_UpperArm']
+            near = shoulder + np.array([k * 0.16, 0.30, 0.34])
+            p.hand(s, P[f'B_{s}_Hand'] * (1 - 0.8 * arc) + near * (0.8 * arc), (k, -0.5, -0.1))
+        out.append(p)
+    return out, None
 
 
 # ---------------------------------------------------------------- pulo carregado
@@ -1048,6 +1103,9 @@ def build(lib):
     clips['P-WallSlideIn'] = (wall_slide_in(fig)[0], False)
     clips['P-WallKick'] = (wall_kick(fig)[0], False)
     clips['P-BarSwing'] = (bar_swing(fig)[0], True)
+    clips['P-BarSwing-Loose'] = (bar_swing(fig, 'loose')[0], True)
+    clips['P-BarHang'] = (bar_swing(fig, 'loose', 0.0)[0], True)
+    clips['P-BarLeap'] = (bar_leap(fig)[0], False)
     return clips
 
 

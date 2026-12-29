@@ -15,7 +15,7 @@ using UnityEngine;
 [RequireComponent(typeof(ThirdPersonController))]
 public class ParkourController : MonoBehaviour
 {
-    public enum State { None, WallRun, WallRunUp, WallSlide, LedgeHang, LedgeClimb, Mantle, Vault, GroundSlide, Charging, LandRoll, HeroLand, LedgeHop, BarSwing, SoftLand }
+    public enum State { None, WallRun, WallRunUp, WallSlide, LedgeHang, LedgeClimb, Mantle, Vault, GroundSlide, Charging, LandRoll, HeroLand, LedgeHop, BarSwing, SoftLand, BarLeap }
 
     [Header("Corrida na parede")]
     [Tooltip("Velocidade mínima (m/s) para grudar na parede")]
@@ -32,6 +32,8 @@ public class ParkourController : MonoBehaviour
     [Header("Subir correndo e deslizar")]
     public float wallUpSpeed = 8.5f;
     public float wallUpGravity = -14f;
+    [Tooltip("Velocidade (m/s) a mais na subida para quem chega na velocidade máxima")]
+    public float wallUpCarry = 2.6f;
     [Tooltip("Velocidade (m/s) em que o personagem escorrega pela parede")]
     public float wallSlideSpeed = 2.8f;
     [Tooltip("Velocidade (m/s) do deslize segurando Shift")]
@@ -66,10 +68,22 @@ public class ParkourController : MonoBehaviour
     [Header("Barras")]
     [Tooltip("Distância horizontal (m) em que as mãos alcançam a barra")]
     public float barReach = 0.95f;
-    [Tooltip("Velocidade para a frente (m/s) ao soltar: na hora errada e no melhor ponto do balanço")]
-    public Vector2 barReleaseSpeed = new Vector2(5f, 11f);
-    [Tooltip("Altura (m) ganha ao soltar: na hora errada e no melhor ponto do balanço")]
+    [Tooltip("Gravidade do balanço: maior = mais rápido")]
+    public float barGravity = 44f;
+    [Tooltip("Força de cada impulso, W indo para a frente e S voltando (parte da gravidade)")]
+    public float barPump = 0.19f;
+    [Tooltip("Quanto o balanço perde por segundo sem impulso")]
+    public float barDrag = 0.62f;
+    [Tooltip("Amplitude máxima (graus)")]
+    public float barMaxAmplitude = 78f;
+    [Tooltip("Ângulo (graus à frente da vertical) em que soltar rende o máximo: começo e fim")]
+    public Vector2 barWindow = new Vector2(24f, 64f);
+    [Tooltip("Parte da velocidade de chegada que volta ao soltar: na hora errada e na hora certa")]
+    public Vector2 barKeepSpeed = new Vector2(0.65f, 1.08f);
+    [Tooltip("Altura (m) ganha ao soltar: na hora errada e na hora certa")]
     public Vector2 barReleaseHeight = new Vector2(1f, 2.4f);
+    [Tooltip("Distância máxima (m) até a barra seguinte para o salto ser medido para ela")]
+    public float barLeapReach = 7.5f;
 
     [Header("Escorregar")]
     public float slideMinSpeed = 8.5f;
@@ -97,12 +111,17 @@ public class ParkourController : MonoBehaviour
     private const float SlideExitTime = 0.42f;
     private const float WallRunClipSpeed = 7.9f;    // m/s da passada do clipe em velocidade normal
     private const float ShimmyClipSpeed  = 1.2f;
-    private const float HopTime = 0.70f, CornerTime = 0.55f, BarPeriod = 1.5f, SoftLandTime = 0.40f;
+    private const float HopTime = 0.70f, CornerTime = 0.55f, SoftLandTime = 0.40f;
+
+    private const float BarBody = 1.57f, BarClipSwing = 52f;    // da barra ao quadril (m) e amplitude do clipe (graus)
+    private const float BarCatch = -38f;                        // ângulo em que as mãos chegam à barra seguinte
 
     private static readonly int SpeedHash = Animator.StringToHash("ParkourSpeed");
     private static readonly int PhaseHash = Animator.StringToHash("ParkourPhase"); // quadro do voo e do balanço na barra
     private static readonly int SideHash  = Animator.StringToHash("ParkourSide");  // deslize: -1 esquerda, 1 direita
     private static readonly int FastHash  = Animator.StringToHash("ParkourFast");  // deslize: 1 com o Shift
+    private static readonly int SwingHash = Animator.StringToHash("ParkourSwing"); // barra: 0 pendurado parado, 1 balanço inteiro
+    private static readonly int KickHash  = Animator.StringToHash("ParkourKick");  // barra: 1 impulsionando com as pernas
 
     private ThirdPersonController movement;
     private CharacterController capsule;
@@ -112,6 +131,7 @@ public class ParkourController : MonoBehaviour
     private AnimationEventSink steps;
     private MotionMatchingLocomotion locomotion;
     private ParkourSensor sensor;
+    private Momentum momentum;
 
     private State state;
     private float stateTime;
@@ -121,9 +141,11 @@ public class ParkourController : MonoBehaviour
     private Vector3 wallNormal, wallPoint;
     private Vector3 along;
     private float runSpeed, vertical, side;       // side: -1 parede à esquerda, 1 à direita
+    private bool wallKicked;                      // já deu a passada extra (pulo duplo) nesta subida
     private float lostTime, releasedTime, stepTimer;
     private Vector3 lastWallNormal, lastWallPoint;
     private bool hasLastWall, usedWallUp;
+    private float carried;                       // velocidade (m/s) com que chegou: volta na saída da parede, da beirada ou da barra
     private Vector3 jumpWallNormal, jumpWallPoint;  // parede do último salto
     private bool hasJumpWall;
     private float coyoteUntil = -1f, jumpBufferedUntil = -1f, crouchBufferedUntil = -1f, grabReadyTime, airborneSince;
@@ -139,7 +161,15 @@ public class ParkourController : MonoBehaviour
     private ParkourSensor.Ledge hopTarget;
     private SwingBar bar;
     private Vector3 barPoint, barForward;
-    private float barPhase;
+    private float barAngle, barSpin;             // pêndulo: graus à frente da vertical e graus por segundo
+    private Vector3 barOffset;                   // do corpo até o balanço no instante da pegada, some em um décimo
+    private bool barQueued, barExact;
+    private int barStroke;                       // para onde o direcional empurra: 1 frente (W), -1 trás (S), 0 solto
+    private bool barWorked, barSpent;            // o impulso já pegou o corpo indo para o lado dele / já acabou
+    private float barEffort, barView = 1f, barWay = 1f;
+    private SwingBar leapBar;
+    private Vector3 leapPoint, leapVelocity;
+    private float leapTime;
     private float droppedUntil = -1f, droppedHeight;    // beirada que acabou de soltar: só vale agarrar mais embaixo
     private bool vaultMirrored;
     private bool vaultKong;                  // mergulho com as duas mãos: a arma vai para as costas
@@ -155,9 +185,9 @@ public class ParkourController : MonoBehaviour
     public State Current => state;
     public bool IsActive => state != State.None;
     // Preso a um trajeto (subindo, passando por cima) ou pendurado: não dá para largar no meio nem apanhar
-    public bool IsCommitted => state == State.LedgeHang || state == State.LedgeHop || state == State.LedgeClimb || state == State.Mantle || state == State.Vault || state == State.BarSwing;
+    public bool IsCommitted => state == State.LedgeHang || state == State.LedgeHop || state == State.LedgeClimb || state == State.Mantle || state == State.Vault || state == State.BarSwing || state == State.BarLeap;
     // As mãos vão para a parede ou para a beirada: a arma fica nas costas
-    public bool NeedsHands => state == State.LedgeHang || state == State.LedgeHop || state == State.BarSwing || state == State.LedgeClimb || state == State.Mantle || state == State.WallRunUp || state == State.WallSlide || (state == State.Vault && vaultKong);
+    public bool NeedsHands => state == State.LedgeHang || state == State.LedgeHop || state == State.BarSwing || state == State.BarLeap || state == State.LedgeClimb || state == State.Mantle || state == State.WallRunUp || state == State.WallSlide || (state == State.Vault && vaultKong);
     // Mãos apoiadas agora: o balanço do corpo (BodyFollowThrough) não pode tirá-las do lugar
     public bool HandsPlanted => state == State.LedgeHang || state == State.BarSwing || state == State.WallSlide || state == State.LedgeClimb || state == State.Mantle || state == State.Vault;
     // Raspando na parede ou no chão (som e poeira)
@@ -178,11 +208,15 @@ public class ParkourController : MonoBehaviour
     public Vector3 LastWallContact => lastWallPoint;
 
     public event Action WallJumped;
+    // Passada extra subindo a parede (Espaço contra ela)
+    public event Action WallStepped;
     public event Action LedgeGrabbed;
     public event Action Vaulted;
     public event Action Rolled;
     public event Action<float> Leaped;
     public event Action FullyCharged;
+    // Soltou a barra; verdadeiro = na hora exata
+    public event Action<bool> BarReleased;
 
     private void Awake()
     {
@@ -193,6 +227,7 @@ public class ParkourController : MonoBehaviour
         animator   = GetComponent<Animator>();
         steps      = GetComponent<AnimationEventSink>();
         locomotion = GetComponent<MotionMatchingLocomotion>();
+        momentum   = GetComponent<Momentum>();
         sensor     = new ParkourSensor(transform, movement.groundMask);
         standHeight = capsule.height;
         standCenter = capsule.center;
@@ -247,6 +282,7 @@ public class ParkourController : MonoBehaviour
             case State.Charging:    UpdateCharging(dt); break;
             case State.LedgeHop:    UpdateLedgeHop(dt); break;
             case State.BarSwing:    UpdateBarSwing(dt); break;
+            case State.BarLeap:     UpdateBarLeap(dt); break;
             case State.LandRoll:
             case State.HeroLand:
             case State.SoftLand:    UpdateLanding(dt); break;
@@ -275,6 +311,8 @@ public class ParkourController : MonoBehaviour
     {
         if (animator == null)
             return;
+        if (locomotion != null)
+            locomotion.ReleaseAnchor();     // o clipe novo não está preso à barra
         // Com o Motion Matching ligado a pose não se mistura: troca de uma vez e a diferença escorrega até sumir,
         // mantendo a velocidade de cada osso. Um CrossFade amoleceria o começo do clipe, que é onde está a força
         if (locomotion != null && locomotion.isActiveAndEnabled && locomotion.mode != MotionMatchingLocomotion.Mode.Animator && clip != "Locomotion")
@@ -301,6 +339,7 @@ public class ParkourController : MonoBehaviour
         airborneSince = Time.time;
         cornerTime    = -1f;
         bar           = null;
+        barQueued     = false;
     }
 
     private void LeaveToGround(Vector3 velocity, float blend = 0.15f)
@@ -355,7 +394,7 @@ public class ParkourController : MonoBehaviour
     {
         if (!IsActive)
             return true;
-        bool hanging = attack && (state == State.LedgeHang || state == State.BarSwing);
+        bool hanging = attack && (state == State.LedgeHang || state == State.BarSwing || state == State.BarLeap);
         if ((IsCommitted && !hanging) || (state == State.LandRoll && stateTime < 0.45f) || (state == State.HeroLand && stateTime < 0.25f))
             return false;
         YieldedFrom = state;
@@ -384,7 +423,25 @@ public class ParkourController : MonoBehaviour
         capsule.center = new Vector3(standCenter.x, standCenter.y - (standHeight - height) * 0.5f, standCenter.z);
     }
 
-    private Vector3 InputDirection => movement.HasMoveInput ? movement.MoveDirection.normalized : Vector3.zero;
+    private Vector3 InputDirection
+    {
+        get
+        {
+            Vector3 wish = movement.InputDirection;
+            return wish.sqrMagnitude > 0.01f ? wish.normalized : Vector3.zero;
+        }
+    }
+
+    // Direcional contra a parede: quem faz isso quer subir ou ficar nela
+    private bool PushingInto(Vector3 normal) => Vector3.Dot(InputDirection, -normal) > 0.4f;
+
+    private float Momentum01 => momentum != null ? momentum.Amount : 0f;
+
+    private void Earn(string move, float amount, bool exact = false)
+    {
+        if (momentum != null)
+            momentum.Gain(move, amount, exact);
+    }
 
     private void Face(Vector3 direction, float dt, float sharpness = 14f)
     {
@@ -400,6 +457,7 @@ public class ParkourController : MonoBehaviour
         ResetWallMemory();
         jumpBufferedUntil = coyoteUntil = droppedUntil = -1f;
         float speed = movement.PlanarVelocity.magnitude;
+        carried     = speed;
 
         if (input.CrouchPressed || Time.time <= crouchBufferedUntil)
         {
@@ -444,9 +502,10 @@ public class ParkourController : MonoBehaviour
         pathTime  = low ? SitTime : kong ? KongTime : VaultTime;
         // Cada clipe apoia a mão numa altura: o arco sobe o bastante para ela cair no tampo
         pathRise  = Mathf.Max(0.15f, obstacle.height - (low ? 0.39f : kong ? 0.47f : 0.53f));
-        pathRate  = Mathf.Clamp(speed * pathTime / length, 0.9f, 2f);
+        pathRate  = Mathf.Clamp(speed * pathTime / length, 0.9f, 2.4f);
         // Sai um pouco mais rápido do que entrou: passar por cima compensa mais do que desviar
-        pathExitSpeed = Mathf.Max(Mathf.Min(speed + 1f, movement.sprintTopSpeed), 5f);
+        Earn("Obstáculo", 0.13f);
+        pathExitSpeed = Mathf.Max(Mathf.Min(speed + 1f, movement.TopSpeed), 5f);
         if (!low && !kong)
             vaultMirrored = !vaultMirrored;         // muretas seguidas: uma mão, depois a outra
         BeginPath(State.Vault, low ? "P-VaultSlide" : kong ? "P-VaultKong" : vaultMirrored ? "P-VaultMirror" : "P-Vault", 0.08f);
@@ -461,7 +520,8 @@ public class ParkourController : MonoBehaviour
         pathApproach  = Mathf.Max(0f, obstacle.distance - 0.4f);
         pathDirection = -obstacle.normal;
         pathRate      = Mathf.Lerp(1f, 1.6f, Mathf.InverseLerp(2f, 11f, speed));
-        pathExitSpeed = Mathf.Clamp(speed, 4f, input.SprintHeld ? movement.sprintTopSpeed : movement.moveSpeed); // disparando, sobe sem perder o embalo
+        pathExitSpeed = Mathf.Clamp(speed, 4f, input.SprintHeld ? movement.TopSpeed : movement.moveSpeed); // disparando, sobe sem perder o embalo
+        Earn("Subida", 0.08f);
         pathEndsOnGround = true;
         BeginPath(State.Mantle, "P-Mantle", 0.1f);
     }
@@ -494,10 +554,12 @@ public class ParkourController : MonoBehaviour
         Face(pathDirection, Time.deltaTime, 20f);
 
         // Espaço no meio do movimento fica guardado e sai assim que o corpo está livre
+        // (na beirada só perto do fim: quem aperta várias vezes para subir não quer ser lançado de lá de cima)
         if (input.JumpPressed)
         {
             input.JumpPressed = false;
-            jumpBufferedUntil = Time.time + 0.3f;
+            if (state != State.LedgeClimb || t > 0.8f)
+                jumpBufferedUntil = Time.time + 0.3f;
         }
         if (Time.time <= jumpBufferedUntil && t > (state == State.Vault ? 0.55f : 0.86f))
         {
@@ -531,6 +593,7 @@ public class ParkourController : MonoBehaviour
         Vector3 velocity = movement.PlanarVelocity;
         float vy         = movement.VerticalVelocity;
         Vector3 wish     = InputDirection;
+        carried          = velocity.magnitude;
         SetFlightPhase(vy);
         if (input.CrouchPressed && movement.PlanarVelocity.magnitude >= slideMinSpeed)
             crouchBufferedUntil = Time.time + 0.25f;    // agachou um instante antes de tocar o chão: chega escorregando
@@ -542,14 +605,17 @@ public class ParkourController : MonoBehaviour
                 WallJump(coyoteNormal, coyoteAlong);
                 return;
             }
-            // Com uma parede ao alcance, o Espaço salta dela. Indo contra a parede o pulo duplo vem antes: é quem quer subir
-            if (Time.time - airborneSince > 0.12f && NearestWall(position, 1.05f, out Vector3 nearNormal)
-                && !(Vector3.Dot(wish, -nearNormal) > 0.5f && movement.CanDoubleJump))
+            // Com uma parede ao alcance, o Espaço salta dela. Indo contra a parede ele nunca chuta para trás: é quem quer
+            // subir, e o que vale é o pulo duplo
+            bool near = NearestWall(position, 1.05f, out Vector3 nearNormal);
+            if (near && !PushingInto(nearNormal) && Time.time - airborneSince > 0.12f)
             {
                 WallJump(nearNormal, Vector3.ProjectOnPlane(velocity, nearNormal));
                 return;
             }
-            jumpBufferedUntil = Time.time + movement.jumpBufferTime;
+            // O Espaço que vai virar pulo duplo não fica guardado: ele sairia de novo ao encostar na parede
+            if (!movement.CanDoubleJump)
+                jumpBufferedUntil = Time.time + movement.jumpBufferTime;
         }
 
         Vector3 heading = wish != Vector3.zero ? wish : velocity.sqrMagnitude > 1f ? velocity.normalized : transform.forward;
@@ -624,8 +690,9 @@ public class ParkourController : MonoBehaviour
         wallNormal = normal;
         wallPoint  = point;
         side       = Vector3.Dot(Vector3.Cross(Vector3.up, tangent), -normal) > 0f ? 1f : -1f;
-        runSpeed   = Mathf.Clamp(speed, wallRunSpeed, movement.sprintTopSpeed);
+        runSpeed   = Mathf.Clamp(speed, wallRunSpeed, movement.TopSpeed);
         vertical   = rise;
+        Earn("Corrida na parede", 0.1f);
         Enter(State.WallRun, side > 0f ? "P-WallRun-R" : "P-WallRun-L", 0.12f, runSpeed / WallRunClipSpeed);
     }
 
@@ -662,7 +729,13 @@ public class ParkourController : MonoBehaviour
             lostTime += dt;
         releasedTime = Vector3.Dot(movement.MoveDirection, along) > 0.1f ? 0f : releasedTime + dt;
 
-        vertical += wallRunGravity * dt;
+        if (momentum != null)
+        {
+            momentum.Build(0.1f);
+            runSpeed = Mathf.Max(runSpeed, Mathf.MoveTowards(runSpeed, movement.TopSpeed, 3f * momentum.Amount * dt));
+        }
+        carried   = runSpeed;
+        vertical += wallRunGravity * (1f - 0.3f * Momentum01) * dt;
         float gap = Vector3.Dot(transform.position - wallPoint, wallNormal);
         Vector3 toLane = wallNormal * Mathf.Clamp((WallSide - gap) * 9f, -5f, 5f);
         CollisionFlags contact = capsule.Move((along * runSpeed + toLane + Vector3.up * vertical) * dt);
@@ -688,7 +761,8 @@ public class ParkourController : MonoBehaviour
             StartWallRunUp(corner, ahead, Mathf.Max(vertical, 0f));
             return;
         }
-        if (stateTime < wallRunTime && lostTime < 0.07f && releasedTime < 0.15f && !blocked)
+        float longest = wallRunTime * (1f + (momentum != null ? momentum.wallTimeBonus * momentum.Amount : 0f));
+        if (stateTime < longest && lostTime < 0.07f && releasedTime < 0.2f && !blocked)
             return;
         RememberWall();
         coyoteNormal = wallNormal;
@@ -713,7 +787,9 @@ public class ParkourController : MonoBehaviour
         usedWallUp = true;
         wallNormal = normal;
         wallPoint  = point;
-        vertical   = Mathf.Max(vy, wallUpSpeed);
+        // A velocidade da corrida vira altura
+        vertical   = Mathf.Max(vy, wallUpSpeed + wallUpCarry * Mathf.InverseLerp(movement.moveSpeed, movement.sprintTopSpeed + 3.8f, carried));
+        wallKicked = false;
         RememberWall();
         Enter(State.WallRunUp, "P-WallRun-Up", 0.1f, 1.4f);
     }
@@ -722,11 +798,23 @@ public class ParkourController : MonoBehaviour
     {
         if (input.JumpPressed && stateTime > 0.08f)
         {
-            WallJump(wallNormal, Vector3.zero);
-            return;
+            input.JumpPressed = false;
+            if (!PushingInto(wallNormal))
+            {
+                WallJump(wallNormal, Vector3.zero);
+                return;
+            }
+            // Contra a parede, o Espaço é mais um impulso para cima (gasta o pulo duplo). Depois dele, não faz nada
+            if (!wallKicked && movement.CanDoubleJump)
+            {
+                wallKicked = true;
+                movement.SpendDoubleJump();
+                vertical = Mathf.Max(vertical, wallUpSpeed * 0.85f);
+                WallStepped?.Invoke();
+            }
         }
         vertical += wallUpGravity * dt;
-        SetClipSpeed(Mathf.Clamp(vertical / 5f, 0.7f, 1.6f));
+        SetClipSpeed(Mathf.Clamp(vertical / 5f, 0.7f, 2f));
         bool onWall = StickToWall(dt, vertical);
         if ((capsule.collisionFlags & CollisionFlags.Above) != 0)
             vertical = Mathf.Min(vertical, 0f);     // teto: sem isto ele correria parado contra a parede
@@ -735,13 +823,14 @@ public class ParkourController : MonoBehaviour
             return;
         // Direcional para o lado: a subida vira corrida lateral, com a altura que ainda resta
         Vector3 across = Vector3.ProjectOnPlane(InputDirection, wallNormal);
-        if (onWall && stateTime > 0.12f && vertical > 0.5f && across.magnitude > 0.8f)
+        if (onWall && stateTime > 0.12f && vertical > 0.5f && across.magnitude > 0.88f)
         {
-            StartWallRun(wallPoint, wallNormal, across.normalized, wallRunSpeed, Mathf.Clamp(vertical * 0.5f, 1.5f, 4f));
+            StartWallRun(wallPoint, wallNormal, across.normalized, Mathf.Max(wallRunSpeed, carried * 0.9f), Mathf.Clamp(vertical * 0.5f, 1.5f, 4f));
             return;
         }
         releasedTime = Vector3.Dot(movement.MoveDirection, -wallNormal) > 0.1f ? 0f : releasedTime + dt;
-        if (!onWall || releasedTime > 0.12f)
+        lostTime = onWall ? 0f : lostTime + dt;     // uma fresta ou um quadro sem parede não derruba ninguém
+        if (lostTime > 0.08f || releasedTime > 0.25f)
             LeaveToAir(Vector3.up * Mathf.Min(vertical, 4f));
         else if (vertical < 0.5f)
             StartWallSlide(wallPoint, wallNormal, 0f);
@@ -755,7 +844,7 @@ public class ParkourController : MonoBehaviour
         wallPoint  = point;
         vertical   = -Mathf.Min(fallSpeed, 8f);
         along      = Vector3.zero;
-        bool buffered = Time.time <= jumpBufferedUntil;
+        bool buffered = Time.time <= jumpBufferedUntil && !PushingInto(normal);
         // Caindo contra a parede o corpo bate e amassa; vindo de subir correndo ele já está nela e só cede
         bool impact = fallSpeed > 0.4f;
         slideLean = slideFast = 0f;
@@ -767,7 +856,8 @@ public class ParkourController : MonoBehaviour
 
     private void UpdateWallSlide(float dt)
     {
-        if (input.JumpPressed)
+        // Quem vinha apertando Espaço para subir ainda não viu que começou a escorregar: esses toques não chutam a parede
+        if (input.JumpPressed && (stateTime > 0.2f || !PushingInto(wallNormal)))
         {
             WallJump(wallNormal, Vector3.zero);
             return;
@@ -788,7 +878,8 @@ public class ParkourController : MonoBehaviour
             LeaveToGround(Vector3.zero, 0.2f);
             return;
         }
-        if (onWall && releasedTime < 0.15f && !input.CrouchPressed)
+        lostTime = onWall ? 0f : lostTime + dt;
+        if (lostTime < 0.06f && releasedTime < 0.15f && !input.CrouchPressed)
             return;
         LeaveToAir(wallNormal * 1f + Vector3.up * vertical);
         coyoteNormal = wallNormal;
@@ -823,7 +914,7 @@ public class ParkourController : MonoBehaviour
 
     // ---- Saltar da parede ----
 
-    private void WallJump(Vector3 normal, Vector3 momentum)
+    private void WallJump(Vector3 normal, Vector3 along)
     {
         input.JumpPressed = false;
         wallNormal = normal;
@@ -831,7 +922,7 @@ public class ParkourController : MonoBehaviour
             wallPoint = transform.position - normal * WallSide;
         wallPoint.y = transform.position.y + 0.5f;
         RememberWall();
-        momentum.y = 0f;
+        along.y = 0f;
         // Repetir na mesma parede rende menos e não devolve o pulo duplo: para subir sem parar é preciso duas paredes
         bool repeated  = hasJumpWall && SamePlane(wallPoint, normal, jumpWallPoint, jumpWallNormal);
         hasJumpWall    = true;
@@ -842,8 +933,9 @@ public class ParkourController : MonoBehaviour
         Vector3 wish = InputDirection;
         if (wish != Vector3.zero && Vector3.Dot(wish, normal) > -0.5f)
             direction = (normal + wish * 0.7f).normalized;      // o direcional entorta o salto, sem virar de volta para a parede
-        Vector3 velocity = momentum.sqrMagnitude > 9f ? momentum * 0.9f + normal * wallJumpAway : direction * (wallJumpAway + 1f);
-        velocity = Vector3.ClampMagnitude(velocity, movement.sprintTopSpeed);
+        Vector3 velocity = along.sqrMagnitude > 9f ? along * 0.97f + normal * wallJumpAway : direction * (wallJumpAway + 1f);
+        velocity = Vector3.ClampMagnitude(velocity, movement.TopSpeed);
+        Earn("Salto da parede", repeated ? 0.03f : 0.13f);
         Vector3 flat = velocity;
         velocity.y = Mathf.Sqrt(2f * wallJumpHeight * (repeated ? 0.35f : 1f) * -movement.gravity);
 
@@ -887,7 +979,7 @@ public class ParkourController : MonoBehaviour
                 face = found.edge, normal = found.normal, height = height, depth = found.depth,
                 distance = Vector3.Dot(transform.position - found.edge, found.normal), canStand = true,
             };
-            StartMantle(obstacle, 7f);
+            StartMantle(obstacle, Mathf.Max(7f, carried));
             return true;
         }
         ledge = found;
@@ -948,13 +1040,18 @@ public class ParkourController : MonoBehaviour
             jumpBufferedUntil = -1f;
             if (Mathf.Abs(sideways) > 0.5f && Mathf.Abs(toward) < 0.75f && StartSideHop(right * Mathf.Sign(sideways)))
                 return;
-            if (toward < -0.4f || (!ledge.canStand && !StartUpHop()))
+            if (toward < -0.4f)
             {
                 wallPoint = ledge.edge;
                 WallJump(ledge.normal, Vector3.zero);
             }
-            else if (state == State.LedgeHang)
+            else if (ledge.canStand)
                 StartLedgeClimb();
+            else if (!StartUpHop() && !PushingInto(ledge.normal))   // sem nada acima e empurrando a parede, continua pendurado
+            {
+                wallPoint = ledge.edge;
+                WallJump(ledge.normal, Vector3.zero);
+            }
             return;
         }
         if (input.CrouchPressed || releasedTime > 0.3f)
@@ -996,6 +1093,7 @@ public class ParkourController : MonoBehaviour
         shimmy = wanted;
         PlayHang(wanted > 0f ? "P-LedgeRight" : wanted < 0f ? "P-LedgeLeft" : hangClip == "P-LedgeGrab" ? "P-LedgeGrab" : "P-LedgeHang");
 
+        carried = Mathf.MoveTowards(carried, 0f, 6f * dt);      // pendurado, a velocidade da chegada se perde
         // Chega à pegada em um décimo de segundo, sem teleporte
         float t = grabbing ? Smooth(0f, 0.12f, stateTime) : 1f;
         grabbing = t < 1f;
@@ -1181,16 +1279,143 @@ public class ParkourController : MonoBehaviour
         bar        = found;
         barPoint   = point;
         barForward = ParkourSensor.Flat(Vector3.Dot(across, heading) >= 0f ? across : -across);
-        barPhase   = 0.9f;      // chega por trás, já no embalo para a frente
-        pathStart  = transform.position;
+        // O corpo já é um pêndulo: o ângulo sai de onde ele está, e a velocidade com que chegou vira balanço
+        Vector3 body = point - transform.position - Vector3.up * (Hang - BarBody);
+        float angle  = Mathf.Clamp(-Mathf.Atan2(Vector3.Dot(body, barForward), Mathf.Max(0.4f, body.y)) * Mathf.Rad2Deg, -62f, 25f);
+        float ahead  = Mathf.Max(0f, Vector3.Dot(movement.PlanarVelocity, barForward));
+        float radians = angle * Mathf.Deg2Rad;
+        GrabBar(angle, Mathf.Max(ahead * Mathf.Cos(radians) + vy * Mathf.Sin(radians), ahead * 0.75f, 2.5f));
+        return true;
+    }
+
+    // Balanço na barra: graus à frente da vertical, e se soltar agora é a hora exata
+    public float BarAngle => state == State.BarSwing ? barAngle : 0f;
+    public float BarAmplitude => state == State.BarSwing ? SwingAmplitude() : 0f;
+    public bool BarGoingForward => state == State.BarSwing && barSpin > 0f;
+    public bool InBarWindow => state == State.BarSwing && barSpin > 0f && barAngle > barWindow.x - 6f && barAngle < barWindow.y;
+
+    private void GrabBar(float angle, float speed)
+    {
+        barAngle  = angle;
+        barSpin   = speed / BarBody * Mathf.Rad2Deg;
+        barExact  = false;
+        barOffset = transform.position - BarRoot(barPoint, angle);
+        carried   = Mathf.Max(carried, speed);
         Enter(State.BarSwing, "P-BarSwing", 0.1f);
-        if (animator != null)
-            animator.SetFloat(PhaseHash, barPhase);
+        barQueued       = false;
+        barStroke       = 0;
+        barWorked       = barSpent = false;
+        barWay          = 1f;
+        barEffort       = 1f;       // chega com o corpo já chutando
+        Vector3 view    = ViewForward();
+        barView         = Vector3.Dot(view, barForward) < -0.2f ? -1f : 1f;
         capsule.enabled = false;
-        movement.SetExternalVelocity(Vector3.zero);
+        LimitSwing(barMaxAmplitude);
+        PoseOnBar();
         ResetWallMemory();
         LedgeGrabbed?.Invoke();
-        return true;
+    }
+
+    // Onde fica a raiz com o corpo pendurado neste ângulo: ela acompanha o quadril, então soltar não desloca ninguém
+    private Vector3 BarRoot(Vector3 point, float angle)
+    {
+        float a = angle * Mathf.Deg2Rad;
+        return point + barForward * (BarBody * Mathf.Sin(a)) - Vector3.up * (BarBody * Mathf.Cos(a) + Hang - BarBody);
+    }
+
+    // Amplitude (graus) em que o balanço de agora chegaria ao parar no alto
+    private float SwingAmplitude()
+    {
+        float spin = barSpin * Mathf.Deg2Rad;
+        float rise = spin * spin * BarBody / (2f * barGravity);
+        return Mathf.Acos(Mathf.Clamp(Mathf.Cos(barAngle * Mathf.Deg2Rad) - rise, -1f, 1f)) * Mathf.Rad2Deg;
+    }
+
+    // Velocidade (graus/s) que este ângulo tem num balanço da amplitude dada
+    private float SpinFor(float amplitude)
+    {
+        float drop = Mathf.Cos(barAngle * Mathf.Deg2Rad) - Mathf.Cos(amplitude * Mathf.Deg2Rad);
+        return Mathf.Sqrt(Mathf.Max(0f, 2f * barGravity / BarBody * drop)) * Mathf.Rad2Deg;
+    }
+
+    private void LimitSwing(float amplitude)
+    {
+        if (SwingAmplitude() > amplitude)
+            barSpin = Mathf.Sign(barSpin) * SpinFor(amplitude);
+    }
+
+    private Vector3 ViewForward()
+    {
+        Transform view = movement.cameraTransform != null ? movement.cameraTransform : transform;
+        return ParkourSensor.Flat(view.forward);
+    }
+
+    // W e S valem como na tela: W empurra para longe da câmera. De lado para a barra, continua valendo o último sentido
+    private float BarPush()
+    {
+        float facing = Vector3.Dot(ViewForward(), barForward);
+        if (Mathf.Abs(facing) > 0.4f)
+            barView = Mathf.Sign(facing);
+        return input.Move.y * barView;
+    }
+
+    // Balançar é trabalho de quem joga: cada impulso só soma indo para o lado do movimento, e vale uma vez. Segurar W não
+    // mantém o balanço, é preciso alternar com S. Solto, ele morre aos poucos
+    private void SwingBody(float dt, float push)
+    {
+        int stroke = push > 0.3f ? 1 : push < -0.3f ? -1 : 0;
+        if (stroke != barStroke)
+        {
+            barStroke = stroke;
+            barWorked = barSpent = false;
+        }
+        bool pushing = false;
+        int parts = Mathf.Max(1, Mathf.CeilToInt(dt * 240f));   // mesmo balanço em qualquer FPS
+        for (int i = 0; i < parts; i++)
+        {
+            float h = dt / parts;
+            if (barStroke != 0 && !barSpent)
+            {
+                if (barSpin * barStroke > 0f)
+                    barWorked = true;
+                else if (barWorked)
+                    barSpent = true;        // o corpo já voltou: este impulso acabou
+                // Contra o movimento o corpo freia pela metade: adiantar a tecla um pouco não estraga o balanço
+                float force = barSpent ? 0f : barSpin * barStroke >= 0f || Mathf.Abs(barSpin) < 15f ? 1f : 0.5f;
+                barSpin += barStroke * force * barPump * barGravity / BarBody * Mathf.Rad2Deg * h;
+                pushing |= force >= 1f;
+            }
+            barSpin  -= barGravity / BarBody * Mathf.Sin(barAngle * Mathf.Deg2Rad) * Mathf.Rad2Deg * h;
+            if (SwingAmplitude() > 3f)      // nunca fica imóvel: pendurado, o corpo ainda oscila um pouco
+                barSpin *= Mathf.Exp(-barDrag * h);
+            barAngle += barSpin * h;
+        }
+        LimitSwing(barMaxAmplitude);
+        barEffort = Mathf.MoveTowards(barEffort, pushing ? 1f : 0f, dt * (pushing ? 6f : 1.8f));
+    }
+
+    // O quadro do clipe sai do pêndulo; o que faltar ou sobrar do ângulo gira o corpo inteiro em volta da barra
+    private void PoseOnBar()
+    {
+        float amplitude = Mathf.Max(8f, SwingAmplitude());
+        float fastest   = Mathf.Sqrt(2f * barGravity / BarBody * (1f - Mathf.Cos(amplitude * Mathf.Deg2Rad))) * Mathf.Rad2Deg;
+        float phase     = Mathf.Atan2(barAngle / amplitude, barSpin / Mathf.Max(1f, fastest));
+        // Pouco balanço, pouco gesto. Quem se impulsiona chuta com vontade mesmo saindo do lugar
+        float gesture   = Mathf.Max(Mathf.Clamp01(amplitude / BarClipSwing), 0.7f * barEffort);
+        if (animator != null)
+        {
+            animator.SetFloat(PhaseHash, Mathf.Repeat(phase / (2f * Mathf.PI), 1f));
+            animator.SetFloat(SwingHash, gesture);
+            animator.SetFloat(KickHash, barEffort);
+        }
+
+        float held = 1f - Smooth(0f, 0.16f, stateTime);
+        transform.position = BarRoot(barPoint, barAngle) + barOffset * held;
+        if (locomotion != null && locomotion.isActiveAndEnabled)
+            locomotion.AnchorPose(barPoint - Vector3.up * Hang, barPoint, barAngle - BarClipSwing * gesture * Mathf.Sin(phase));
+        else
+            transform.position = barPoint - Vector3.up * Hang;
+        movement.SetExternalVelocity(barForward * (barSpin * Mathf.Deg2Rad * BarBody * Mathf.Cos(barAngle * Mathf.Deg2Rad)));
     }
 
     private void UpdateBarSwing(float dt)
@@ -1200,56 +1425,151 @@ public class ParkourController : MonoBehaviour
             LeaveToAir(Vector3.zero);
             return;
         }
-        barPhase = Mathf.Repeat(barPhase + dt / BarPeriod, 1f);
-        if (animator != null)
-            animator.SetFloat(PhaseHash, barPhase);
-
         // Para os lados, as mãos andam pela barra
-        float sideways = Vector3.Dot(movement.MoveDirection, bar.Axis);
+        float push     = BarPush();
+        float sideways = input.Move.x * barView * (Vector3.Dot(Vector3.Cross(Vector3.up, barForward), bar.Axis) > 0f ? 1f : -1f);
         if (Mathf.Abs(sideways) > 0.6f)
             barPoint = bar.ClosestPoint(barPoint + bar.Axis * (Mathf.Sign(sideways) * 0.8f * dt));
-        transform.position = Vector3.Lerp(pathStart, barPoint - Vector3.up * Hang, Smooth(0f, 0.14f, stateTime));
+        SwingBody(barQueued ? dt * (barSpin < 0f || barAngle < 0f ? 1.7f : 1.2f) : dt, push);   // com o Espaço já dado, o corpo se apressa
+        PoseOnBar();
         Face(barForward, dt, 18f);
+        // A velocidade da chegada vale para a primeira saída; depois, o que conta é o balanço
+        if (stateTime > 0.6f)
+            carried = Mathf.Lerp(carried, 0f, 1f - Mathf.Exp(-1.2f * dt));
 
         if (input.CrouchPressed)
         {
-            LeaveToAir(Vector3.down);
+            LeaveToAir(movement.PlanarVelocity * 0.5f + Vector3.down);
             grabReadyTime = Time.time + 0.45f;
+            return;
         }
-        else if (input.JumpPressed && stateTime > 0.12f)
-            ReleaseBar();
+        if (input.JumpPressed)
+        {
+            input.JumpPressed = false;
+            barQueued = true;
+            barExact  = InBarWindow;
+            // Atrás da barra, voltando e com S: sai de costas para onde vinha. Fora isso, o Espaço é sempre para a frente
+            barWay    = push < -0.5f && barSpin < 0f && barAngle < 0f ? -1f : 1f;
+        }
+        if (barQueued && stateTime > 0.06f)
+            TryReleaseBar(barWay);
     }
 
-    // Quanto mais perto do fim da subida para a frente, mais longe e mais alto. Para trás também dá, sem capricho
-    private void ReleaseBar()
+    // Espaço cedo demais fica guardado até a hora boa da subida; na hora exata rende o máximo; já voltando, ainda vale,
+    // com menos força. way: -1 para sair de costas para onde o balanço aponta
+    private void TryReleaseBar(float way)
     {
-        input.JumpPressed = false;
-        float quality  = Mathf.Clamp01(Mathf.Cos(2f * Mathf.PI * barPhase - 0.7f));
-        bool backwards = Vector3.Dot(InputDirection, barForward) < -0.5f;
-        if (backwards)
+        float angle     = barAngle * way;
+        bool rising     = barSpin * way > 0f;
+        float amplitude = SwingAmplitude();
+        float quality;
+        if (amplitude < 14f)
         {
-            quality    = Mathf.Clamp01(-Mathf.Cos(2f * Mathf.PI * barPhase - 0.7f));
+            ReleaseBar(0f, way);        // quase parado: só um pulinho
+            return;
+        }
+        if (rising)
+        {
+            if (angle < Mathf.Min(barWindow.x + (barExact ? 0f : 8f), amplitude * 0.8f))
+                return;
+            quality = barExact ? 1f : 0.72f;
+        }
+        else if (angle > 6f)
+            quality = Mathf.Lerp(0.3f, 0.7f, angle / Mathf.Max(20f, amplitude));
+        else
+            return;
+        ReleaseBar(quality, way);
+    }
+
+    private void ReleaseBar(float quality, float way)
+    {
+        bool exact = barExact && way > 0f;
+        if (way < 0f)
+        {
             barForward = -barForward;
+            quality   *= 0.8f;
         }
-        Vector3 velocity = barForward * Mathf.Lerp(barReleaseSpeed.x, barReleaseSpeed.y, quality);
-        velocity.y = Mathf.Sqrt(2f * Mathf.Lerp(barReleaseHeight.x, barReleaseHeight.y, quality) * -movement.gravity);
-        // Outra barra adiante: o salto é medido para as mãos chegarem nela
-        if (SwingBar.FindAhead(bar, barPoint, barForward, 6.5f, out Vector3 next))
-        {
-            Vector3 path = next - barPoint;
-            float rise   = path.y;
-            path.y       = 0f;
-            float time   = Mathf.Clamp(path.magnitude / 8f, 0.42f, 0.85f);
-            velocity     = path / time;
-            velocity.y   = rise / time - 0.5f * movement.gravity * time;
-        }
-        if (backwards)
+        // O que o balanço tem embaixo, onde ele é mais rápido: balançar mais leva mais longe
+        float amplitude = SwingAmplitude();
+        float swing     = Mathf.Sqrt(2f * barGravity * BarBody * (1f - Mathf.Cos(amplitude * Mathf.Deg2Rad)));
+        float planar    = Mathf.Min(Mathf.Max(carried, swing) * Mathf.Lerp(barKeepSpeed.x, barKeepSpeed.y, quality), movement.TopSpeed);
+        SwingBar from = bar;
+        Vector3 at    = barPoint;
+        barQueued     = false;
+        Earn("Barra", exact ? 0.22f : 0.09f, exact);
+        BarReleased?.Invoke(exact);
+        WallJumped?.Invoke();
+        if (way > 0f && StartBarLeap(from, at, planar))
+            return;
+        Vector3 velocity = barForward * planar;
+        velocity.y = Mathf.Sqrt(2f * Mathf.Lerp(barReleaseHeight.x, barReleaseHeight.y, quality) * Mathf.Lerp(0.4f, 1f, amplitude / 35f) * -movement.gravity);
+        if (way < 0f)
             movement.SnapFacing(barForward);
         LeaveToAir(velocity, null, 0f, 0.15f);
-        // Do corpo inclinado para a cambalhota: o corte é dissolvido pelo Motion Matching
-        Play("JumpFlip", 0.1f);
+        Play("JumpFlip", 0.1f);     // do corpo inclinado para a cambalhota: o corte é dissolvido pelo Motion Matching
         grabReadyTime = Time.time + 0.25f;
-        WallJumped?.Invoke();
+    }
+
+    // Outra barra no rumo: o arco é medido para as mãos chegarem nela, e o corpo se abre para agarrar
+    private bool StartBarLeap(SwingBar from, Vector3 at, float planar)
+    {
+        if (!SwingBar.FindAhead(from, at, barForward, barLeapReach, out SwingBar next, out Vector3 point))
+            return false;
+        Vector3 path = point - at;
+        path.y = 0f;
+        Vector3 way  = path.normalized;
+        barForward   = way;
+        Vector3 to   = BarRoot(point, BarCatch) - transform.position;
+        float rise   = to.y;
+        to.y = 0f;
+        if (to.magnitude > planar * 0.7f * 1.1f)
+            return false;       // balanço fraco demais para chegar lá
+        if (Vector3.Dot(to, way) < 0.3f || sensor.Cast(transform.position + Vector3.up * 1.3f, to.normalized, to.magnitude, out _))
+            return false;
+        leapTime     = Mathf.Clamp(to.magnitude / planar, 0.34f, 0.7f);
+        leapVelocity = to / leapTime;
+        leapVelocity.y = rise / leapTime - 0.5f * movement.gravity * leapTime;
+        leapBar      = next;
+        leapPoint    = point;
+        pathStart    = transform.position;
+        Enter(State.BarLeap, "P-BarLeap", 0.08f);
+        if (animator != null)
+            animator.SetFloat(PhaseHash, 0f);
+        return true;
+    }
+
+    private void UpdateBarLeap(float dt)
+    {
+        float t = Mathf.Min(stateTime, leapTime);
+        Vector3 velocity = leapVelocity + Vector3.up * (movement.gravity * t);
+        transform.position = pathStart + leapVelocity * t + Vector3.up * (0.5f * movement.gravity * t * t);
+        movement.SetExternalVelocity(leapVelocity);
+        Face(barForward, dt, 18f);
+        if (animator != null)
+            animator.SetFloat(PhaseHash, Mathf.Clamp(stateTime / leapTime, 0f, 0.999f));
+
+        bool gone = leapBar == null || !leapBar.isActiveAndEnabled;
+        if (gone || input.CrouchPressed)        // S não cancela o voo: é a tecla do ritmo do balanço
+        {
+            LeaveToAir(velocity);
+            grabReadyTime = Time.time + 0.3f;
+            return;
+        }
+        // Espaço no fim do voo já vale para a próxima: sai dela na hora boa
+        if (input.JumpPressed)
+        {
+            input.JumpPressed = false;
+            barQueued = stateTime > leapTime * 0.5f;
+        }
+        if (stateTime < leapTime)
+            return;
+        bool queued = barQueued;
+        bar      = leapBar;
+        barPoint = leapPoint;
+        float radians = BarCatch * Mathf.Deg2Rad;
+        float planar  = new Vector3(leapVelocity.x, 0f, leapVelocity.z).magnitude;
+        GrabBar(BarCatch, Mathf.Max(planar * Mathf.Cos(radians) + velocity.y * Mathf.Sin(radians), planar * 0.75f));
+        barQueued = queued;
     }
 
     private void StartLedgeClimb()
@@ -1258,8 +1578,9 @@ public class ParkourController : MonoBehaviour
         pathStart     = transform.position;
         pathEnd       = ledge.edge - ledge.normal * inside;
         pathDirection = -ledge.normal;
-        pathRate      = input.SprintHeld ? 1.25f : 1f;
-        pathExitSpeed = input.SprintHeld ? 9f : 5f;
+        pathRate      = (input.SprintHeld ? 1.25f : 1f) + 0.3f * Momentum01;
+        pathExitSpeed = input.SprintHeld ? Mathf.Clamp(carried * 0.92f, 9f, movement.TopSpeed) : 5f;
+        Earn("Subida", 0.1f);
         pathEndsOnGround = true;
         BeginPath(State.LedgeClimb, "P-LedgeClimb", 0.1f);
     }
@@ -1269,7 +1590,8 @@ public class ParkourController : MonoBehaviour
     private void StartGroundSlide(float speed)
     {
         along        = movement.PlanarVelocity.normalized;
-        slideSpeed   = Mathf.Clamp(speed + 1.5f, 10f, 15f);
+        slideSpeed   = Mathf.Clamp(speed + 1.5f, 10f, movement.TopSpeed + 1.5f);
+        Earn("Escorregada", 0.05f);
         slideExiting = false;
         Enter(State.GroundSlide, "P-SlideStart", 0.08f);
         SetCrouched(true);
@@ -1277,7 +1599,8 @@ public class ParkourController : MonoBehaviour
 
     private void UpdateGroundSlide(float dt)
     {
-        slideSpeed = Mathf.Max(slideExiting ? 6.5f : 4f, slideSpeed - slideFriction * dt);
+        // Com embalo ela desliza mais longe; levantando, quase não freia
+        slideSpeed = Mathf.Max(slideExiting ? 6.5f : 4f, slideSpeed - slideFriction * (slideExiting ? 0.3f : 1f - 0.45f * Momentum01) * dt);
         Vector3 wish = InputDirection;
         if (wish != Vector3.zero && Vector3.Dot(wish, along) > 0f)
             along = Vector3.RotateTowards(along, wish, 1.1f * dt, 0f);
@@ -1288,7 +1611,9 @@ public class ParkourController : MonoBehaviour
         float slope = grounded ? (height - transform.position.y) / Mathf.Max(slideSpeed * dt, 1e-4f) : 0f;
         if (slope > 0.12f && slope < 1.2f && !slideExiting)
         {
-            slideSpeed = Mathf.Min(slideSpeed + (slideFriction + slope * 14f) * dt, movement.sprintTopSpeed + 2f);
+            slideSpeed = Mathf.Min(slideSpeed + (slideFriction + slope * 14f) * dt, movement.TopSpeed + 2f);
+            if (momentum != null)
+                momentum.Build(momentum.downhillGain * slope);
             stateTime  = Mathf.Min(stateTime, slideMaxTime * 0.6f);
         }
         bool canStand = slideExiting || sensor.HasRoom(transform.position, standHeight, 0.35f);
@@ -1302,7 +1627,8 @@ public class ParkourController : MonoBehaviour
         if (input.JumpPressed && canStand)
         {
             // Salto longo: o corpo já está lançado, então sai mais rápido do que escorregava
-            LeaveToGround(along * Mathf.Min(slideSpeed + 2f, movement.sprintTopSpeed));
+            Earn("Salto longo", 0.12f);
+            LeaveToGround(along * Mathf.Min(slideSpeed + 2f, movement.TopSpeed + 1f));
             movement.Jump();
             input.JumpPressed = false;
             return;
@@ -1375,6 +1701,7 @@ public class ParkourController : MonoBehaviour
             movement.SnapFacing(wish);
         LeaveToAir(velocity, "P-Leap", 0.05f, wish != Vector3.zero ? 0.15f : 0f);
         ThirdPersonCamera.Shake(0.12f + 0.15f * charge);
+        Earn("Pulo carregado", 0.1f * charge);
         Leaped?.Invoke(charge);
     }
 
@@ -1394,7 +1721,9 @@ public class ParkourController : MonoBehaviour
         else if (movement.HasMoveInput)
         {
             along    = InputDirection;
-            runSpeed = Mathf.Clamp(movement.PlanarVelocity.magnitude, 6f, 11f);
+            // Quem rola transforma a queda em velocidade
+            runSpeed = Mathf.Clamp(movement.PlanarVelocity.magnitude + (impact - heavyLanding) * 0.3f, 7f, movement.TopSpeed);
+            Earn("Rolamento", 0.14f);
             Enter(State.LandRoll, "P-LandRoll", 0.05f, 1.15f);
             Rolled?.Invoke();
         }

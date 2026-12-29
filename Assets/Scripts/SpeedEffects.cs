@@ -54,6 +54,12 @@ public class SpeedEffects : MonoBehaviour
     [Tooltip("Nuvens de poeira na arrancada da disparada")]
     public int launchDust = 26;
 
+    [Header("Embalo (Momentum)")]
+    [Tooltip("Cor dos rastros e das linhas de vento com a barra cheia")]
+    public Color momentumColor = new Color(1f, 0.72f, 0.25f, 0.95f);
+    [Tooltip("Borrão a mais nas bordas com a barra cheia")]
+    [Range(0f, 0.4f)] public float momentumBlur = 0.09f;
+
     [Header("Rastros do corpo")]
     [Tooltip("Tempo (s) que o rastro das mãos e dos pés fica no ar. 0 desliga")]
     public float trailTime = 0.17f;
@@ -80,6 +86,8 @@ public class SpeedEffects : MonoBehaviour
     private ParkourController parkour;
     private float slideDust;
     private RunMoves moves;
+    private Momentum momentum;
+    private float flow;                  // embalo na tela, já com a preferência do jogador
     private readonly List<TrailRenderer> trails = new List<TrailRenderer>();
     private Material trailMaterial;
     private bool wasSprinting;
@@ -92,15 +100,19 @@ public class SpeedEffects : MonoBehaviour
             player = cam.target.GetComponent<ThirdPersonController>();
             if (player != null)
             {
-                rewind  = player.GetComponent<TimeRewind>();
-                parkour = player.GetComponent<ParkourController>();
-                moves   = player.GetComponent<RunMoves>();
+                rewind   = player.GetComponent<TimeRewind>();
+                parkour  = player.GetComponent<ParkourController>();
+                moves    = player.GetComponent<RunMoves>();
+                momentum = player.GetComponent<Momentum>();
+                if (momentum != null)
+                    momentum.Filled += OnMomentumFull;
             }
             if (parkour != null)
             {
                 parkour.WallJumped += OnWallJump;
                 parkour.Leaped     += OnLeap;
                 parkour.Rolled     += OnRoll;
+                parkour.BarReleased += OnBarReleased;
             }
             steps  = cam.target.GetComponent<AnimationEventSink>();
             if (steps != null)
@@ -151,7 +163,10 @@ public class SpeedEffects : MonoBehaviour
             parkour.WallJumped -= OnWallJump;
             parkour.Leaped     -= OnLeap;
             parkour.Rolled     -= OnRoll;
+            parkour.BarReleased -= OnBarReleased;
         }
+        if (momentum != null)
+            momentum.Filled -= OnMomentumFull;
         // Criados em runtime: a Unity não os libera sozinha ao recarregar a cena
         Destroy(dot);
         DestroyMaterial(streaks);
@@ -197,15 +212,18 @@ public class SpeedEffects : MonoBehaviour
 
     private void UpdateTrails(float factor)
     {
-        bool emit = factor > 0.35f && player != null && player.IsSprinting;
-        Color head = trailColor, tail = trailColor;
-        head.a *= Mathf.InverseLerp(0.35f, 1f, factor);
+        // Com embalo eles não somem no salto, na parede nem na barra, e vão do azul ao dourado
+        bool emit = player != null && (factor > 0.35f && player.IsSprinting || flow > 0.2f);
+        Color head = Color.Lerp(trailColor, momentumColor, flow * 1.2f), tail = head;
+        head.a *= Mathf.Max(Mathf.InverseLerp(0.35f, 1f, factor), flow);
         tail.a  = 0f;
         foreach (TrailRenderer trail in trails)
         {
             if (trail == null)
                 continue;
             trail.emitting   = emit;
+            trail.time            = trailTime * (1f + 1.3f * flow);
+            trail.widthMultiplier = trailWidth * (1f + 0.8f * flow);
             trail.startColor = head;
             trail.endColor   = tail;
         }
@@ -245,6 +263,7 @@ public class SpeedEffects : MonoBehaviour
     {
         float dt     = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
         float factor = cam.SpeedFactor;
+        flow = momentum != null ? momentum.Shown * GameSettings.SpeedEffect : 0f;
 
         sprintWeight = Mathf.Lerp(sprintWeight, factor, 1f - Mathf.Exp(-6f * dt));
         if (sprintVolume != null)
@@ -288,7 +307,7 @@ public class SpeedEffects : MonoBehaviour
             return;
         Vector3 direction = player.PlanarVelocity.normalized;
         float ahead  = Mathf.Abs(Vector3.Dot(direction, transform.forward));
-        float wanted = (blurStrength * factor * factor + burstBlur * cam.Burst * GameSettings.SpeedEffect) * ahead * ahead;
+        float wanted = (blurStrength * factor * factor + momentumBlur * flow + burstBlur * cam.Burst * GameSettings.SpeedEffect) * ahead * ahead;
         if (HitStop.SlowMotionAmount > 0.2f)
             wanted *= 0.4f;
         blurAmount = Mathf.Lerp(blurAmount, wanted, 1f - Mathf.Exp(-14f * dt));
@@ -333,7 +352,7 @@ public class SpeedEffects : MonoBehaviour
         if (streaks == null || player == null || factor < 0.05f || dt <= 0f)
             return;
 
-        streakAccumulator += streaksPerSecond * factor * factor * dt;
+        streakAccumulator += streaksPerSecond * (factor * factor + 1.2f * flow) * dt;
         Vector3 velocity = player.PlanarVelocity;
         var emit = new ParticleSystem.EmitParams();
         Transform t = transform;
@@ -347,8 +366,8 @@ public class SpeedEffects : MonoBehaviour
             emit.position      = position;
             // Passam pela câmera: velocidade do personagem invertida + um empurrão na direção da câmera
             emit.velocity      = -velocity * 1.3f - t.forward * 10f;
-            emit.startColor    = streakColor;
-            emit.startSize     = Random.Range(0.025f, 0.05f);
+            emit.startColor    = Random.value < flow * 0.7f ? momentumColor : streakColor;
+            emit.startSize     = Random.Range(0.025f, 0.05f) * (1f + 0.4f * flow);
             emit.startLifetime = Random.Range(0.25f, 0.45f);
             streaks.Emit(emit, 1);
         }
@@ -374,6 +393,19 @@ public class SpeedEffects : MonoBehaviour
 
     private void OnWallJump() => Puff(parkour.LastWallContact, parkour.LastWallNormal, 14, 3f, 0.8f);
     private void OnLeap(float charge) => Puff(player.transform.position, Vector3.up, Mathf.RoundToInt(Mathf.Lerp(10f, 34f, charge)), Mathf.Lerp(2.5f, 6f, charge), 1f);
+    // Barra cheia: o corpo deixa cópias douradas por um instante
+    private void OnMomentumFull()
+    {
+        AfterImage.Play(player.gameObject, 0.7f, new Color(0.75f, 0.45f, 0.1f));
+        ThirdPersonCamera.Punch(3f);
+    }
+
+    private void OnBarReleased(bool exact)
+    {
+        if (exact)
+            AfterImage.Play(player.gameObject, 0.35f, new Color(0.75f, 0.45f, 0.1f));
+    }
+
     private void OnRoll() => Puff(player.transform.position, Vector3.up, 16, 3f, 0.9f);
 
     private void UpdateSlideDust(float dt)

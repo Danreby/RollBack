@@ -79,6 +79,50 @@ public class CombatPlayTests
         Assert.GreaterOrEqual(names.FindAll(n => n == "ar").Count, 3, "o combo aéreo não encaixou. " + summary);
     }
 
+    // O primeiro golpe que sai de uma corrida embalada bate mais forte e gasta parte do embalo
+    [UnityTest]
+    public IEnumerator FirstStrikeSpendsMomentum()
+    {
+        var momentum = combat.GetComponent<Momentum>();
+        var damage   = new float[2];
+        float hit    = 0f;
+        dummy.Health.Damaged += info => { if (hit <= 0f) hit = info.amount; };
+        for (int run = 0; run < 2; run++)
+        {
+            Vector3 way = dummy.transform.forward;
+            movement.Teleport(dummy.transform.position - way * 9f, Quaternion.LookRotation(way));
+            yield return Frames(30);
+            hit = 0f;
+            bool struck = false;
+            float end = Time.time + 4f;
+            while (Time.time < end && hit <= 0f)
+            {
+                Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, Camera.main.transform.eulerAngles.y, 0f)) * (dummy.transform.position - movement.transform.position);
+                input.Move       = struck ? Vector2.zero : new Vector2(local.x, local.z).normalized;
+                input.SprintHeld = !struck;
+                if (!struck && new Vector2(local.x, local.z).magnitude < 3f)
+                {
+                    struck = true;
+                    momentum.Clear();
+                    yield return null;
+                    if (run == 1)
+                        foreach (string move in new[] { "a", "b", "c" })
+                            momentum.Gain(move, 0.3f);
+                    combat.RequestAttack();
+                }
+                yield return null;
+            }
+            Assert.Greater(hit, 0f, "o golpe não acertou o boneco");
+            damage[run] = hit;
+            input.SprintHeld = false;
+            input.Move       = Vector2.zero;
+            if (run == 1)
+                Assert.Less(momentum.Amount, 0.6f, "o golpe não gastou embalo");
+            yield return Frames(120);
+        }
+        Assert.Greater(damage[1], damage[0] * 1.4f, "chegar embalado não deixa o golpe mais forte");
+    }
+
     // A gravidade fraca do combo aéreo valia também na subida do pulo: atacar logo após pular fazia voar a 9 m
     [UnityTest]
     public IEnumerator AttackWhileRisingDoesNotFly()

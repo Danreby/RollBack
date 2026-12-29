@@ -172,6 +172,9 @@ public partial class PlayerCombat : MonoBehaviour
     private IPushable attackPushable;
     private float stepScale = 1f;
     private Vector3 carryMomentum;
+    private Momentum momentum;
+    private float momentumStrike;   // embalo (0 a 1) posto no golpe atual
+    private bool strikeAwarded;
     private float weaponBlend;
     private float poseBlend;
     private int airAttacksUsed;
@@ -241,6 +244,7 @@ public partial class PlayerCombat : MonoBehaviour
         animator   = GetComponent<Animator>();
         locomotion = GetComponent<MotionMatchingLocomotion>();
         parkour    = GetComponent<ParkourController>();
+        momentum   = GetComponent<Momentum>();
         defense    = GetComponent<PlayerDefense>();
         health     = GetComponent<Health>();
         if (targetLock == null)
@@ -598,7 +602,10 @@ public partial class PlayerCombat : MonoBehaviour
         float entry = state == ActionState.Attack ? attack.chainStart : 0f;
         if (CurrentMoveset != null && (attack == CurrentMoveset.dashAttack || attack == CurrentMoveset.dashAttackAlternate))
             alternateDash = attack == CurrentMoveset.dashAttack;
-        bool grounded = controller.IsGrounded;
+        momentumStrike = state != ActionState.Attack && momentum != null ? momentum.Strike() : 0f;
+        strikeAwarded  = false;
+        Vector3 rush   = controller.PlanarVelocity;
+        bool grounded  = controller.IsGrounded;
         BeginVariantState(attack, which, index);
 
         combatUntil = Time.time + combatStanceTime;
@@ -622,6 +629,13 @@ public partial class PlayerCombat : MonoBehaviour
         UpdateSteerDirection();
 
         controller.SetActionLock(true, attack.rootMotionScale, attack.verticalRootMotion && !riseOnHold);
+        if (momentumStrike > 0.2f && grounded && attack.carrySpeed > 0f)
+        {
+            // Ataque em corrida vindo embalado: o que sobra de velocidade entra junto
+            carryMomentum = rush.normalized * (Mathf.Max(0f, rush.magnitude - attack.carrySpeed) * momentumStrike);
+            momentumDrag  = 16f;
+            AfterImage.Play(gameObject, 0.25f);
+        }
         if (!grounded || attack.IsSlam)
         {
             // No ar: cada golpe dá um pequeno impulso para cima e a gravidade fica fraca enquanto ele dura;
@@ -1630,10 +1644,11 @@ public partial class PlayerCombat : MonoBehaviour
         bool heavy          = attack.heavy || reaction != HitReaction.Normal;
         var info = new DamageInfo
         {
-            amount       = attack.damage * (weapon != null ? weapon.damageMultiplier : 1f) * (defense != null ? defense.DamageScale : 1f),
+            amount       = attack.damage * (weapon != null ? weapon.damageMultiplier : 1f) * (defense != null ? defense.DamageScale : 1f)
+                           * (1f + (momentum != null ? momentum.strikeBonus * momentumStrike : 0f)),
             point        = point,
             direction    = direction,
-            knockback    = knockback,
+            knockback    = knockback * (1f + 0.5f * momentumStrike),
             heavy        = heavy,
             reaction     = reaction,
             launchHeight = attack.launchHeight,
@@ -1646,6 +1661,11 @@ public partial class PlayerCombat : MonoBehaviour
 
         ShowImpact(info, target);
         HitLanded?.Invoke(info, target);
+        if (momentumStrike > 0.35f && !strikeAwarded)
+        {
+            strikeAwarded = true;
+            StyleMeter.Award("Golpe no embalo", 30f * momentumStrike);
+        }
     }
 
     private static Vector3 ClosestPointOnSegment(Vector3 a, Vector3 b, Vector3 point)

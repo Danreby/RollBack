@@ -20,6 +20,7 @@ public class GameMenu : MonoBehaviour
         { "C (segurar)", "carregar um pulo alto" },
         { "Shift + C", "escorregar" },
         { "C pendurado", "descer para a beirada de baixo" },
+        { "W e S na barra", "alternar no ritmo para balançar; Espaço solta" },
         { "Clique", "golpe leve; pare um instante no 2º e o combo muda" },
         { "Botão direito", "golpe pesado; no ar, golpe de queda" },
         { "Botão direito (segurar)", "carregar o golpe" },
@@ -203,7 +204,7 @@ public class GameMenu : MonoBehaviour
 
         UiKit.Place(UiKit.Label("Controls", panel, "Controles", 34, TextAnchor.UpperLeft, UiKit.Accent), top, new Vector2(right, -240f), new Vector2(620f, 44f));
         y = -296f;
-        for (int i = 0; i < Controls.GetLength(0); i++, y -= 30f)
+        for (int i = 0; i < Controls.GetLength(0); i++, y -= 29f)
         {
             UiKit.Place(UiKit.Label("Key", panel, Controls[i, 0], 21, TextAnchor.UpperLeft, Color.white), top, new Vector2(right, y), new Vector2(620f, 30f));
             Text action = UiKit.Label("Action", panel, Controls[i, 1], 21, TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.7f));

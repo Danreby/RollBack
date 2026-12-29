@@ -31,6 +31,8 @@ public class MeleeWeapon : MonoBehaviour
     public Vector3 offHandGrip = new Vector3(0.0014f, -0.4164f, -0.3729f);
     [Tooltip("A mão esquerda pode segurar o cabo (armas de duas mãos). Desligado em armas de uma mão")]
     public bool allowOffHandGrip = true;
+    [Tooltip("Como a arma é levada na corrida")]
+    public CarryStyle carryStyle = CarryStyle.None;
 
     public string DisplayName => moveset != null && !string.IsNullOrEmpty(moveset.displayName) ? moveset.displayName : name;
 

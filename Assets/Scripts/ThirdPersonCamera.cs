@@ -52,6 +52,8 @@ public class ThirdPersonCamera : MonoBehaviour
     [Header("Velocidade")]
     [Tooltip("Graus a mais de campo de visão correndo na velocidade máxima. 0 desliga")]
     public float sprintFovBoost = 20f;
+    [Tooltip("FOV (graus) a mais com o embalo cheio")]
+    public float momentumFov = 9f;
     [Tooltip("Graus extras de campo de visão que \"estouram\" ao começar a disparada e voltam logo")]
     public float sprintFovPunch = 9f;
     [Tooltip("Metros a mais de distância na velocidade máxima. Negativo aproxima: com o campo de visão mais aberto " +
@@ -108,6 +110,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private float parkourRoll;
     private float pitchOffset;
     private float speedFactor;
+    private Momentum momentum;
 
     private AnimationEventSink targetSteps;
     private float bob, bobVelocity;
@@ -167,7 +170,10 @@ public class ThirdPersonCamera : MonoBehaviour
             gameObject.AddComponent<CameraClearance>();
         if (target != null)
         {
+        {
             targetController = target.GetComponent<ThirdPersonController>();
+            momentum         = target.GetComponent<Momentum>();
+        }
             targetLock       = target.GetComponent<TargetLock>();
             parkour          = target.GetComponent<ParkourController>();
             targetSteps      = target.GetComponent<AnimationEventSink>();
@@ -315,8 +321,7 @@ public class ThirdPersonCamera : MonoBehaviour
         float shownPitch = pitch;
         if (targetController != null)
         {
-            Vector3 v = targetController.Controller.velocity;
-            v.y = 0f;
+            Vector3 v    = targetController.SeenVelocity;
             float wanted = Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, v.magnitude);
             speedFactor  = Mathf.Lerp(speedFactor, wanted * GameSettings.SpeedEffect, 1f - Mathf.Exp(-3.2f * dt));
             UpdateSpeedMotion(dt);
@@ -484,9 +489,9 @@ public class ThirdPersonCamera : MonoBehaviour
         float boost = 0f;
         if (targetController != null)
         {
-            Vector3 velocity = targetController.Controller.velocity;
-            velocity.y = 0f;
-            boost = sprintFovBoost * GameSettings.SpeedEffect * Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, velocity.magnitude);
+            float speed = targetController.SeenVelocity.magnitude;
+            boost = (sprintFovBoost * Mathf.InverseLerp(targetController.moveSpeed, targetController.sprintSpeed, speed)
+                     + momentumFov * (momentum != null ? momentum.Shown : 0f)) * GameSettings.SpeedEffect;
         }
         // Só a parte que acompanha a velocidade é suavizada: a arrancada e o golpe precisam estourar na hora
         smoothedFov = Mathf.Lerp(smoothedFov, boost, 1f - Mathf.Exp(-fovSharpness * dt));

@@ -79,6 +79,11 @@ public class MotionMatchingLocomotion : MonoBehaviour
     private bool[] leftArm, rightArm;
     private float holdSpeed, holdPhase, airHold;
     private static readonly int AirTag = Animator.StringToHash("Jump"); // estados de pulo e queda
+    private WeaponCarry carry;
+    private WeaponSheath sheath;
+    private float carryWeight, carryFree, carrySprint;
+    private MeleeWeapon carried;
+    private Vector3 carriedBlade;
     private int upperSpine = -1;
     private int upperLayer = -1;
     private float upperWeight, upperTarget, upperSpeed;
@@ -123,6 +128,8 @@ public class MotionMatchingLocomotion : MonoBehaviour
         }
 
         matcher = new MotionMatcher(db);
+        carry   = new WeaponCarry(db, upper, leftArm, rightArm);
+        sheath  = GetComponent<WeaponSheath>();
         external = new MotionPose(db.BoneCount);
         sim = new SimulationState();
         trajectoryTimes = new float[db.TrajectoryFrames.Length];
@@ -241,6 +248,36 @@ public class MotionMatchingLocomotion : MonoBehaviour
         holdPhase = 0f;
     }
 
+    // ---- Pose do Animator presa a um ponto do mundo (balanço na barra) ----
+
+    private int anchorFrame = -1;
+    private Vector3 anchorRoot, anchorPivot;
+    private float anchorTilt;
+
+    // Neste quadro o clipe é desenhado como se a raiz estivesse em 'root' e girado 'tilt' graus em volta de 'pivot'
+    // (positivo = os pés vão para a frente). A raiz de verdade fica livre para acompanhar o corpo.
+    public void AnchorPose(Vector3 root, Vector3 pivot, float tilt)
+    {
+        anchorFrame = Time.frameCount;
+        anchorRoot  = root;
+        anchorPivot = pivot;
+        anchorTilt  = tilt;
+    }
+
+    public void ReleaseAnchor() { anchorFrame = -1; }
+
+    private bool IsAnchored => anchorFrame == Time.frameCount;
+
+    private void ApplyAnchor()
+    {
+        Quaternion inverse = Quaternion.Inverse(transform.rotation);
+        Quaternion tilt    = Quaternion.AngleAxis(-anchorTilt, Vector3.right);
+        Vector3 pivot = inverse * (anchorPivot - transform.position) / Scale;
+        Vector3 hips  = ToVector(external.HipsPosition) + inverse * (anchorRoot - transform.position) / Scale;
+        external.HipsPosition       = ToVec(pivot + tilt * (hips - pivot));
+        external.Rotations[db.Hips] = ToQuat(tilt * ToQuaternion(external.Rotations[db.Hips]));
+    }
+
     private void ApplyWeaponArms(float dt, int stance)
     {
         // Pulando e caindo o corpo também vem de clipes de mãos vazias
@@ -248,7 +285,7 @@ public class MotionMatchingLocomotion : MonoBehaviour
         bool airborne = !movement.IsGrounded && playing.tagHash == AirTag;
         airHold = Mathf.MoveTowards(airHold, airborne ? 1f : 0f, dt / 0.12f);
         bool held = ExternalPose && holdSpeed > 0f;
-        if ((!held && airHold <= 0f) || combat == null || !combat.IsArmed || stance == 0)
+        if ((!held && airHold <= 0f) || combat == null || !combat.IsArmed || stance == 0 || CarryStyleNow >= CarryStyle.Low)
             return;
         float weight = held ? 1f : Mathf.SmoothStep(0f, 1f, airHold);
         float speed  = held ? holdSpeed : movement.moveSpeed;
@@ -275,6 +312,37 @@ public class MotionMatchingLocomotion : MonoBehaviour
             if (rightArm[i] || (both && leftArm[i]))
                 external.Rotations[i] = weight >= 1f ? db.Rotations[row + i]
                     : ToQuat(Quaternion.Slerp(ToQuaternion(external.Rotations[i]), ToQuaternion(db.Rotations[row + i]), weight));
+    }
+
+    // ---- Corrida com a arma na mão (WeaponCarry) ----
+
+    private CarryStyle CarryStyleNow => combat != null && combat.Weapon != null && carry != null && carry.IsValid ? combat.Weapon.carryStyle : CarryStyle.None;
+
+    // Quanto a pose de carregar aparece agora (0 a 1)
+    public float CarryWeight => carryWeight;
+
+    private void ApplyCarry(float dt, bool matching)
+    {
+        CarryStyle style = CarryStyleNow;
+        float speed = movement.PlanarVelocity.magnitude;
+        float ready = style == CarryStyle.None ? 0f : Mathf.Clamp01(combat.WeaponBlend) * (sheath != null ? 1f - sheath.Weight : 1f);
+        // Andando e parado valem as duas mãos no cabo; correndo, saltando e na arrancada a arma já está no lugar dela
+        float running = matching && !movement.IsStrafing ? Mathf.InverseLerp(3.2f, 5.5f, speed) : 0f;
+        bool loose    = style >= CarryStyle.Low && !matching && (airHold > 0.5f || (ExternalPose && holdSpeed > 0f));
+        carryFree     = Mathf.MoveTowards(carryFree, running, dt / 0.16f);
+        carryWeight   = Mathf.MoveTowards(carryWeight, loose ? 1f : running, dt / (matching || loose ? 0.16f : 0.1f));
+        carrySprint   = Mathf.MoveTowards(carrySprint, Mathf.InverseLerp(movement.moveSpeed + 1f, movement.sprintSpeed, speed), dt / 0.25f);
+        if (ready <= 0f || (carryWeight <= 0f && carryFree <= 0f))
+            return;
+        if (carried != combat.Weapon)
+        {
+            carried = combat.Weapon;
+            var pickup   = carried.GetComponent<WeaponPickup>();
+            carriedBlade = pickup != null ? Quaternion.Euler(pickup.handRotationOffset) * carried.gripAxis.normalized
+                                          : Quaternion.Inverse(bones[db.FindBone("B_R_Hand")].rotation) * carried.GripAxisWorld;
+        }
+        carry.Apply(matcher.Output, style, carriedBlade, Mathf.Max(speed, movement.moveSpeed), carrySprint,
+                    Mathf.SmoothStep(0f, 1f, carryWeight) * ready, Mathf.SmoothStep(0f, 1f, carryFree) * ready);
     }
 
     private void Update()
@@ -328,6 +396,8 @@ public class MotionMatchingLocomotion : MonoBehaviour
         }
 
         ReadAnimatorPose();
+        if (IsAnchored)
+            ApplyAnchor();
         ReadSimulation();
         matcher.UseLearned = mode == Mode.LearnedMotionMatching;
         ApplySettings();
@@ -346,11 +416,12 @@ public class MotionMatchingLocomotion : MonoBehaviour
             return;
         }
         UpdateFootsteps(matching);
+        ApplyCarry(dt, matching);
 
         // Modo Animator: depois que a diferença decai, a pose do Animator fica como está
         // (o núcleo continua rodando para a volta ao Motion Matching ser contínua)
         releaseTimer = mode == Mode.Animator ? releaseTimer + dt : 0f;
-        if (releaseTimer > inertializationHalflife * 6f)
+        if (releaseTimer > inertializationHalflife * 6f && !IsAnchored)
             return;
         WritePose();
     }

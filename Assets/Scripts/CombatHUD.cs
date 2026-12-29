@@ -53,6 +53,13 @@ public class CombatHUD : MonoBehaviour
 
     // Vida do player, aviso de esquiva perfeita e flash vermelho ao levar dano
     private Health playerHealth;
+    private Momentum momentum;
+    private RectTransform momentumFill;
+    private Text momentumLabel;
+    private CanvasGroup momentumGroup;
+    private string momentumMove;
+    private bool momentumExact;
+    private float momentumMoveTime = -10f;
     private RectTransform playerHpFill, playerHpTrail;
     private float playerHpTrailValue = 1f;
     private Text perfectDodgeLabel;
@@ -100,6 +107,9 @@ public class CombatHUD : MonoBehaviour
             player.PerfectDodged  += OnPerfectDodge;
             targetLock   = player.GetComponent<TargetLock>();
             playerHealth = player.GetComponent<Health>();
+            momentum     = player.GetComponent<Momentum>();
+            if (momentum != null)
+                momentum.Gained += OnMomentumGained;
             OnWeaponChanged(player.Weapon);
         }
     }
@@ -113,6 +123,8 @@ public class CombatHUD : MonoBehaviour
             player.ArsenalChanged -= RefreshArsenal;
             player.Hurt           -= OnPlayerHurt;
             player.PerfectDodged  -= OnPerfectDodge;
+            if (momentum != null)
+                momentum.Gained -= OnMomentumGained;
         }
     }
 
@@ -124,6 +136,13 @@ public class CombatHUD : MonoBehaviour
     private void OnPerfectDodge()
     {
         perfectDodgeTime = Time.unscaledTime;
+    }
+
+    private void OnMomentumGained(string move, float amount, bool exact)
+    {
+        momentumMove     = move;
+        momentumExact    = exact;
+        momentumMoveTime = Time.unscaledTime;
     }
 
     private void BuildPlayerStatus()
@@ -141,6 +160,20 @@ public class CombatHUD : MonoBehaviour
             part.offsetMin = new Vector2(2f, 2f);
             part.offsetMax = new Vector2(-2f, -2f);
         }
+
+        // Embalo: uma linha fina debaixo da vida, que só aparece quando há algum
+        RectTransform momentumRoot = CreateImage("Momentum", canvasRect, new Color(0f, 0f, 0f, 0.6f));
+        Place(momentumRoot, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -170f), new Vector2(330f, 12f));
+        momentumGroup       = momentumRoot.gameObject.AddComponent<CanvasGroup>();
+        momentumGroup.alpha = 0f;
+        momentumFill        = CreateImage("Fill", momentumRoot, UiKit.Accent);
+        momentumFill.anchorMin = Vector2.zero;
+        momentumFill.anchorMax = Vector2.one;
+        momentumFill.pivot     = new Vector2(0f, 0.5f);
+        momentumFill.offsetMin = new Vector2(2f, 2f);
+        momentumFill.offsetMax = new Vector2(-2f, -2f);
+        momentumLabel = CreateText("Label", momentumRoot, 20, TextAnchor.UpperLeft, Color.white);
+        Place(momentumLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -14f), new Vector2(360f, 28f));
 
         perfectDodgeLabel = CreateText("PerfectDodge", canvasRect, 64, TextAnchor.MiddleCenter, new Color(0.55f, 0.9f, 1f));
         perfectDodgeLabel.text = "ESQUIVA PERFEITA!";
@@ -179,6 +212,19 @@ public class CombatHUD : MonoBehaviour
             playerHpTrailValue = value > playerHpTrailValue ? value : Mathf.MoveTowards(playerHpTrailValue, value, dt * 0.5f);
             playerHpFill.localScale  = new Vector3(value, 1f, 1f);
             playerHpTrail.localScale = new Vector3(playerHpTrailValue, 1f, 1f);
+        }
+
+        if (momentum != null && momentumFill != null)
+        {
+            float amount = momentum.Amount;
+            momentumGroup.alpha     = Mathf.MoveTowards(momentumGroup.alpha, amount > 0.02f ? 1f : 0f, dt * 4f);
+            momentumFill.localScale = new Vector3(amount, 1f, 1f);
+            float since = Time.unscaledTime - momentumMoveTime;
+            bool recent = since < 1.4f && momentumMove != null;
+            momentumLabel.text  = recent ? (momentumExact ? momentumMove + " na hora exata" : momentumMove) : momentum.IsFull ? "Embalo máximo" : "Embalo";
+            Color tone = momentumExact && recent || momentum.IsFull ? UiKit.Accent : Color.white;
+            tone.a = recent ? 1f : 0.65f;
+            momentumLabel.color = tone;
         }
 
         float age = Time.unscaledTime - perfectDodgeTime;

@@ -792,8 +792,8 @@ public class OffensePlayTests
         yield return new WaitForEndOfFrame();
         Vector3 root = dummy.transform.position, rest = hips.position;
         HitShake.Play(dummy, 0.13f, 0.1f, Vector3.forward);
-        float moved = 0f;
-        for (int i = 0; i < 60; i++)
+        float moved = 0f, end = Time.realtimeSinceStartup + 0.3f;   // a tremida corre em tempo real: contar quadros mede cedo demais
+        while (Time.realtimeSinceStartup < end)
         {
             yield return new WaitForEndOfFrame();
             moved = Mathf.Max(moved, Vector3.Distance(hips.position, rest));

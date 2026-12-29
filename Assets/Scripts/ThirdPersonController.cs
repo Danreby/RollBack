@@ -38,6 +38,8 @@ public class ThirdPersonController : MonoBehaviour
     [Range(0.1f, 1f)] public float analogWalkThreshold = 0.6f;
     [Tooltip("Tempo (s) para a velocidade cobrir metade do caminho até a desejada. Menor = arranca e freia mais seco")]
     public float velocityHalflife = 0.15f;
+    [Tooltip("Acima da velocidade pedida, quanto o atrito tira por segundo (m/s²): segurando Shift, sem Shift e no ar sem direcional")]
+    public Vector3 friction = new Vector3(2.5f, 9f, 5f);
     [Tooltip("Mesma ideia, no ar (maior = menos controle durante o pulo)")]
     public float airVelocityHalflife = 0.35f;
     [Tooltip("Tempo (s) para o giro cobrir metade do ângulo até a direção desejada")]
@@ -83,6 +85,7 @@ public class ThirdPersonController : MonoBehaviour
 
     private CharacterController controller;
     private RunMoves runMoves;
+    private Momentum momentum;
     private Animator animator;
     private Vector3 planarVelocity;
     private Vector3 planarAcceleration;
@@ -154,14 +157,31 @@ public class ThirdPersonController : MonoBehaviour
     public bool IsSprinting { get; private set; }
     public bool IsWalking { get; private set; }
     // Velocidade da disparada agora (sobe de sprintSpeed até sprintTopSpeed enquanto o Shift fica apertado)
+    // e passa daí com o embalo (Momentum)
     public float CurrentSprintSpeed => Mathf.Lerp(sprintSpeed, Mathf.Max(sprintSpeed, sprintTopSpeed),
-                                                  sprintRampTime > 0f ? Mathf.Clamp01(sprintTime / sprintRampTime) : 1f);
+                                                  sprintRampTime > 0f ? Mathf.Clamp01(sprintTime / sprintRampTime) : 1f) + SpeedBonus;
+    // Velocidade no chão como se vê na tela. Quando o parkour move o corpo, o CharacterController não sabe dela
+    public Vector3 SeenVelocity
+    {
+        get
+        {
+            Vector3 v = ExternallyDriven ? planarVelocity : controller.velocity;
+            v.y = 0f;
+            return v;
+        }
+    }
+    // O máximo que o personagem alcança agora
+    public float TopSpeed => sprintTopSpeed + SpeedBonus;
+    private float SpeedBonus => momentum != null ? momentum.SpeedBonus : 0f;
+    // Quanto o chão desce no rumo da corrida (1 = 45 graus)
+    public float Slope { get; private set; }
     // Velocidade/rotação que o input pede agora (alvo das molas)
     public Vector3 DesiredVelocity => desiredVelocity;
     public Quaternion DesiredRotation => desiredRotation;
     public Vector3 PlanarVelocity => planarVelocity;
     // No chão, sem golpe/esquiva/pulo: a locomoção (andar, correr, parado) é livre
     public bool CanDoubleJump => doubleJump && !usedDoubleJump;
+    public void SpendDoubleJump() { usedDoubleJump = true; }
     // Segurando arma de duas mãos (definido pelo PlayerCombat)
     public bool TwoHandedPose { get; set; }
     public bool JumpBuffered => Time.time - lastJumpPressedTime <= jumpBufferTime;
@@ -182,6 +202,7 @@ public class ThirdPersonController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         runMoves   = GetComponent<RunMoves>();
+        momentum   = GetComponent<Momentum>();
         animator   = GetComponent<Animator>();
         if (input == null)
             input = GetComponent<PlayerInputReader>();
@@ -226,7 +247,9 @@ public class ThirdPersonController : MonoBehaviour
         UpdateRotation(dt);
         UpdateGravity(dt);
 
-        CollisionFlags contact = controller.Move(planarDelta + Vector3.up * (verticalVelocity * dt) + Vector3.down * SlopeDrop(planarDelta));
+        float drop = SlopeDrop(planarDelta), step = planarDelta.magnitude;
+        Slope = Mathf.Lerp(Slope, step > 0.02f ? drop / step : 0f, 1f - Mathf.Exp(-12f * dt));
+        CollisionFlags contact = controller.Move(planarDelta + Vector3.up * (verticalVelocity * dt) + Vector3.down * drop);
         if ((contact & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
             verticalVelocity = 0f; // bateu a cabeça: cai na hora, sem ficar grudado no teto
         UpdateFallRecovery();
@@ -304,20 +327,8 @@ public class ThirdPersonController : MonoBehaviour
 
     private void ReadMoveInput()
     {
-        Vector2 move    = input != null ? input.Move : Vector2.zero;
-        Vector3 forward = Vector3.forward;
-        Vector3 right   = Vector3.right;
-
-        if (cameraTransform != null)
-        {
-            forward = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Vector3.ProjectOnPlane(cameraTransform.up, Vector3.up);
-            forward.Normalize();
-            right = Vector3.Cross(Vector3.up, forward);
-        }
-
-        MoveDirection = Vector3.ClampMagnitude(forward * move.y + right * move.x, 1f);
+        Vector2 move  = input != null ? input.Move : Vector2.zero;
+        MoveDirection = InputDirection;
 
         if (input != null && input.WalkTogglePressed)
             walkToggled = !walkToggled;
@@ -329,6 +340,29 @@ public class ThirdPersonController : MonoBehaviour
             sprintTime = 0f;
         else if (isGrounded)
             sprintTime += Time.deltaTime;
+    }
+
+    // O direcional deste quadro, relativo à câmera. MoveDirection é a leitura do último Update daqui: quem roda
+    // antes (parkour) veria o Espaço de agora com o direcional do quadro anterior
+    public Vector3 InputDirection
+    {
+        get
+        {
+            Vector2 move    = input != null ? input.Move : Vector2.zero;
+            Vector3 forward = Vector3.forward;
+            Vector3 right   = Vector3.right;
+
+            if (cameraTransform != null)
+            {
+                forward = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up);
+                if (forward.sqrMagnitude < 0.0001f)
+                    forward = Vector3.ProjectOnPlane(cameraTransform.up, Vector3.up);
+                forward.Normalize();
+                right = Vector3.Cross(Vector3.up, forward);
+            }
+
+            return Vector3.ClampMagnitude(forward * move.y + right * move.x, 1f);
+        }
     }
 
     private void UpdateJump()
@@ -380,7 +414,8 @@ public class ThirdPersonController : MonoBehaviour
 
     public void Jump()
     {
-        verticalVelocity    = Mathf.Sqrt(2f * jumpHeight * -gravity);
+        float height        = jumpHeight * (1f + (momentum != null ? momentum.jumpBonus * momentum.Amount : 0f));
+        verticalVelocity    = Mathf.Sqrt(2f * height * -gravity);
         jumping             = true;
         isGrounded          = false;
         lastGroundedTime    = -999f;
@@ -403,6 +438,7 @@ public class ThirdPersonController : MonoBehaviour
             return;
         }
         desiredVelocity = Vector3.zero;
+        coasting        = false;
         bool strafing = !actionLocked && IsStrafing;
         if (strafing)
         {
@@ -417,6 +453,12 @@ public class ThirdPersonController : MonoBehaviour
             float speed = IsSprinting ? CurrentSprintSpeed : (IsWalking ? walkSpeed : (strafing ? strafeSpeed : moveSpeed));
             if (IsGuarding)
                 speed = Mathf.Min(speed, GuardSpeed);
+            // Mais rápido do que o pedido (saída de um parkour, ladeira, Shift solto): o embalo se gasta no atrito em vez de
+            // sumir. No ar, seguindo em frente, nada o gasta
+            float now = planarVelocity.magnitude;
+            coasting  = !strafing && !IsWalking && now > speed + 0.05f && Vector3.Dot(planarVelocity, MoveDirection.normalized) > now * 0.25f;
+            if (coasting)
+                speed = Mathf.Max(speed, now - (isGrounded ? (IsSprinting ? friction.x : friction.y) : 0f) * Time.deltaTime);
             desiredVelocity = MoveDirection.normalized * speed;
             if (!strafing)
                 desiredRotation = Quaternion.LookRotation(MoveDirection);
@@ -429,7 +471,11 @@ public class ThirdPersonController : MonoBehaviour
                     desiredVelocity -= wallNormal * into;
             }
         }
+        else if (!actionLocked && !strafing && !isGrounded)
+            desiredVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, friction.z * Time.deltaTime);
     }
+
+    private bool coasting;   // acima da velocidade pedida, perdendo só para o atrito
 
     // Meia-vida da mola de velocidade no chão (a arrancada da disparada responde mais rápido).
     // A previsão da trajetória usa a mesma, senão a animação escolhida não casa com o movimento.
@@ -445,6 +491,14 @@ public class ThirdPersonController : MonoBehaviour
             return motionVelocity * dt;
         }
         float halflife = actionLocked ? 0.05f : (isGrounded ? GroundVelocityHalflife : airVelocityHalflife);
+        if (coasting)
+        {
+            // A mola freia e acelera; aqui só o rumo muda, com a velocidade inteira
+            Vector3 way = Vector3.Slerp(planarVelocity.normalized, desiredVelocity.normalized, 1f - Mathf.Exp(-1.2f * dt / halflife));
+            planarVelocity     = way.normalized * desiredVelocity.magnitude;
+            planarAcceleration = Vector3.zero;
+            return planarVelocity * dt;
+        }
         Vec3 position = Vec3.Zero;
         Vec3 velocity = ToVec(planarVelocity);
         Vec3 acceleration = ToVec(planarAcceleration);
