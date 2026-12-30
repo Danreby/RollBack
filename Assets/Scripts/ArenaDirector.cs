@@ -177,7 +177,7 @@ public class ArenaDirector : MonoBehaviour
     {
         Vector3 away = player.transform.position - transform.position;
         bool near = Mathf.Abs(away.y) < 2f && new Vector2(away.x, away.z).magnitude <= useDistance && !playerHealth.IsDead;
-        CombatHUD.SetPrompt(this, near ? "[F] Entrar na arena" : null);
+        CombatHUD.SetPrompt(this, near ? "[E] Entrar na arena" : null);
         if (near && input.InteractPressed)
             StartArena();
     }

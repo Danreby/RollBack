@@ -31,6 +31,7 @@ public class CombatAudio : MonoBehaviour
     private AudioSource slideSource;    // atrito: escorregando no chão ou na parede
     private ParkourController parkour;
     private Grapple grapple;
+    private WeaponThrow throwing;
     private TimeRewind rewind;
     private ArenaDirector arena;
     private AudioClip swing;
@@ -63,6 +64,7 @@ public class CombatAudio : MonoBehaviour
         slideSource.loop  = true;
         parkour           = GetComponent<ParkourController>();
         grapple           = GetComponent<Grapple>();
+        throwing          = GetComponent<WeaponThrow>();
         arena             = FindFirstObjectByType<ArenaDirector>();
 
         swing    = CreateWhoosh("Swing", 0.22f, 700f, 3200f, 1);
@@ -134,6 +136,12 @@ public class CombatAudio : MonoBehaviour
             grapple.Caught += OnCaught;
             grapple.Thrown += OnThrown;
         }
+        if (throwing != null)
+        {
+            throwing.Thrown += OnWeaponThrown;
+            throwing.Stuck  += OnWeaponStuck;
+            throwing.Caught += OnWeaponCaught;
+        }
         if (targetLock != null)
         {
             targetLock.Locked   += OnLock;
@@ -172,6 +180,12 @@ public class CombatAudio : MonoBehaviour
         {
             grapple.Caught -= OnCaught;
             grapple.Thrown -= OnThrown;
+        }
+        if (throwing != null)
+        {
+            throwing.Thrown -= OnWeaponThrown;
+            throwing.Stuck  -= OnWeaponStuck;
+            throwing.Caught -= OnWeaponCaught;
         }
         if (animationEvents != null)
             animationEvents.Footstep -= OnFootstep;
@@ -264,6 +278,13 @@ public class CombatAudio : MonoBehaviour
     private void OnGrab() => Play(movementSource, land, 0.4f, 1.4f);
     private void OnCaught(TrainingDummy target) => Play(impactSource, land, 0.6f, 1.2f);
     private void OnThrown(TrainingDummy target) => Play(source, swing, 0.6f, 0.7f);
+    private void OnWeaponThrown(MeleeWeapon weapon) => Play(source, swing, 0.7f, 0.8f);
+    private void OnWeaponStuck(Vector3 point) => Play(movementSource, land, 0.6f, 1.6f);
+    private void OnWeaponCaught(MeleeWeapon weapon)
+    {
+        Play(movementSource, land, 0.5f, 1.8f);
+        Play(interfaceSource, lockOn, 0.2f, 1.5f);
+    }
     private void OnRoll() => Play(source, dodge, 0.25f, 0.85f);
     private void OnBarReleased(bool exact)
     {

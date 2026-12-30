@@ -8,7 +8,7 @@ using UnityEngine;
 //
 // A animação vem do moveset da arma (finisher); vazio, da tabela "moves" daqui. Tudo é conferido a cada
 // frame: se o tempo volta, o inimigo some ou outra coisa toma o controle, a cena é desfeita sem golpe.
-[DefaultExecutionOrder(-56)] // antes da defesa e do PlayerCombat: o F é consumido aqui primeiro
+[DefaultExecutionOrder(-56)] // antes da defesa e do PlayerCombat: o E é consumido aqui primeiro
 [RequireComponent(typeof(PlayerCombat), typeof(Health))]
 public class Finisher : MonoBehaviour
 {
@@ -103,7 +103,7 @@ public class Finisher : MonoBehaviour
         }
         if (input != null && input.InteractPressed)
         {
-            input.InteractPressed = false; // o mesmo F não pega arma nem entra na arena
+            input.InteractPressed = false; // o mesmo E não pega arma nem entra na arena
             requestUntil = Time.time + 0.35f;
         }
         // No meio de um golpe, o pedido espera a hora em que dá para cortar

@@ -47,10 +47,10 @@ public class DefenseHUD : MonoBehaviour
         energyTrail = Bar(trail);
         energyImage = UiKit.Box("Fill", energyTrack.transform, EnergyColor);
         energyFill  = Bar(energyImage);
-        Text key = UiKit.Label("Key", canvasRect, "V", 20, TextAnchor.MiddleLeft, EnergyColor);
+        Text key = UiKit.Label("Key", canvasRect, "Q", 20, TextAnchor.MiddleLeft, EnergyColor);
         UiKit.Place(key, topLeft, new Vector2(368f, -146f), new Vector2(40f, 24f));
 
-        prompt = UiKit.Label("Finish", canvasRect, "[F] Finalizar", 28, TextAnchor.MiddleCenter, UiKit.Accent);
+        prompt = UiKit.Label("Finish", canvasRect, "[E] Finalizar", 28, TextAnchor.MiddleCenter, UiKit.Accent);
         UiKit.Place(prompt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 40f));
         prompt.enabled = false;
 
@@ -203,7 +203,7 @@ public class DefenseHUD : MonoBehaviour
         prompt.enabled = target != null && ToCanvas(cam, target.HeadPosition, out local);
         if (!prompt.enabled)
             return;
-        prompt.text = open != null ? "[F] Finalizar" : "[F] Agarrar";
+        prompt.text = open != null ? "[E] Finalizar" : "[E] Agarrar";
         prompt.rectTransform.anchoredPosition = local + new Vector2(0f, 96f); // acima da vida e da marca da mira
         prompt.rectTransform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * 8f));
     }

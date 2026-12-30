@@ -83,7 +83,7 @@ public class MotionMatchingLocomotion : MonoBehaviour
     private WeaponSheath sheath;
     private float carryWeight, carryFree, carrySprint;
     private MeleeWeapon carried;
-    private Vector3 carriedBlade;
+    private Vector3 carriedBlade, carriedOffhand;
     private int upperSpine = -1;
     private int upperLayer = -1;
     private float upperWeight, upperTarget, upperSpeed;
@@ -213,11 +213,15 @@ public class MotionMatchingLocomotion : MonoBehaviour
 
     // Toca um estado da camada UpperBody do tronco para cima; as pernas seguem na locomoção
     // (ou no golpe que estiver tocando). Fica ligado até StopUpperBody.
-    public void PlayUpperBody(string state, float fade = 0.12f, float weight = 1f)
+    // entry: ponto do clipe (0 a 1) em que entra
+    public void PlayUpperBody(string state, float fade = 0.12f, float weight = 1f, float entry = 0f)
     {
         if (upperLayer < 0 || animator == null)
             return;
-        animator.CrossFadeInFixedTime(state, upperWeight > 0.05f ? fade : 0f, upperLayer, 0f);
+        if (entry > 0f)
+            animator.CrossFade(state, upperWeight > 0.05f ? 0.15f : 0f, upperLayer, entry);
+        else
+            animator.CrossFadeInFixedTime(state, upperWeight > 0.05f ? fade : 0f, upperLayer, 0f);
         upperTarget = Mathf.Clamp01(weight);
         upperSpeed  = 1f / Mathf.Max(0.01f, fade);
     }
@@ -296,7 +300,7 @@ public class MotionMatchingLocomotion : MonoBehaviour
         bool held = ExternalPose && holdSpeed > 0f;
         // Num corte a troca inteira já se dissolve; no meio de um clipe o braço entra e sai aos poucos
         airHold = held && (matcher.IsMatching || matcher.CutPending) ? 1f : Mathf.MoveTowards(airHold, airborne || held ? 1f : 0f, dt / 0.15f);
-        if (airHold <= 0f || combat == null || !combat.IsArmed || stance == 0 || CarryStyleNow >= CarryStyle.Low)
+        if (airHold <= 0f || combat == null || !combat.IsArmed || stance == 0 || WeaponCarry.IsHeld(CarryStyleNow))
             return;
         float weight = Mathf.SmoothStep(0f, 1f, airHold);
         float speed  = held ? holdSpeed : movement.moveSpeed;
@@ -355,7 +359,7 @@ public class MotionMatchingLocomotion : MonoBehaviour
         float ready = style == CarryStyle.None ? 0f : Mathf.Clamp01(combat.WeaponBlend) * (sheath != null ? 1f - sheath.Weight : 1f);
         // Andando e parado valem as duas mãos no cabo; correndo, saltando e na arrancada a arma já está no lugar dela
         float running = matching && !movement.IsStrafing ? Mathf.InverseLerp(3.2f, 5.5f, speed) : 0f;
-        bool loose    = style >= CarryStyle.Low && !matching && (airHold > 0.5f || (ExternalPose && holdSpeed > 0f));
+        bool loose    = WeaponCarry.IsHeld(style) && !matching && (airHold > 0.5f || (ExternalPose && holdSpeed > 0f));
         carryFree     = Mathf.MoveTowards(carryFree, running, dt / 0.16f);
         carryWeight   = Mathf.MoveTowards(carryWeight, loose ? 1f : running, dt / (matching || loose ? 0.16f : 0.1f));
         carrySprint   = Mathf.MoveTowards(carrySprint, Mathf.InverseLerp(movement.moveSpeed + 1f, movement.sprintSpeed, speed), dt / 0.25f);
@@ -367,8 +371,9 @@ public class MotionMatchingLocomotion : MonoBehaviour
             var pickup   = carried.GetComponent<WeaponPickup>();
             carriedBlade = pickup != null ? Quaternion.Euler(pickup.handRotationOffset) * carried.gripAxis.normalized
                                           : Quaternion.Inverse(bones[db.FindBone("B_R_Hand")].rotation) * carried.GripAxisWorld;
+            carriedOffhand = pickup != null && carried.offhand != null ? Quaternion.Euler(pickup.offhandRotationOffset) * carried.offhand.gripAxis.normalized : carriedBlade;
         }
-        carry.Apply(matcher.Output, style, carriedBlade, Mathf.Max(speed, movement.moveSpeed), carrySprint,
+        carry.Apply(matcher.Output, style, carriedBlade, carriedOffhand, Mathf.Max(speed, movement.moveSpeed), carrySprint,
                     Mathf.SmoothStep(0f, 1f, carryWeight) * ready, Mathf.SmoothStep(0f, 1f, carryFree) * ready, dt);
     }
 

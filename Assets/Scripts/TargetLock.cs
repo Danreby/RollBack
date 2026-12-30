@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// Mira travada (lock-on). E trava no inimigo mais perto do centro da tela; E de novo destrava.
+// Mira travada (lock-on). O botão do meio (ou T) trava no inimigo mais perto do centro da tela; de novo, destrava.
 // Com a mira travada:
 //   - o personagem fica de frente para o alvo e anda de lado/para trás (strafe); disparar solta;
 //   - a câmera enquadra o player e o alvo (ThirdPersonCamera);

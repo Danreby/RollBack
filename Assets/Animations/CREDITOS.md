@@ -15,6 +15,8 @@ Todos os clipes foram adaptados ao esqueleto do RPG-Character. Mantenha este arq
 | `Assets/Brawler Animations Sample` e `Assets/Martial Art Animations Sample` (fora desta pasta); `Golpes/BR-Grab_Idle_*` são cópias em repetição | Brawler Animations Sample e Martial Art Animations Sample, na Unity Asset Store | licença da Asset Store: não redistribuir os pacotes |
 | `Defesa/D-Guard-*`, `D-Block-*` e `D-Parry-*` de escudo, dupla, haste e boxe | poses montadas no projeto a partir de DoubleL (escudo), Brawler (boxe), RPG Character FREE (duas armas) e Human Animations (haste) | a de cada pacote |
 | `Golpes/LN-*` (golpes de lança) | braços e haste montados no projeto (`Assets/Scripts/Editor/MontarLanca.cs`) sobre pernas de Human Animations e Human Melee Animations FREE (Kevin Iglesias), RPG Character FREE e Quaternius | a de cada pacote |
+| `Golpes/PU-*` (furacão, rasteira, voadora, parafuso) | giros montados no projeto (`Assets/Scripts/Editor/MontarChutes.cs`) sobre poses do Martial Art Animations Sample, da Quaternius e da ACCAD | a de cada origem; ACCAD: CC BY 3.0, crédito obrigatório |
+| `Assets/Kevin Iglesias/.../Combat/Thrown` (fora desta pasta) | Human Throwing Animations FREE, de Kevin Iglesias, na Unity Asset Store | licença da Asset Store: não redistribuir o pacote |
 | `Quaternius` | Universal Animation Library 1 e 2, de Quaternius | CC0 |
 
 A casca do cipó e das árvores (`Assets/Materials/Vine/Bark*.jpg`) é a textura [Bark Platanus](https://polyhaven.com/a/bark_platanus), de Dimitrios Savva (Poly Haven), CC0.

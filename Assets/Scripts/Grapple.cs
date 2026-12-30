@@ -1,14 +1,14 @@
 using System;
 using UnityEngine;
 
-// Agarrão dos punhos: F perto de um inimigo de pé. Os dois tocam animações em par (pacotes Brawler e Martial Art).
+// Agarrão dos punhos: E perto de um inimigo de pé. Os dois tocam animações em par (pacotes Brawler e Martial Art).
 //   Preso, o clique bate (o último golpe já solta), o botão direito arremessa, o direcional vira e empurra o
 //   inimigo, e a esquiva larga. Demorou, ele se solta. Quem tem armadura (Bruto) se solta na hora.
 //   O arremesso derruba quem estiver no caminho.
 //
 // Quem anda é o player; o inimigo fica na distância que o par tem no clipe ("gap"). Como na finalização, tudo é
 // conferido a cada frame: se o tempo volta ou o inimigo some, o par se desfaz.
-[DefaultExecutionOrder(-54)] // depois da finalização e da defesa, antes do PlayerCombat: o F é consumido aqui
+[DefaultExecutionOrder(-54)] // depois da finalização e da defesa, antes do PlayerCombat: o E é consumido aqui
 [RequireComponent(typeof(PlayerCombat), typeof(Health))]
 public class Grapple : MonoBehaviour
 {
@@ -86,7 +86,7 @@ public class Grapple : MonoBehaviour
     public Phase Current { get; private set; }
     public bool IsActive => Current != Phase.None;
     public TrainingDummy Victim => victim;
-    // Quem o F agarraria agora
+    // Quem o E agarraria agora
     public TrainingDummy Target { get; private set; }
 
     public event Action<TrainingDummy> Caught;
@@ -126,7 +126,7 @@ public class Grapple : MonoBehaviour
         Target = FindTarget();
         if (Target == null || input == null || !input.InteractPressed || !combat.CancelForDefense(true))
             return;
-        input.InteractPressed = false; // o mesmo F não pega arma nem entra na arena
+        input.InteractPressed = false; // o mesmo E não pega arma nem entra na arena
         Begin(Target);
     }
 

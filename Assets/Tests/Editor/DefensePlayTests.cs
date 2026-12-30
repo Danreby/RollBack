@@ -811,7 +811,7 @@ public class DefensePlayTests
         Assert.IsNotNull(hud);
         SparringAI enemy = Enemy(2.4f, false);
         yield return Frames(30);
-        UnityEngine.UI.Text prompt = System.Array.Find(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), t => t.text == "[F] Finalizar");
+        UnityEngine.UI.Text prompt = System.Array.Find(hud.GetComponentsInChildren<UnityEngine.UI.Text>(true), t => t.text == "[E] Finalizar");
         Assert.IsNotNull(prompt);
         Assert.IsFalse(prompt.enabled, "aviso sem inimigo quebrado");
         enemy.GetComponent<EnemyPosture>().Damage(1000f);

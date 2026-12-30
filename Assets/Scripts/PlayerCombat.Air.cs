@@ -4,7 +4,7 @@ using UnityEngine;
 // Parte do PlayerCombat com o combate aéreo:
 //   - pisar no inimigo (Espaço no ar perto dele): sobe de novo e devolve golpes aéreos, pulo duplo e esquiva
 //     no ar. Também corta um golpe aéreo que acertou, então dá para recomeçar o combo lá em cima;
-//   - esquiva no ar (Ctrl), uma por pulo;
+//   - esquiva no ar (Alt ou Ctrl), uma por pulo;
 //   - o combo aéreo mantém o personagem na altura do alvo e o último golpe o joga para baixo;
 //   - o golpe de queda persegue o alvo na horizontal;
 //   - mergulho (para a frente + pesado, alvo longe): cai em diagonal e o corte sai na chegada.

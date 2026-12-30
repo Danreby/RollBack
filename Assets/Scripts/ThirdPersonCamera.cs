@@ -49,6 +49,11 @@ public class ThirdPersonCamera : MonoBehaviour
     public float lockOnDistancePerMeter = 0.25f;
     public float lockOnMaxExtraDistance = 4f;
 
+    [Header("Mira do arremesso")]
+    public float aimDistance = 3.2f;
+    [Tooltip("Quanto (m) a câmera vai para o lado do ombro")]
+    public float aimShift = 0.8f;
+
     [Header("Velocidade")]
     [Tooltip("Graus a mais de campo de visão correndo na velocidade máxima. 0 desliga")]
     public float sprintFovBoost = 20f;
@@ -109,6 +114,8 @@ public class ThirdPersonCamera : MonoBehaviour
     private ThirdPersonController targetController;
     private TargetLock targetLock;
     private ParkourController parkour;
+    private WeaponThrow throwing;
+    private float aimBlend;
     private float parkourRoll;
     private float pitchOffset;
     private float speedFactor;
@@ -181,6 +188,7 @@ public class ThirdPersonCamera : MonoBehaviour
         }
             targetLock       = target.GetComponent<TargetLock>();
             parkour          = target.GetComponent<ParkourController>();
+            throwing         = target.GetComponent<WeaponThrow>();
             targetSteps      = target.GetComponent<AnimationEventSink>();
             if (targetSteps != null)
                 targetSteps.Footstep += OnFootstep;
@@ -348,6 +356,14 @@ public class ThirdPersonCamera : MonoBehaviour
                 outSide = parkour.LookSide;
             outShift = Mathf.Lerp(outShift, outSide, 1f - Mathf.Exp(-8f * dt));
             desiredPivot += (Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (outShift * lookOutShift) + Vector3.up * 0.2f) * Mathf.SmoothStep(0f, 1f, outBlend);
+        }
+        // Mirando um arremesso: por cima do ombro, com o centro da tela livre
+        aimBlend = Mathf.MoveTowards(aimBlend, throwing != null && throwing.IsAiming && !locked ? 1f : 0f, dt * 5f);
+        if (aimBlend > 0f)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, aimBlend);
+            desiredPivot  += (Quaternion.Euler(0f, yaw, 0f) * Vector3.right * aimShift + Vector3.up * 0.15f) * k;
+            wantedDistance = Mathf.Lerp(wantedDistance, Mathf.Min(wantedDistance, aimDistance), k);
         }
         ApplyFrame(dt, ref desiredPivot, ref wantedDistance, ref shownPitch, out float shownYaw);
 

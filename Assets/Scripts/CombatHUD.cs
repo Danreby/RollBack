@@ -45,6 +45,10 @@ public class CombatHUD : MonoBehaviour
     private RectTransform comboRoot;
     private CanvasGroup comboGroup;
     private RectTransform targetMarker;
+    private RectTransform reticle;
+    private readonly Image[] reticleParts = new Image[5];
+    private float reticleSpread = 30f;
+    private WeaponThrow throwing;
     private TargetLock targetLock;
     private Text arsenalLabel;
     private float comboPunch;
@@ -69,7 +73,7 @@ public class CombatHUD : MonoBehaviour
     private readonly List<HealthBar> bars = new List<HealthBar>();
     private readonly List<DamageNumber> numbers = new List<DamageNumber>();
 
-    // Chamado por quem quer mostrar um aviso ("[F] Pegar espada"); texto nulo esconde.
+    // Chamado por quem quer mostrar um aviso ("[E] Pegar espada"); texto nulo esconde.
     public static void SetPrompt(object owner, string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -106,6 +110,7 @@ public class CombatHUD : MonoBehaviour
             player.Hurt           += OnPlayerHurt;
             player.PerfectDodged  += OnPerfectDodge;
             targetLock   = player.GetComponent<TargetLock>();
+            throwing     = player.GetComponent<WeaponThrow>();
             playerHealth = player.GetComponent<Health>();
             momentum     = player.GetComponent<Momentum>();
             if (momentum != null)
@@ -300,6 +305,18 @@ public class CombatHUD : MonoBehaviour
         hits.text = "acertos";
         Place(hits.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.3f), Vector2.zero, Vector2.zero, true);
 
+        reticle = new GameObject("Reticle", typeof(RectTransform)).GetComponent<RectTransform>();
+        reticle.SetParent(canvasRect, false);
+        Place(reticle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        for (int i = 0; i < reticleParts.Length; i++)
+        {
+            RectTransform part = CreateImage("Part", reticle, Color.white);
+            part.sizeDelta        = i == 0 ? new Vector2(5f, 5f) : new Vector2(3f, 13f);
+            part.localEulerAngles = new Vector3(0f, 0f, i * 90f);
+            reticleParts[i]       = part.GetComponent<Image>();
+        }
+        reticle.gameObject.SetActive(false);
+
         targetMarker = CreateImage("Target", canvasRect, new Color(1f, 0.85f, 0.35f, 0.9f));
         targetMarker.sizeDelta        = new Vector2(16f, 16f);
         targetMarker.localEulerAngles = new Vector3(0f, 0f, 45f);
@@ -424,8 +441,30 @@ public class CombatHUD : MonoBehaviour
 
     // ---- Atualização ----
 
+    // Mira do arremesso: fecha e fica amarela quando a arma vai no inimigo
+    private void UpdateReticle()
+    {
+        bool show = throwing != null && throwing.IsAiming && (targetLock == null || !targetLock.IsLocked);
+        if (reticle.gameObject.activeSelf != show)
+            reticle.gameObject.SetActive(show);
+        if (!show)
+        {
+            reticleSpread = 30f;
+            return;
+        }
+        bool on = throwing.Target != null;
+        reticleSpread = Mathf.Lerp(reticleSpread, on ? 11f : 17f, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
+        for (int i = 0; i < reticleParts.Length; i++)
+        {
+            if (i > 0)
+                reticleParts[i].rectTransform.anchoredPosition = Quaternion.Euler(0f, 0f, i * 90f) * Vector3.up * reticleSpread;
+            reticleParts[i].color = on ? UiKit.Accent : new Color(1f, 1f, 1f, 0.85f);
+        }
+    }
+
     private void LateUpdate()
     {
+        UpdateReticle();
         canvasView.enabled = !GameMenu.IsOpen;
         float dt   = Time.unscaledDeltaTime;
         Camera cam = Camera.main;

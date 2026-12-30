@@ -25,6 +25,10 @@ public class WeaponSheath : MonoBehaviour
 
     // 0 na mão, 1 nas costas
     public float Weight { get; private set; }
+    // Escudo sozinho nas costas enquanto a espada dele está longe (WeaponThrow)
+    public MeleeWeapon Parked { get; set; }
+    private MeleeWeapon parkedNow;
+    private float parkedWeight;
 
     private void Awake()
     {
@@ -45,6 +49,7 @@ public class WeaponSheath : MonoBehaviour
 
     private void LateUpdate()
     {
+        ParkShield();
         MeleeWeapon weapon = combat != null ? combat.Weapon : null;
         bool needed = weapon != null && parkour != null && parkour.NeedsHands;
         if (needed)
@@ -59,6 +64,23 @@ public class WeaponSheath : MonoBehaviour
         Place(weapon, torso, 1f);
         if (weapon.offhand != null && weapon.offhand != weapon)
             Place(weapon.offhand, torso, -1f);
+    }
+
+    private void ParkShield()
+    {
+        if (Parked != parkedNow)
+        {
+            parkedNow    = Parked;
+            parkedWeight = 0f;
+        }
+        if (parkedNow == null)
+            return;
+        parkedWeight = Mathf.MoveTowards(parkedWeight, 1f, Time.deltaTime / 0.3f);
+        BackPose(parkedNow, chest.rotation * chestToTorso, -1f, out Vector3 position, out Quaternion rotation);
+        Transform t = parkedNow.transform;
+        // Sem dona, ninguém refaz a pegada: a mistura parte de onde ele está agora
+        float k = parkedWeight >= 1f ? 1f : 1f - Mathf.Pow(1f - parkedWeight, 2f);
+        t.SetPositionAndRotation(Vector3.Lerp(t.position, position, k), Quaternion.Slerp(t.rotation, rotation, k));
     }
 
     // Lugar da arma nas costas. Também usado pelo WeaponDraw

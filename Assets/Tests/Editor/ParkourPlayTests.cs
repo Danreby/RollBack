@@ -833,14 +833,14 @@ public class ParkourPlayTests
         yield return Seconds(0.2f);
     }
 
-    [TestCase("Sword", CarryStyle.Low)]
+    [TestCase("Sword", CarryStyle.OneHand)]
     [TestCase("Espada Longa", CarryStyle.Shoulder)]
     [TestCase("Espadao", CarryStyle.Shoulder)]
     [TestCase("Adagas", CarryStyle.Free)]
-    [TestCase("Espada e Escudo", CarryStyle.Low)]
-    [TestCase("Espadas Duplas", CarryStyle.Free)]
-    [TestCase("Alabarda", CarryStyle.Low)]
-    [TestCase("Machados", CarryStyle.Free)]
+    [TestCase("Espada e Escudo", CarryStyle.OneHand)]
+    [TestCase("Espadas Duplas", CarryStyle.Pair)]
+    [TestCase("Alabarda", CarryStyle.Shoulder)]
+    [TestCase("Machados", CarryStyle.Pair)]
     [TestCase("Machado de Guerra", CarryStyle.Shoulder)]
     public void SceneWeaponsKeepTheirCarryStyle(string weaponName, CarryStyle style)
     {
@@ -850,7 +850,7 @@ public class ParkourPlayTests
 
     // Correndo, cada arma tem o seu lugar, e o braço esquerdo balança solto como na corrida desarmada
     [UnityTest]
-    public IEnumerator WeaponsAreCarriedNaturallyWhileRunning([Values("Sword", "Espada Longa", "Espadao", "Machado de Guerra")] string weaponName)
+    public IEnumerator WeaponsAreCarriedNaturallyWhileRunning([Values("Sword", "Espada Longa", "Espadao", "Machado de Guerra", "Espada e Escudo", "Alabarda", "Machados", "Espadas Duplas")] string weaponName)
     {
         foreach (WeaponPickup pickup in Object.FindObjectsByType<WeaponPickup>(FindObjectsSortMode.None))
             if (pickup.name == weaponName)
@@ -859,7 +859,10 @@ public class ParkourPlayTests
         yield return Seconds(1.6f);
         Transform left  = animator.GetBoneTransform(HumanBodyBones.LeftHand), right = animator.GetBoneTransform(HumanBodyBones.RightHand);
         Transform chest = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-        float nearest = 9f, farthest = -9f, lowest = 9f;
+        Transform elbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+        CarryStyle style = combat.Weapon.carryStyle;
+        bool shoulder = style == CarryStyle.Shoulder, pair = style == CarryStyle.Pair;
+        float nearest = 9f, farthest = -9f, lowest = 9f, twisted = 0f, pointing = -9f, ahead = 9f;
         for (int i = 0; i < 60; i++)
         {
             ApplyWish();
@@ -870,17 +873,34 @@ public class ParkourPlayTests
             Vector3 blade = movement.transform.InverseTransformDirection(combat.Weapon.GripAxisWorld);
             Vector3 hand  = movement.transform.InverseTransformPoint(right.position);
             lowest = Mathf.Min(lowest, hand.y + blade.y * 1.2f);
-            Assert.Less(blade.z, -0.5f, "a lâmina não aponta para trás");
-            if (weaponName == "Sword")
-                Assert.Less(right.position.y, chest.position.y - 0.4f, "a katana deveria ir baixa");
-            else
-                Assert.Greater(right.position.y, chest.position.y - 0.3f, "a espada grande deveria ir no ombro");
+            twisted = Mathf.Max(twisted, Mathf.Abs(ForearmTwist(chest, elbow, right)));
+            pointing = Mathf.Max(pointing, blade.z);
+            ahead    = Mathf.Min(ahead, hand.z - movement.transform.InverseTransformPoint(chest.position).z);
+            if (shoulder)
+                Assert.Greater(right.position.y, chest.position.y - 0.3f, "a arma grande deveria ir no ombro");
         }
-        Assert.Greater(farthest - nearest, 0.35f, "o braço livre não balança");
+        // O antebraço humano gira uns 80 graus para cada lado; mais do que isso o braço parece virado do avesso
+        Assert.Less(twisted, 65f, "o antebraço está torcido");
+        if (!pair)
+        {
+            Assert.Less(pointing, -0.5f, "a lâmina não aponta para trás");
+            Assert.Greater(ahead, -0.1f, "a mão da arma ficou para trás do corpo");
+        }
+        if (weaponName != "Espada e Escudo")
+            Assert.Greater(farthest - nearest, 0.35f, "o braço livre não balança");
         Assert.Greater(lowest, 0.05f, "a lâmina arrasta no chão");
         wish = Vector3.zero;
         yield return Seconds(1.5f);
         Assert.Less(animator.GetComponent<MotionMatchingLocomotion>().CarryWeight, 0.05f, "parado, a arma não voltou para a guarda");
+    }
+
+    // Giro (graus) do antebraço em torno dele mesmo, em relação ao braço
+    private static float ForearmTwist(Transform upper, Transform fore, Transform hand)
+    {
+        Quaternion bend = Quaternion.Inverse(upper.rotation) * fore.rotation;
+        Vector3 along   = Quaternion.Inverse(fore.rotation) * (hand.position - fore.position).normalized;
+        (Quaternion.FromToRotation(bend * along, along) * bend).ToAngleAxis(out float angle, out Vector3 axis);
+        return (angle > 180f ? angle - 360f : angle) * Mathf.Sign(Vector3.Dot(axis, along));
     }
 
     // Quem aperta Espaço várias vezes contra a parede quer subir: nada disso pode jogar o personagem para trás
@@ -2057,6 +2077,11 @@ public class ParkourPlayTests
                 input.CrouchPressed = true;
                 yield return Seconds(2f);
             }
+            // O chute no ar segura a queda: o pouso pode começar depois do prazo
+            float landing = 0f;
+            for (; landing < 1f && parkour.Current == ParkourController.State.HeroLand; landing += Time.deltaTime)
+                yield return Step();
+            Debug.Log($"PARKOUR {what} parede {wall}: pouso ainda durou {landing:F2} s");
             AssertPlayable();
         }
     }

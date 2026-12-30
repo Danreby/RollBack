@@ -18,7 +18,7 @@ using UnityEngine;
 public class ThirdPersonController : MonoBehaviour
 {
     [Header("Movimento")]
-    [Tooltip("Andando (Alt segurado, Caps Lock alterna, ou direcional analógico pouco inclinado)")]
+    [Tooltip("Andando (Caps Lock alterna, ou direcional analógico pouco inclinado)")]
     public float walkSpeed = 2f;
     [Tooltip("Correndo (padrão)")]
     public float moveSpeed = 7f;

@@ -11,7 +11,7 @@ using UnityEngine;
 //   - Q: lançador (joga o alvo para o alto e sobe junto; emende o combo aéreo no ar);
 //   - no ar: clique esquerdo = combo aéreo (a gravidade fica fraca durante os golpes), clique
 //     direito = golpe de queda (mergulha e solta uma onda de choque ao tocar o chão);
-//   - clique disparando: investida; Ctrl: esquiva com invencibilidade.
+//   - clique disparando: investida; Alt ou Ctrl: esquiva com invencibilidade.
 // Quando uma sequência para no meio, a animação de recuperação (se houver) devolve a arma à
 // guarda; qualquer input a cancela.
 //
@@ -315,7 +315,8 @@ public partial class PlayerCombat : MonoBehaviour
     }
 
     // Chamado pelo WeaponPickup depois de prender a arma na mão. Uma arma no mesmo atalho é largada.
-    public void AddWeapon(MeleeWeapon newWeapon)
+    // stow: entra guardada, sem interromper o que o personagem está fazendo
+    public void AddWeapon(MeleeWeapon newWeapon, bool stow = false)
     {
         if (newWeapon == null || arsenal.Contains(newWeapon))
             return;
@@ -324,7 +325,10 @@ public partial class PlayerCombat : MonoBehaviour
             DropWeapon(sameSlot);
         arsenal.Add(newWeapon);
         arsenal.Sort((a, b) => a.slot.CompareTo(b.slot));
-        SwitchWeapon(newWeapon);
+        if (!stow)
+            SwitchWeapon(newWeapon);
+        else if (newWeapon.TryGetComponent(out WeaponPickup stowed))
+            stowed.SetHolstered(true);
         ArsenalChanged?.Invoke();
     }
 
@@ -332,7 +336,8 @@ public partial class PlayerCombat : MonoBehaviour
     {
         if (next != null && !arsenal.Contains(next))
             return;
-        if (!KeepComboOnSwitch() && state != ActionState.None)
+        // Num arremesso a arma sai da mão no meio da ação, que continua
+        if (state != ActionState.Scripted && !KeepComboOnSwitch() && state != ActionState.None)
             EndAction(0.15f);
         if (weapon != null)
             weapon.SetTrail(false);
@@ -358,7 +363,7 @@ public partial class PlayerCombat : MonoBehaviour
             SwitchWeapon(target);
     }
 
-    public void DropWeapon(MeleeWeapon dropped)
+    public void DropWeapon(MeleeWeapon dropped, bool thrown = false)
     {
         if (dropped == null || !arsenal.Contains(dropped))
             return;
@@ -366,7 +371,7 @@ public partial class PlayerCombat : MonoBehaviour
             SwitchWeapon(null);
         arsenal.Remove(dropped);
         if (dropped.TryGetComponent(out WeaponPickup pickup))
-            pickup.Release(this);
+            pickup.Release(this, thrown);
         ArsenalChanged?.Invoke();
     }
 
@@ -391,20 +396,20 @@ public partial class PlayerCombat : MonoBehaviour
             }
         }
 
-        // Com um inimigo de postura quebrada ao alcance, o F é da finalização
+        // Com um inimigo de postura quebrada ao alcance, o E é da finalização
         bool canPick = nearest != null && free && controller.IsGrounded && (defense == null || !defense.CanFinish);
         if (canPick && nearest != promptPickup)
         {
             // O texto só é montado quando a arma mais próxima muda (não a cada frame)
             promptPickup = nearest;
-            promptText   = $"[F] Pegar {nearest.Weapon.DisplayName}";
+            promptText   = $"[E] Pegar {nearest.Weapon.DisplayName}";
         }
         CombatHUD.SetPrompt(this, canPick ? promptText : null);
         if (input == null)
             return;
         if (canPick && input.InteractPressed)
         {
-            input.InteractPressed = false; // o mesmo F não pode também entrar na arena
+            input.InteractPressed = false; // o mesmo E não pode também entrar na arena
             nearest.Equip(this);
             return;
         }
@@ -467,7 +472,7 @@ public partial class PlayerCombat : MonoBehaviour
         Vector2 safe = airMove != AirMove.None ? dodgeInvulnerability : dodgeSafe;
         bool dodging = state == ActionState.Dodge && n >= safe.x && n <= safe.y;
         bool climbing = parkour != null && parkour.IsCommitted;
-        health.Invulnerable = dodging || climbing || state == ActionState.Down || state == ActionState.Scripted
+        health.Invulnerable = dodging || climbing || state == ActionState.Down || (state == ActionState.Scripted && !scriptedExposed)
                               || Time.time < hurtInvulnerableUntil;
     }
 
@@ -1402,6 +1407,7 @@ public partial class PlayerCombat : MonoBehaviour
     // ---- Ganchos da defesa (PlayerDefense, GhostStep, Finisher) ----
 
     public bool IsScripted => state == ActionState.Scripted;
+    private bool scriptedExposed;
     // Quem errou o último golpe numa esquiva perfeita: é o alvo do contra-ataque
     public Health LastEvaded { get; private set; }
 
@@ -1441,11 +1447,13 @@ public partial class PlayerCombat : MonoBehaviour
         return true;
     }
 
-    // Ação conduzida de fora (passo fantasma, finalização): parado, sem input e invencível até EndScripted
-    public bool BeginScripted()
+    // Ação conduzida de fora (passo fantasma, finalização): parado, sem input e invencível até EndScripted.
+    // exposed: pode apanhar no meio (arremesso)
+    public bool BeginScripted(bool exposed = false)
     {
         if (state == ActionState.Down || state == ActionState.Scripted)
             return false;
+        scriptedExposed   = exposed;
         InterruptAction();
         hurtKnockVelocity = Vector3.zero;
         combatUntil       = Time.time + combatStanceTime;

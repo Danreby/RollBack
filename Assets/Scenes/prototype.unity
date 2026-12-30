@@ -523,7 +523,8 @@ MonoBehaviour:
   mainHandGrip: {x: 0, y: 0, z: 0}
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
-  carryStyle: 1
+  carryStyle: 4
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -1177,6 +1178,8 @@ MonoBehaviour:
   lockOnPivotBias: 0.25
   lockOnDistancePerMeter: 0.25
   lockOnMaxExtraDistance: 4
+  aimDistance: 3.2
+  aimShift: 0.8
   sprintFovBoost: 20
   momentumFov: 9
   sprintFovPunch: 9
@@ -3083,6 +3086,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 2
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -7144,6 +7148,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 0
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -7560,21 +7565,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   jumpKey: 32
   sprintKey: 304
-  walkKey: 308
+  walkKey: 0
   walkToggleKey: 301
-  dodgeKey: 306
-  interactKey: 102
+  dodgeKey: 308
+  dodgeAltKey: 306
+  interactKey: 101
   dropKey: 103
-  lockOnKey: 101
+  throwKey: 102
+  lockOnKey: 116
+  lockOnMouseButton: 2
   switchTargetKey: 9
-  launcherKey: 113
+  launcherKey: 118
   rewindKey: 114
   crouchKey: 99
-  guardKey: 118
+  guardKey: 113
   guardMouseButton: 3
   attackMouseButton: 0
   heavyMouseButton: 1
-  dodgeMouseButton: -1
+  dodgeMouseButton: 4
   readHardware: 1
 --- !u!114 &1032233709
 MonoBehaviour:
@@ -7814,6 +7822,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 100050, guid: e57e9b8cd5e115f4f8d7736473e5c7fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1278380755}
+    - targetCorrespondingSourceObject: {fileID: 100050, guid: e57e9b8cd5e115f4f8d7736473e5c7fd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1278380756}
   m_SourcePrefab: {fileID: 100100000, guid: e57e9b8cd5e115f4f8d7736473e5c7fd, type: 3}
 --- !u!4 &1037041346 stripped
 Transform:
@@ -8682,6 +8693,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 0
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -9388,6 +9400,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 0
+  thrownAsSpear: 0
   flatOnBack: 1
   backOffset: {x: 0, y: -0.02, z: -0.12}
   backEuler: {x: 0, y: 0, z: 0}
@@ -11807,6 +11820,52 @@ MonoBehaviour:
     damage: 8
     endTime: 1
     rootMotionScale: 1
+--- !u!114 &1278380756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1032233698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf831b6f02d59f54f860a77ef6ba3fb3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spin:
+    throwState: TH-Weapon
+    holdState: TH-WeaponHold
+    clip: {fileID: 3094330708855449807, guid: c25522e533a3f5149b1926cb6ee3c8f1, type: 3}
+    speed: 1.5
+    rootMotionScale: 0
+    entry: 0.1
+    ready: 0.277
+    release: 0.41
+    end: 0.64
+  spear:
+    throwState: TH-Spear
+    holdState: TH-SpearHold
+    clip: {fileID: 3094330708855449807, guid: 862239c4dd0378941aab43d96fd83ac4, type: 3}
+    speed: 1.9
+    rootMotionScale: 1
+    entry: 0.07
+    ready: 0.29
+    release: 0.44
+    end: 0.66
+  waitState: TH-Wait
+  catchState: TH-Catch
+  catchTime: 0.35
+  speed: 27
+  damage: 24
+  knockback: 1.4
+  range: 22
+  angle: 45
+  standSpeed: 1
+  aimSpeed: 2.6
+  aimAssist: 5
+  returnSpeed: 26
+  returnDamage: 14
+  returnGap: 0.12
 --- !u!1 &1295335520
 GameObject:
   m_ObjectHideFlags: 0
@@ -12055,6 +12114,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.28, z: 0}
   allowOffHandGrip: 1
   carryStyle: 3
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -13523,7 +13583,8 @@ MonoBehaviour:
   mainHandGrip: {x: 0, y: 0, z: 0}
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
-  carryStyle: 2
+  carryStyle: 3
+  thrownAsSpear: 1
   flatOnBack: 1
   backOffset: {x: -0.40174118, y: -0.8108739, z: -0.27}
   backEuler: {x: -0, y: 180, z: 25.016893}
@@ -14683,6 +14744,7 @@ MonoBehaviour:
   offHandGrip: {x: 0.0014, y: -0.4164, z: -0.3729}
   allowOffHandGrip: 1
   carryStyle: 2
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -15454,7 +15516,8 @@ MonoBehaviour:
   mainHandGrip: {x: 0, y: 0, z: 0}
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
-  carryStyle: 1
+  carryStyle: 4
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -17361,6 +17424,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.3, z: 0}
   allowOffHandGrip: 1
   carryStyle: 3
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -17730,6 +17794,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.3, z: 0}
   allowOffHandGrip: 1
   carryStyle: 3
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -18345,6 +18410,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 0
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}
@@ -18373,6 +18439,7 @@ MonoBehaviour:
   offHandGrip: {x: 0, y: -0.17, z: 0}
   allowOffHandGrip: 0
   carryStyle: 1
+  thrownAsSpear: 0
   flatOnBack: 0
   backOffset: {x: 0, y: 0.02, z: -0.3}
   backEuler: {x: 0, y: 0, z: 0}

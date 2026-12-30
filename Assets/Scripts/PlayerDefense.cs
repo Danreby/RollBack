@@ -132,7 +132,7 @@ public class PlayerDefense : MonoBehaviour
 
     public bool IsGuarding => guardUp;
     public Result LastResult { get; private set; }
-    // Há um inimigo de postura quebrada ao alcance (o F é da finalização)
+    // Há um inimigo de postura quebrada ao alcance (o E é da finalização)
     public bool CanFinish => finisher != null && finisher.Target != null;
     public bool CounterReady => Time.time < counterUntil && IsCounterTarget(counterTarget);
     public Health CounterTarget => counterTarget;

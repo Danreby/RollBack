@@ -15,7 +15,7 @@ public static class MontarArmas
         public int atalho;
         public float baseDaLamina, ponta, raio = 0.22f, apoio = 0.17f;
         public bool duasMaos, escudo, nova = true;
-        public CarryStyle corrida = CarryStyle.Low;
+        public CarryStyle corrida = CarryStyle.OneHand;
     }
 
     private static readonly Peca[] Pecas =
@@ -26,9 +26,9 @@ public static class MontarArmas
                    corrida = CarryStyle.Shoulder },
         new Peca { nome = "Adagas", moveset = "Adagas", malha = "Adaga", segunda = "Adaga", atalho = 5, nova = false, baseDaLamina = 0.15f, ponta = 0.7f, corrida = CarryStyle.Free },
         new Peca { nome = "Espada e Escudo", moveset = "EspadaEscudo", malha = "Espada", segunda = "Escudo", atalho = 6, escudo = true, baseDaLamina = 0.17f, ponta = 1.28f },
-        new Peca { nome = "Espadas Duplas", moveset = "EspadasDuplas", malha = "EspadaCurta", segunda = "EspadaCurta", atalho = 7, baseDaLamina = 0.14f, ponta = 1.37f, corrida = CarryStyle.Free },
-        new Peca { nome = "Alabarda", moveset = "Alabarda", malha = "Alabarda", atalho = 8, baseDaLamina = 1.4f, ponta = 2.4f, raio = 0.28f },
-        new Peca { nome = "Machados", moveset = "Machados", malha = "Machado", segunda = "MachadoEsquerdo", atalho = 9, baseDaLamina = 0.65f, ponta = 1.0f, raio = 0.28f, corrida = CarryStyle.Free },
+        new Peca { nome = "Espadas Duplas", moveset = "EspadasDuplas", malha = "EspadaCurta", segunda = "EspadaCurta", atalho = 7, baseDaLamina = 0.14f, ponta = 1.37f, corrida = CarryStyle.Pair },
+        new Peca { nome = "Alabarda", moveset = "Alabarda", malha = "Alabarda", atalho = 8, baseDaLamina = 1.4f, ponta = 2.4f, raio = 0.28f, corrida = CarryStyle.Shoulder },
+        new Peca { nome = "Machados", moveset = "Machados", malha = "Machado", segunda = "MachadoEsquerdo", atalho = 9, baseDaLamina = 0.65f, ponta = 1.0f, raio = 0.28f, corrida = CarryStyle.Pair },
         new Peca { nome = "Machado de Guerra", moveset = "MachadoGuerra", malha = "MachadoGuerra", atalho = 10, duasMaos = true, apoio = 0.28f, baseDaLamina = 0.95f, ponta = 1.52f, raio = 0.4f,
                    corrida = CarryStyle.Shoulder },
     };
@@ -86,6 +86,7 @@ public static class MontarArmas
         principal.slot = p.atalho;
         principal.allowOffHandGrip = p.duasMaos;
         principal.carryStyle = p.corrida;
+        principal.thrownAsSpear = p.malha == "Alabarda";
         var area = arma.GetComponent<SphereCollider>();
         area.radius = 1.6f;
 

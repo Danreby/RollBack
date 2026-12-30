@@ -247,6 +247,9 @@ public class OffensePlayTests
         foreach (int held in new[] { 0, 5, 9 })
         {
             yield return Place(new Vector3(0f, 0f, -1.6f));
+            // A pausa do golpe anterior corre em tempo real: com quadros rápidos ela sobra e estica esta medida
+            for (int i = 0; i < 6000 && Time.timeScale < 1f; i++)
+                yield return Step();
             hits.Clear();
             float start = Time.time;
             if (held == 0)

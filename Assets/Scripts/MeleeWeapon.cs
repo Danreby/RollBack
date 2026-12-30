@@ -33,6 +33,8 @@ public class MeleeWeapon : MonoBehaviour
     public bool allowOffHandGrip = true;
     [Tooltip("Como a arma é levada na corrida")]
     public CarryStyle carryStyle = CarryStyle.None;
+    [Tooltip("Arma de haste: arremessada de ponta, como lança. As outras vão girando")]
+    public bool thrownAsSpear;
 
     [Header("Nas costas")]
     [Tooltip("Escudo: fica de chapa no meio das costas, em vez de atravessado como uma lâmina")]

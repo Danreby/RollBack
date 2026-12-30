@@ -8,33 +8,38 @@ public class PlayerInputReader : MonoBehaviour
 {
     public KeyCode jumpKey     = KeyCode.Space;
     public KeyCode sprintKey   = KeyCode.LeftShift;
-    [Tooltip("Segurado: anda em vez de correr")]
-    public KeyCode walkKey     = KeyCode.LeftAlt;
+    [Tooltip("Segurado: anda em vez de correr (None = só a tecla que alterna)")]
+    public KeyCode walkKey     = KeyCode.None;
     [Tooltip("Alterna entre andar e correr")]
     public KeyCode walkToggleKey = KeyCode.CapsLock;
-    public KeyCode dodgeKey    = KeyCode.LeftControl;
-    [Tooltip("Pegar arma do chão")]
-    public KeyCode interactKey = KeyCode.F;
+    public KeyCode dodgeKey    = KeyCode.LeftAlt;
+    public KeyCode dodgeAltKey = KeyCode.LeftControl;
+    [Tooltip("Pegar arma do chão, usar, agarrar e finalizar")]
+    public KeyCode interactKey = KeyCode.E;
     public KeyCode dropKey     = KeyCode.G;
+    [Tooltip("Arremessa a arma da mão; segurado, mira. De mãos vazias, chama a arma de volta")]
+    public KeyCode throwKey    = KeyCode.F;
     [Tooltip("Trava/destrava a mira no inimigo")]
-    public KeyCode lockOnKey   = KeyCode.E;
+    public KeyCode lockOnKey   = KeyCode.T;
+    [Tooltip("Botão do mouse que também trava a mira (2 = o do meio, -1 = nenhum)")]
+    public int lockOnMouseButton = 2;
     [Tooltip("Com a mira travada: passa para o próximo inimigo")]
     public KeyCode switchTargetKey = KeyCode.Tab;
     [Tooltip("Lançador: joga o inimigo para o alto")]
-    public KeyCode launcherKey = KeyCode.Q;
+    public KeyCode launcherKey = KeyCode.V;
     [Tooltip("Segurado: volta no tempo")]
     public KeyCode rewindKey = KeyCode.R;
     [Tooltip("Segurado parado ou andando: carrega o pulo. Correndo: escorrega. Pendurado: solta")]
     public KeyCode crouchKey = KeyCode.C;
     [Tooltip("Segurado: guarda. Apertado na hora do golpe: apara")]
-    public KeyCode guardKey = KeyCode.V;
+    public KeyCode guardKey = KeyCode.Q;
     [Tooltip("Botão lateral do mouse que também levanta a guarda (-1 = nenhum)")]
     public int guardMouseButton = 3;
     public int attackMouseButton = 0;
     [Tooltip("Golpe pesado")]
     public int heavyMouseButton = 1;
     [Tooltip("Botão do mouse alternativo para esquivar (-1 = nenhum)")]
-    public int dodgeMouseButton = -1;
+    public int dodgeMouseButton = 4;
 
     [Tooltip("Desligue para controlar o personagem por código (ex.: testes automatizados)")]
     public bool readHardware = true;
@@ -57,6 +62,8 @@ public class PlayerInputReader : MonoBehaviour
     public bool DodgePressed { get; set; }
     public bool InteractPressed { get; set; }
     public bool DropPressed { get; set; }
+    public bool ThrowPressed { get; set; }
+    public bool ThrowHeld { get; set; }
     public bool LockOnPressed { get; set; }
     public bool SwitchTargetPressed { get; set; }
     public bool RewindHeld { get; set; }
@@ -73,7 +80,7 @@ public class PlayerInputReader : MonoBehaviour
         {
             Move = Vector2.zero;
             Look = Vector2.zero;
-            SprintHeld = WalkHeld = JumpHeld = CrouchHeld = HeavyHeld = LauncherHeld = GuardHeld = false;
+            SprintHeld = WalkHeld = JumpHeld = CrouchHeld = HeavyHeld = LauncherHeld = GuardHeld = ThrowHeld = false;
             ClearPressed();
             if (readHardware)
                 RewindHeld = Input.GetKey(rewindKey);
@@ -105,10 +112,12 @@ public class PlayerInputReader : MonoBehaviour
         GuardHeld       = Input.GetKey(guardKey) || (guardMouse && Input.GetMouseButton(guardMouseButton));
         LauncherPressed = Input.GetKeyDown(launcherKey);
         LauncherHeld    = Input.GetKey(launcherKey);
-        DodgePressed    = Input.GetKeyDown(dodgeKey) || (mouseCaptured && dodgeMouseButton >= 0 && Input.GetMouseButtonDown(dodgeMouseButton));
+        DodgePressed    = Input.GetKeyDown(dodgeKey) || Input.GetKeyDown(dodgeAltKey) || (mouseCaptured && dodgeMouseButton >= 0 && Input.GetMouseButtonDown(dodgeMouseButton));
         InteractPressed = Input.GetKeyDown(interactKey);
         DropPressed     = Input.GetKeyDown(dropKey);
-        LockOnPressed   = Input.GetKeyDown(lockOnKey) || Input.GetMouseButtonDown(2);
+        ThrowPressed    = Input.GetKeyDown(throwKey);
+        ThrowHeld       = Input.GetKey(throwKey);
+        LockOnPressed   = Input.GetKeyDown(lockOnKey) || (lockOnMouseButton >= 0 && Input.GetMouseButtonDown(lockOnMouseButton));
         SwitchTargetPressed = Input.GetKeyDown(switchTargetKey);
 
         WeaponSlotPressed = 0;
@@ -136,6 +145,7 @@ public class PlayerInputReader : MonoBehaviour
         DodgePressed    = false;
         InteractPressed = false;
         DropPressed     = false;
+        ThrowPressed    = false;
         LockOnPressed   = false;
         SwitchTargetPressed = false;
         WalkTogglePressed = false;

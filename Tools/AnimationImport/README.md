@@ -16,6 +16,7 @@ combate hack'n slash e pelas reações dos bonecos de treino.
 | Golpes, posturas, dano e morte (`HumanM@...`, `HumanF@...`) | Human Animations (Kevin Iglesias), já no projeto | licença do pacote |
 | Golpes `L-1Hand_Up_Attack_*`, ataques e reações de inimigo, salto para trás e agachado (`Assets/DoubleL/FBX Unity`) | RPG_Animations_Pack_FREE (DoubleL), Asset Store | licença do pacote |
 | Luta desarmada e agarrão (`BR-*`, `MA-*`) | Brawler Animations Sample e Martial Art Animations Sample, Asset Store | licença do pacote |
+| Arremesso de armas (`HumanM@ThrowWeapon01_R`, `ThrowSpear01_R`, `ThrowBoomerang01_R`) | Human Throwing Animations FREE (Kevin Iglesias), Asset Store | licença do pacote |
 | Modelos das armas (`Assets/Weapons/Meshes/Medieval-*`) | Low Poly Stylized Medieval Weapon Pack e Free pack of medieval weapons, Asset Store | licença do pacote |
 | Espada longa (`2Hand-Sword.FBX`) e golpes de duas mãos (`2Hand-Sword-Attack*.FBX`) | RPG Character Mecanim Animation Pack FREE (ExplosiveLLC), já no projeto | licença do pacote |
 
@@ -78,6 +79,13 @@ Se mexeu nas armas ou na luta desarmada, rode também, nesta ordem:
 Os golpes de lança (`LN-*`) nascem em `Assets/Scripts/Editor/MontarLanca.cs`. Depois de editar, rode
 **Tools > RollBack > Gerar golpes de lança**, apague de `medidas.json` os que mudaram, meça e monte.
 
+Os giros da luta desarmada (`PU-*`: furacão, rasteira, voadora e parafuso) nascem do mesmo jeito em
+`MontarChutes.cs`, no menu **Tools > RollBack > Gerar chutes**.
+
+**Tools > RollBack > Montar arremesso** liga os clipes de arremesso ao Animator, monta o `WeaponThrow` na
+cena e grava nela o mapa de teclas. Mudou um padrão em `PlayerInputReader.cs`? Mude também em
+`MontarArremesso.Teclas`: vale o que está na cena.
+
 `slash5` e `slash9` sobem alguns metros dentro da própria pose. Como quem controla a altura é o
 personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpes`.
 
@@ -94,13 +102,13 @@ personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpe
 
 | Arma (tecla) | Sequência leve (clique) | Pesada (botão direito) | Locomoção |
 |---|---|---|---|
-| Punhos (1) | 6 socos, esquerda e direita alternadas | gancho, joelhada, chute de costas (arremessa) | guarda de lutador |
+| Punhos (1) | jab, direto, chute alto, punho girado, rasteira, chute lateral, furacão | chute giratório, chute de costas, parafuso, voadora | guarda de lutador |
 | Espada (2) | 2 cortes da DoubleL e 3 golpes da EEJANAI; com pausa, 4 golpes da DoubleL | 4 golpes da EEJANAI | espada de duas mãos |
 | Espada Longa (3) | 5 cortes de duas mãos (ExplosiveLLC) | varredura, giro, corte do carrasco | espada de duas mãos |
 | Espadão (4) | 3 golpes pesados | machadada, golpe devastador | arma de uma mão |
 | Adagas (5) | 4 talhos com as duas lâminas | gancho, joelhada | arma de uma mão |
 
-Todas têm lançador (Q), combo aéreo (clique no ar), golpe de queda (botão direito no ar) e
+Todas têm lançador (V), combo aéreo (clique no ar), golpe de queda (botão direito no ar) e
 investida (clique disparando). Cada uma tem também sequência com pausa depois do segundo leve,
 estocada, golpe carregado, contra-golpe, finalização, golpe ao escorregar e golpe saindo da parede.
 A Espada tem ainda o mergulho (no ar, para a frente + botão direito, com um alvo a 3 a 10 m): é o

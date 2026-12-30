@@ -753,6 +753,8 @@ public class MovesetContentTests
         UseMotion(upper["Stance-Aerial"], "armado no ar, em luta");
         UseMotion(upper["Stance-AerialRec"], "volta à pose depois de golpe no ar");
         UseMotion(upper["WeaponSheath"], "guardar a arma");
+        foreach (KeyValuePair<string, Motion> s in States("Assets/Animations/PlayerCombo.controller").Concat(upper).Where(s => s.Key.StartsWith("TH-")))
+            UseMotion(s.Value, "arremesso " + s.Key);
         UseMotion(upper["WeaponUnsheath"], "sacar a arma");
         var enemyStates = States("Assets/Animations/SparringDummy.controller");
         foreach (EnemyMoveset set in All<EnemyMoveset>())
@@ -778,7 +780,9 @@ public class MovesetContentTests
         string[] notCombat = { "-Run-Forward.", "-Run-Forward-Left", "-Run-Forward-Right", "-Run-Backward", "-Run-Left", "-Run-Right", "-Strafe-", "-Walk", "-Jump", "Unarmed-Fall", "Sword-Fall", "-Land",
                                "DiveRoll", "-Idle-Static", "Hand-Sword-Idle.", "Q-Walk", "Q-Jog", "Q-Sprint", "Q-DoubleJump" };
         // A luta desarmada passou a ser a dos pacotes Brawler e Martial Art: estes são os socos e chutes de antes
-        string[] retired = { "Unarmed-Attack-", "Unarmed-Idle.", "Q-Punch-Cross", "Q-Punch-Jab", "C-Chute-" };
+        string[] retired = { "Unarmed-Attack-", "Unarmed-Idle.", "Q-Punch-Cross", "Q-Punch-Jab", "Q-Melee-Uppercut" };
+        // Do pacote de arremesso só entra o que serve para armas: bola, o próprio bumerangue e as cópias femininas não
+        string[] notWeapons = { "ThrowBall", "ThrowBoomerang01_R.", "ThrowBoomerang01_R - Hold", "HumanF@Throw", "CombatDeath01" };
         var missing = new List<string>();
         foreach (string folder in folders)
             foreach (string file in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories)
@@ -787,7 +791,7 @@ public class MovesetContentTests
                 string path = file.Replace('\\', '/');
                 if (!uses.TryGetValue(path, out List<string> list))
                 {
-                    bool combat = !notCombat.Concat(retired).Any(path.Contains);
+                    bool combat = !notCombat.Concat(retired).Concat(notWeapons).Any(path.Contains);
                     Debug.Log($"USO {(combat ? "FALTA" : "fora ")} {Path.GetFileNameWithoutExtension(path)}");
                     if (combat)
                         missing.Add(path);

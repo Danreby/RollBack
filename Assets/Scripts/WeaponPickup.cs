@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Arma no chão: chegue perto e aperte F para pegar (o PlayerCombat escolhe a mais próxima).
+// Arma no chão: chegue perto e aperte E para pegar (o PlayerCombat escolhe a mais próxima).
 // As armas pegas ficam no arsenal (teclas 1 a 9 e 0); G larga a arma da mão.
 //
 // Ao equipar a arma vai para o osso da mão direita com os offsets abaixo; a segunda lâmina
@@ -101,7 +101,8 @@ public class WeaponPickup : MonoBehaviour
         ApplyGrip();
     }
 
-    public bool Equip(PlayerCombat player)
+    // stow: entra no arsenal já guardada, sem trocar a arma da mão
+    public bool Equip(PlayerCombat player, bool stow = false)
     {
         if (player == null || owner != null)
             return false;
@@ -135,12 +136,13 @@ public class WeaponPickup : MonoBehaviour
 
         owner = player;
         player.UnregisterPickup(this);
-        player.AddWeapon(weapon);
+        player.AddWeapon(weapon, stow);
         return true;
     }
 
     // Chamado pelo PlayerCombat ao largar a arma (G, ou trocar por outra do mesmo atalho)
-    public void Release(PlayerCombat player)
+    // thrown: sai da mão sem física, conduzida pelo ThrownWeapon; o escudo fica com o personagem
+    public void Release(PlayerCombat player, bool thrown = false)
     {
         if (owner == null)
             return;
@@ -150,19 +152,55 @@ public class WeaponPickup : MonoBehaviour
         transform.SetParent(null, true);
         transform.localScale = worldScale;
         Transform off = Offhand;
-        if (off != null)
+        if (off != null && !(thrown && weapon.offhand.flatOnBack))
         {
             // A segunda lâmina cai junto, presa ao lado da primeira
             off.SetParent(transform, false);
             off.localScale = DivideScale(offhandWorldScale, transform.lossyScale);
             off.SetLocalPositionAndRotation(offhandRestPosition, offhandRestRotation);
         }
+        SetPhysics(!thrown);
+        if (!thrown && player != null)
+            Push(player.transform.forward * dropForce + Vector3.up * dropForce * 0.6f, player.transform.right * 6f);
+    }
+
+    // Cravada: parada no lugar, só com a área de pegar
+    public void Rest()
+    {
+        SetPhysics(false);
+        if (body != null)
+            body.detectCollisions = true;
+        foreach (Collider col in colliders)
+            col.enabled = col.isTrigger;
+    }
+
+    public void Fall(Vector3 velocity, Vector3 turn)
+    {
         SetPhysics(true);
-        if (body != null && player != null)
-        {
-            body.linearVelocity  = player.transform.forward * dropForce + Vector3.up * dropForce * 0.6f;
-            body.angularVelocity = player.transform.right * 6f;
-        }
+        Push(velocity, turn);
+    }
+
+    // Sai do chão para voltar voando
+    public void Lift(PlayerCombat player)
+    {
+        SetPhysics(false);
+        if (player != null)
+            player.UnregisterPickup(this);
+    }
+
+    private void Push(Vector3 velocity, Vector3 turn)
+    {
+        if (body == null)
+            return;
+        // Solta encostada em alguém, a arma levava um empurrão da cápsula e saía voando a 70 m/s
+        foreach (Health character in Health.Active)
+            if (character != null && character.TryGetComponent(out CharacterController capsule))
+                foreach (Collider col in colliders)
+                    if (!col.isTrigger)
+                        Physics.IgnoreCollision(col, capsule);
+        body.maxLinearVelocity = 15f;
+        body.linearVelocity  = velocity;
+        body.angularVelocity = turn;
     }
 
     // Arma guardada (outra está na mão): some de vista, mas continua presa à mão

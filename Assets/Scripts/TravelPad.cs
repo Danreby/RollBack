@@ -1,12 +1,12 @@
 using UnityEngine;
 
-// Marco que leva o jogador a outro ponto do mapa (F). Usado para ir ao percurso de parkour e voltar.
+// Marco que leva o jogador a outro ponto do mapa (E). Usado para ir ao percurso de parkour e voltar.
 // Não funciona durante a arena.
 public class TravelPad : MonoBehaviour
 {
     [Tooltip("Onde o jogador aparece, virado para a frente (Z) deste objeto")]
     public Transform destination;
-    [Tooltip("Texto da ação: aparece como [F] texto")]
+    [Tooltip("Texto da ação: aparece como [E] texto")]
     public string label = "Viajar";
     public float useDistance = 2f;
 
@@ -20,7 +20,7 @@ public class TravelPad : MonoBehaviour
     {
         player = FindFirstObjectByType<PlayerCombat>();
         arena  = FindFirstObjectByType<ArenaDirector>();
-        prompt = "[F] " + label;
+        prompt = "[E] " + label;
         if (player == null || destination == null)
         {
             enabled = false;

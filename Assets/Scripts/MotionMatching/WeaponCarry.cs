@@ -6,8 +6,9 @@ public enum CarryStyle
 {
     None,       // a pose armada do banco
     Free,       // uma lâmina leve em cada mão: os dois braços correm soltos
-    Low,        // em uma mão, baixa ao lado do corpo, com a ponta para trás
-    Shoulder    // apoiada no ombro direito, com a lâmina para trás
+    OneHand,    // em uma mão, com o punho à frente do peito e a lâmina recostada para trás, por cima do ombro
+    Shoulder,   // apoiada no ombro direito, com a lâmina para trás
+    Pair        // uma arma longa em cada mão: os braços balançam menos e as pontas vão à frente, longe do rosto
 }
 
 // Corrida com a arma na mão. As pernas vêm do Motion Matching; daqui saem os braços: o esquerdo e o tronco correm como na
@@ -19,37 +20,42 @@ public sealed class WeaponCarry
     {
         public Vector3 upper, fore, blade;
         public float armSwing, bladeSwing;      // quanto do balanço do braço livre passa para o braço e para a lâmina
+        public float bladeLean;                 // quanto da inclinação do tronco a lâmina acompanha
     }
 
-    private static readonly Hold LowRun = new Hold
+    // Médias da corrida e da disparada gravadas com espada (1Hand_Up_Run e 1Hand_Up_Sprint, da DoubleL)
+    private static readonly Hold OneHandRun = new Hold
     {
-        upper = new Vector3(0.34f, -0.88f, -0.30f), fore = new Vector3(0.16f, -0.90f, 0.42f), blade = new Vector3(0.24f, -0.36f, -0.90f),
-        armSwing = 0.38f, bladeSwing = 0.16f
+        upper = new Vector3(0.563f, -0.613f, 0.553f), fore = new Vector3(-0.203f, 0.729f, 0.654f), blade = new Vector3(-0.071f, 0.046f, -0.996f),
+        armSwing = 0.26f, bladeSwing = 0.2f, bladeLean = 1f
     };
-    private static readonly Hold LowSprint = new Hold
+    private static readonly Hold OneHandSprint = new Hold
     {
-        upper = new Vector3(0.38f, -0.72f, -0.55f), fore = new Vector3(0.22f, -0.93f, 0.12f), blade = new Vector3(0.30f, -0.24f, -0.92f),
-        armSwing = 0.24f, bladeSwing = 0.12f
+        upper = new Vector3(0.563f, -0.584f, 0.585f), fore = new Vector3(-0.260f, 0.724f, 0.639f), blade = new Vector3(-0.033f, 0.042f, -0.999f),
+        armSwing = 0.18f, bladeSwing = 0.14f, bladeLean = 1f
     };
     private static readonly Hold ShoulderRun = new Hold
     {
         upper = new Vector3(0.36f, -0.86f, 0.34f), fore = new Vector3(-0.10f, 0.72f, 0.62f), blade = new Vector3(0.16f, 0.42f, -0.90f),
-        armSwing = 0.13f, bladeSwing = 0.05f
+        armSwing = 0.13f, bladeSwing = 0.05f, bladeLean = 0.22f
     };
     private static readonly Hold ShoulderSprint = new Hold
     {
         upper = new Vector3(0.38f, -0.84f, 0.36f), fore = new Vector3(-0.08f, 0.76f, 0.60f), blade = new Vector3(0.18f, 0.30f, -0.94f),
-        armSwing = 0.10f, bladeSwing = 0.05f
+        armSwing = 0.10f, bladeSwing = 0.05f, bladeLean = 0.22f
     };
 
     private readonly MotionDatabase db;
     private readonly bool[] torso, leftArm, rightArm;
-    private readonly int chest, clavicle, upper, fore, hand;
+    private readonly int chest, clavicle, upper, fore, hand, leftHand;
     private readonly Quaternion chestRest, upperRest, handRest;     // parado, desarmado
     private readonly Vector3 foreAxis, handAxis;
     private readonly float[] meanSwing;                             // por trecho, em graus (NaN = ainda não calculado)
+    private readonly Quaternion[][] meanPose;                       // por trecho: a pose média dos braços (armas em par)
 
     private const float MaxSwingSpeed = 700f;   // graus por segundo
+    private const float PairSwing = 0.55f;      // quanto do balanço solto os braços fazem com uma arma longa em cada mão
+    private const float PairTilt  = 24f;        // graus que a ponta vai para a frente
     private float armSwing = float.NaN;
     private readonly SidedBlend blend;
 
@@ -65,7 +71,8 @@ public sealed class WeaponCarry
         upper    = db.FindBone("B_R_UpperArm");
         fore     = db.FindBone("B_R_Forearm");
         hand     = db.FindBone("B_R_Hand");
-        IsValid  = clavicle > 0 && upper > 0 && fore > 0 && hand > 0;
+        leftHand = db.FindBone("B_L_Hand");
+        IsValid  = clavicle > 0 && upper > 0 && fore > 0 && hand > 0 && leftHand > 0;
         if (!IsValid)
             return;
         chest = db.BoneParents[clavicle];
@@ -80,10 +87,14 @@ public sealed class WeaponCarry
         meanSwing = new float[db.RangeCount];
         for (int r = 0; r < meanSwing.Length; r++)
             meanSwing[r] = float.NaN;
+        meanPose = new Quaternion[db.RangeCount][];
     }
 
-    // weight: braço da arma; free: braço esquerdo e tronco. bladeInHand: rumo da lâmina no espaço do osso da mão
-    public void Apply(MotionPose pose, CarryStyle style, Vector3 bladeInHand, float speed, float sprint, float weight, float free, float dt)
+    // A arma vai num lugar certo do corpo, em vez de correr solta com os braços
+    public static bool IsHeld(CarryStyle style) => style == CarryStyle.OneHand || style == CarryStyle.Shoulder;
+
+    // weight: braço da arma; free: braço esquerdo e tronco. bladeInHand: rumo da lâmina no espaço do osso da mão (e o da segunda, na esquerda)
+    public void Apply(MotionPose pose, CarryStyle style, Vector3 bladeInHand, Vector3 offhandInHand, float speed, float sprint, float weight, float free, float dt)
     {
         if (!IsValid || style == CarryStyle.None || (weight <= 0f && free <= 0f))
             return;
@@ -96,19 +107,27 @@ public sealed class WeaponCarry
 
         for (int i = 1; i < db.BoneCount; i++)
         {
-            bool loose = leftArm[i] || (style == CarryStyle.Free && rightArm[i] && !IsFinger(i));
+            bool loose = leftArm[i] || (!IsHeld(style) && rightArm[i] && !IsFinger(i));
             float w    = loose ? free : torso[i] ? free * 0.9f : 0f;
-            if (w > 0f)
-                pose.Rotations[i] = Blend(i, pose.Rotations[i], Quaternion.Slerp(ToQuaternion(db.Rotations[rowA + i]), ToQuaternion(db.Rotations[rowB + i]), t), w);
+            if (w <= 0f)
+                continue;
+            Quaternion arms = Quaternion.Slerp(ToQuaternion(db.Rotations[rowA + i]), ToQuaternion(db.Rotations[rowB + i]), t);
+            if (loose && style == CarryStyle.Pair)
+            {
+                arms = Quaternion.Slerp(MeanPose(range)[i], arms, PairSwing);
+                if (i == hand || i == leftHand)
+                    arms = TiltBlade(arms, i == hand ? bladeInHand : offhandInHand, ToVector(db.BindLocalPositions[i]).normalized);
+            }
+            pose.Rotations[i] = Blend(i, pose.Rotations[i], arms, w);
         }
-        if (style == CarryStyle.Free || weight <= 0f)
+        if (!IsHeld(style) || weight <= 0f)
         {
             armSwing = float.NaN;
             return;
         }
 
-        Hold run  = style == CarryStyle.Shoulder ? ShoulderRun : LowRun;
-        Hold fast = style == CarryStyle.Shoulder ? ShoulderSprint : LowSprint;
+        Hold run  = style == CarryStyle.Shoulder ? ShoulderRun : OneHandRun;
+        Hold fast = style == CarryStyle.Shoulder ? ShoulderSprint : OneHandSprint;
         // O braço acompanha a passada pelo balanço que o braço direito teria solto
         float swing = Mathf.Lerp(Swing(rowA), Swing(rowB), t) - MeanSwing(range);
         // No ar não há passada e o quadro mais parecido troca de repente: o braço não acompanha esse salto
@@ -117,8 +136,8 @@ public sealed class WeaponCarry
         armSwing = swing;
         Quaternion body = Global(pose.Rotations, 0, chest);
         Quaternion lean = body * Quaternion.Inverse(chestRest);
-        // A arma tem peso: o rumo dela segue só um pouco da inclinação do tronco
-        Quaternion bladeLean = Quaternion.Slerp(Quaternion.identity, lean, style == CarryStyle.Shoulder ? 0.22f : 0.35f);
+        // A arma pesada segue só um pouco da inclinação do tronco
+        Quaternion bladeLean = Quaternion.Slerp(Quaternion.identity, lean, run.bladeLean);
         Quaternion armTurn   = lean * Quaternion.AngleAxis(-swing * Mathf.Lerp(run.armSwing, fast.armSwing, sprint), Vector3.right);
         Quaternion bladeTurn = bladeLean * Quaternion.AngleAxis(-swing * Mathf.Lerp(run.bladeSwing, fast.bladeSwing, sprint), Vector3.right);
         Vector3 upperWay = armTurn * Vector3.Slerp(run.upper.normalized, fast.upper.normalized, sprint);
@@ -138,6 +157,35 @@ public sealed class WeaponCarry
         pose.Rotations[upper]    = Blend(upper, pose.Rotations[upper], Quaternion.Inverse(shoulder) * arm, weight);
         pose.Rotations[fore]     = Blend(fore, pose.Rotations[fore], Quaternion.Inverse(arm) * lower, weight);
         pose.Rotations[hand]     = Blend(hand, pose.Rotations[hand], Quaternion.Inverse(lower) * grip, weight);
+    }
+
+    // Vira o punho até a ponta ir mais para o lado para onde o antebraço aponta
+    private static Quaternion TiltBlade(Quaternion wrist, Vector3 blade, Vector3 forearm)
+    {
+        Vector3 axis = Vector3.Cross(blade, Quaternion.Inverse(wrist) * forearm);
+        return axis.sqrMagnitude > 1e-4f ? wrist * Quaternion.AngleAxis(PairTilt, axis.normalized) : wrist;
+    }
+
+    private Quaternion[] MeanPose(int range)
+    {
+        if (meanPose[range] != null)
+            return meanPose[range];
+        var mean = new Quaternion[db.BoneCount];
+        for (int i = 1; i < db.BoneCount; i++)
+        {
+            if (!leftArm[i] && !rightArm[i])
+                continue;
+            Quaternion first = ToQuaternion(db.Rotations[db.RangeStart[range] * db.BoneCount + i]);
+            Vector4 sum = Vector4.zero;
+            for (int f = db.RangeStart[range]; f < db.RangeStop[range]; f++)
+            {
+                Quaternion q = ToQuaternion(db.Rotations[f * db.BoneCount + i]);
+                sum += new Vector4(q.x, q.y, q.z, q.w) * (Quaternion.Dot(first, q) < 0f ? -1f : 1f);
+            }
+            sum.Normalize();
+            mean[i] = new Quaternion(sum.x, sum.y, sum.z, sum.w);
+        }
+        return meanPose[range] = mean;
     }
 
     private bool IsFinger(int bone) => bone != clavicle && bone != upper && bone != fore && bone != hand;
