@@ -81,9 +81,10 @@ public static class MedirGolpes
         if (Directory.Exists(Captured))
             foreach (string file in Files(Captured, "*.fbx"))
                 list.Add((Path.GetFileNameWithoutExtension(file), file));
-        // Golpes de lança (MontarLanca)
-        foreach (string file in Files("Assets/Animations/Golpes/", "LN-*.anim"))
-            list.Add((Path.GetFileNameWithoutExtension(file), file));
+        // Golpes de lança (MontarLanca) e chutes acrobáticos (MontarChutes)
+        foreach (string made in new[] { "LN-*.anim", "PU-*.anim" })
+            foreach (string file in Files("Assets/Animations/Golpes/", made))
+                list.Add((Path.GetFileNameWithoutExtension(file), file));
         return list;
     }
 

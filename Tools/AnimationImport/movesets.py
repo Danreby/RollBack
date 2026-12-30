@@ -35,7 +35,10 @@ CUTS = {'HumanM@Attack1H01_R': [(0.19, 0.33)], 'HumanM@Attack1H01_L': [(0.2, 0.3
         'BR-Atk_P_1': [(0.24, 0.42)], 'BR-Atk_P_2': [(0.22, 0.37)], 'MA-Atk_P_1': [(0.23, 0.45)], 'MA-Atk_P_2': [(0.21, 0.42)],
         'MA-Atk_P_3': [(0.29, 0.46)], 'BR-Atk_K_1': [(0.22, 0.42)], 'BR-Atk_K_2': [(0.23, 0.5)], 'MA-Atk_K_1': [(0.24, 0.45)],
         'MA-Atk_K_2': [(0.3, 0.58)], 'MA-Atk_K_3': [(0.28, 0.48)],
-        'C-Chute-Alto': [(0.16, 0.34)], 'C-Chute-Costas': [(0.5, 0.72)], 'C-Chute-Giratorio': [(0.54, 0.73)]}
+        'C-Chute-Alto': [(0.16, 0.34)], 'C-Chute-Costas': [(0.5, 0.72)], 'C-Chute-Giratorio': [(0.54, 0.73)],
+        # MontarChutes: uma janela por passagem da perna na frente
+        'PU-Furacao': [(0.13, 0.24), (0.35, 0.46), (0.58, 0.71)], 'PU-Rasteira': [(0.2, 0.36)], 'PU-Voadora': [(0.15, 0.42)],
+        'PU-Parafuso': [(0.21, 0.34), (0.53, 0.66)], 'MA-Dodge_B': [(0.2, 0.37)]}
 MAX_SWEEP = 110             # graus que a ponta pode varrer num quadro de 1/60 s: acima disso o corte some da tela
 BONES = {'LeftLowerLeg': 3, 'RightLowerLeg': 4, 'LeftFoot': 5, 'RightFoot': 6, 'LeftLowerArm': 15,
          'RightLowerArm': 16, 'LeftHand': 17, 'RightHand': 18}
@@ -461,7 +464,7 @@ MOVESETS = {
         finisher=H('2H-Attack5', 'Sentença', 60, speed=0.9, reaction='Knockback', knockback=3.5),
         slide=G('2H-Attack3', 'Ceifada', 20, speed=1.25, reaction='Launch', launchHeight=1.9, knockback=0.4),
         wall=wall(AIR_SPIN, damage=13, speed=0.92)),
-    # Punhos: Brawler (boxe e chutes de rua) e Martial Art (chutes altos). Mãos nos leves, pernas nos pesados
+    # Punhos: mãos rápidas entrando em chutes que giram. Chutes do Martial Art, do acervo ACCAD (C-*) e os de MontarChutes (PU-*)
     'Punhos': dict(
         stances=('BR-Fight_Idle', 'MA-Fight_Idle', 'E-damaged (tired) stance'),
         guardState='D-Guard-Boxe', blockState='D-Block-Boxe', parryState='D-Parry-Boxe',
@@ -470,32 +473,38 @@ MOVESETS = {
         knockdown=dict(state='MA-Knock', clip=MA + 'Knock_A.fbx', speed=1.25, rootMotionScale=0.35, invulnerability=dict(x=0.0, y=0.0)),
         getUp=dict(state='MA-GetUp', clip=MA + 'GetUp_A.fbx', speed=1.5, rootMotionScale=0.0, invulnerability=dict(x=0.0, y=0.0)),
         displayName='Punhos', stance=0, pose=0.0, attackRange=1.35, idealDistance=1.1, hitArcRange=1.6,
-        light=[G('BR-Atk_P_1', 'Jab', 6, speed=1.35, knockback=0.15, transition=0.07),
-               G('BR-Atk_P_2', 'Direto', 8, speed=1.6, knockback=0.25),
-               G('MA-Atk_P_1', 'Palma reta', 7, speed=1.45, knockback=0.2),
-               G('MA-Atk_P_3', 'Punho girado', 9, speed=1.5, knockback=0.3),
-               H('BR-Atk_K_1', 'Chute frontal', 15, speed=1.45, reaction='Knockback', knockback=2.0)],
-        heavy=[H('BR-Atk_K_2', 'Chute lateral', 14, speed=1.45, knockback=0.8),
-               H('MA-Atk_K_2', 'Chute circular', 16, speed=1.4, knockback=0.9),
-               H('MA-Atk_K_3', 'Chute de costas', 22, speed=1.25, reaction='Knockback', knockback=3.5)],
-        delayed=[G('MA-Atk_P_2', 'Golpe de base', 9, speed=1.4, knockback=0.3),
-                 H('MA-Atk_K_1', 'Chute alto', 18, speed=1.3, reaction='Knockback', knockback=2.0)],
-        launcher=G('Q-Melee-Uppercut', 'Uppercut', 9, speed=1.15, reaction='Launch', launchHeight=2.4, knockback=0.2,
-                   windows=[(0.126, 0.296)], comboTime=0.409, recoveryTime=0.465, endTime=0.777),
-        air=air(G('MA-Atk_K_1', 'Chute voador', 8, speed=1.6, launchHeight=0.55, rootMotionScale=0.15),
-                G('BR-Atk_K_2', 'Chute lateral aéreo', 9, speed=1.7, launchHeight=0.6, rootMotionScale=0.15),
-                G('MA-Atk_K_3', 'Tornado', 13, speed=1.5, launchHeight=0.7, heavy=True, rootMotionScale=0.15)),
+        light=[G('BR-Atk_P_1', 'Jab', 6, speed=1.45, knockback=0.15, transition=0.07),
+               G('BR-Atk_P_2', 'Direto', 7, speed=1.75, knockback=0.2),
+               G('C-Chute-Alto', 'Chute alto', 9, speed=1.7, knockback=0.25),
+               G('MA-Atk_P_3', 'Punho girado', 8, speed=1.65, knockback=0.2),
+               G('PU-Rasteira', 'Rasteira', 9, speed=1.5, knockback=0.2, bone='RightFoot'),
+               G('MA-Atk_K_1', 'Chute lateral', 10, speed=1.6, knockback=0.25),
+               H('PU-Furacao', 'Furacão', 8, speed=1.45, reaction='Knockback', knockback=2.5, bone='LeftFoot')],
+        # Os giros se emendam: cada chute sai com a perna descendo e o seguinte já entra de costas
+        heavy=[H('C-Chute-Giratorio', 'Chute giratório', 15, speed=1.6, knockback=0.6, freeStart=0.2, chainOut=0.77),
+               H('C-Chute-Costas', 'Chute de costas', 16, speed=1.6, knockback=0.6, chainStart=0.27, chainOut=0.79),
+               H('PU-Parafuso', 'Parafuso', 10, speed=1.25, knockback=0.6, bone='LeftFoot'),
+               H('PU-Voadora', 'Voadora', 24, speed=1.2, reaction='Knockback', knockback=3.5, bone='RightFoot')],
+        delayed=[G('MA-Atk_P_2', 'Golpe de base', 9, speed=1.5, knockback=0.3),
+                 H('MA-Atk_K_3', 'Coice', 14, speed=1.45, knockback=0.5),
+                 H('PU-Furacao', 'Furacão', 9, speed=1.4, reaction='Knockback', knockback=3.0, bone='LeftFoot')],
+        # Mortal para trás com os dois pés subindo no queixo do alvo
+        launcher=G('MA-Dodge_B', 'Mortal', 10, speed=1.8, reaction='Launch', launchHeight=2.6, knockback=0.2, rootMotionScale=0.2,
+                   verticalRootMotion=False, comboTime=0.52, recoveryTime=0.6, endTime=0.8, bone='RightFoot'),
+        air=air(G('MA-Atk_K_1', 'Chute voador', 8, speed=1.7, launchHeight=0.55, rootMotionScale=0.15),
+                G('C-Chute-Costas', 'Chute de costas aéreo', 9, speed=1.8, launchHeight=0.6, rootMotionScale=0.15, freeStart=0.2, chainStart=0.25, chainOut=0.78),
+                G('C-Chute-Giratorio', 'Tornado', 13, speed=1.7, launchHeight=0.7, heavy=True, rootMotionScale=0.15, freeStart=0.2, chainStart=0.25)),
         slam=ground_pound(12, 2.8),
         dash=G('Unarmed-Run-Forward-Attack1-Right', 'Investida', 9, 'dash', speed=1.15, carrySpeed=10.0, rootMotionScale=0.0,
                knockback=1.0, reaction='Heavy', transition=0.12, comboTime=0.5, recoveryTime=0.55, endTime=0.8),
         dashAlternate=G('Unarmed-Run-Forward-Attack1-Left', 'Investida de esquerda', 9, 'dash', speed=1.15, carrySpeed=10.0,
                         rootMotionScale=0.0, knockback=1.0, reaction='Heavy', transition=0.12, comboTime=0.5, recoveryTime=0.55, endTime=0.8),
-        stinger=H('Q-Melee-Knee', 'Joelhada relâmpago', 16, speed=1.25, carrySpeed=8.0, reaction='Knockback', knockback=2.5, transition=0.08),
-        charged=H('MA-Atk_K_3', 'Chute giratório', 30, speed=1.05, reaction='Knockback', knockback=4.0),
-        counter=H('MA-Atk_K_2', 'Contrachute', 18, speed=1.6, knockback=1.2),
-        finisher=H('Q-Melee-Combo', 'Surra', 18, speed=1.1, reaction='Knockback', knockback=2.5, allLimbs=True),
-        slide=G('BR-Atk_K_2', 'Chute rasante', 10, speed=1.6, reaction='Launch', launchHeight=1.8, knockback=0.2),
-        wall=wall(G('Unarmed-Run-Forward-Attack1-Left', 'Soco da parede', 12, speed=1.15, rootMotionScale=0.0, endTime=0.6))),
+        stinger=H('PU-Voadora', 'Voadora', 16, speed=1.2, carrySpeed=8.0, reaction='Knockback', knockback=2.5, transition=0.08, bone='RightFoot'),
+        charged=H('PU-Furacao', 'Furacão carregado', 14, speed=1.3, reaction='Knockback', knockback=4.0, bone='LeftFoot'),
+        counter=H('PU-Parafuso', 'Contrachute', 12, speed=1.45, knockback=1.2, bone='LeftFoot'),
+        finisher=H('Q-Melee-Combo', 'Surra', 18, speed=1.25, reaction='Knockback', knockback=2.5, allLimbs=True),
+        slide=G('PU-Rasteira', 'Rasteira baixa', 10, speed=1.6, reaction='Launch', launchHeight=1.8, knockback=0.2, freeStart=0.1, bone='RightFoot'),
+        wall=wall(G('PU-Parafuso', 'Parafuso da parede', 9, speed=1.3, rootMotionScale=0.0, bone='LeftFoot'))),
 }
 
 
@@ -534,7 +543,7 @@ def finish_attack(m, spec, weapon):
     if sweep * rhythm[1] > MAX_SWEEP:
         rhythm[1] = max(0.65, MAX_SWEEP / sweep)
     a = dict(name=spec['name'], state=STATE.get(clip.name, clip.name), clip=FLAT.get(clip.name, clip.path), length=clip.length,
-             speed=speed, damage=spec['damage'], windows=[dict(x=x, y=y) for x, y in windows], hitBone=BONES[bone],
+             speed=speed, damage=spec['damage'], windows=[dict(x=x, y=y) for x, y in windows], hitBone=BONES[spec.get('bone', bone)],
              comboTime=combo, chainStart=0.0, freeStart=spec.get('freeStart', 0.0), branchTo=0, branchStart=0.0, recoveryState='', recoveryClip='',
              rootMotionScale=spec.get('rootMotionScale', 1.0),
              rootTravel=float(np.hypot(travel[0], travel[2])) / m.data['humanScale'],
@@ -544,7 +553,7 @@ def finish_attack(m, spec, weapon):
              launchHeight=spec.get('launchHeight', 0.0), transition=spec.get('transition', 0.1),
              rhythm=dict(zip('xyz', rhythm)), verticalRootMotion=False, airGravityScale=1.0, strikeHand=STRIKE[strike],
              slamHoldTime=spec.get('slamHoldTime', 0.0), slamImpactTime=spec.get('slamImpactTime', 0.0),
-             slamRadius=spec.get('slamRadius', 0.0), _clip=clip.name, _last=last, _first=first, _entry=spec.get('chainStart'))
+             slamRadius=spec.get('slamRadius', 0.0), _clip=clip.name, _last=last, _first=first, _entry=spec.get('chainStart'), _out=spec.get('chainOut'))
     a['recoveryTime'] = min(max(combo, last + 0.18 * speed / clip.length), 0.92)
     a['endTime'] = min(a['recoveryTime'] + 0.28 * speed / clip.length + 0.05, 0.95)
     if recovery:
@@ -570,6 +579,8 @@ def link(m, chain, weapon, report, previous=None):
         cost, out, entry = m.junction(a['_clip'], b['_clip'], weapon, a['_last'], b['_first'], a['speed'])
         if b['_entry'] is not None:
             entry = b['_entry']
+        if a['_out'] is not None:
+            out = a['_out']
         if a is not previous:
             a['comboTime'] = out
             a['recoveryTime'] = max(a['recoveryTime'], out)

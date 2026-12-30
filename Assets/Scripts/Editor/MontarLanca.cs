@@ -25,7 +25,7 @@ public static class MontarLanca
     private static readonly Vector3 Punho = new Vector3(-0.172f, 0.018f, -0.007f), Eixo = new Vector3(-0.004f, -0.08f, 0.997f).normalized;
 
     // Instante t do golpe: que clipe (e que segundo dele) dá o corpo
-    private struct Corpo { public float t; public string clipe; public float em; }
+    internal struct Corpo { public float t; public string clipe; public float em; }
 
     // Instante t do golpe: mão direita em relação ao meio dos ombros, na direção do peito (x direita, y cima, z frente); rumo
     // da ponta no espaço do personagem (yaw 0 = frente, + = direita; pitch 90 = para cima, mais que isso = para trás por cima);
@@ -39,7 +39,7 @@ public static class MontarLanca
 
     private class Golpe { public string nome; public Corpo[] corpo; public Chave[] chaves; }
 
-    private static Corpo C(float t, string clipe, float em) => new Corpo { t = t, clipe = clipe, em = em };
+    internal static Corpo C(float t, string clipe, float em) => new Corpo { t = t, clipe = clipe, em = em };
     private static Chave K(float t, float x, float y, float z, float yaw, float pitch, float maos, float peito, float inclina = 0f, float giro = 0f) =>
         new Chave { t = t, mao = new Vector3(x, y, z), yaw = yaw, pitch = pitch, maos = maos, peito = peito, inclina = inclina, giro = giro };
     // A postura de combate com a haste, onde quase todo golpe começa e acaba
@@ -125,7 +125,7 @@ public static class MontarLanca
 
     // ---- Corpo ----
 
-    private class Boneco
+    internal class Boneco
     {
         public Animator animator;
         public HumanPoseHandler pose;
@@ -135,7 +135,7 @@ public static class MontarLanca
         public Transform Osso(HumanBodyBones b) => animator.GetBoneTransform(b);
     }
 
-    private static HumanPose Ler(Boneco b, string caminho, float em)
+    internal static HumanPose Ler(Boneco b, string caminho, float em)
     {
         if (!b.clipes.TryGetValue(caminho, out AnimationClipPlayable p))
         {
@@ -164,7 +164,7 @@ public static class MontarLanca
         return a;
     }
 
-    private static HumanPose NoInstante(Boneco b, Corpo[] corpo, float t)
+    internal static HumanPose NoInstante(Boneco b, Corpo[] corpo, float t)
     {
         int i = 0;
         while (i < corpo.Length - 2 && t > corpo[i + 1].t)
@@ -177,7 +177,7 @@ public static class MontarLanca
     }
 
     // Interpolação que passa pelas chaves sem passar do ponto (Fritsch-Carlson): a haste não balança nas pausas
-    private static float Curva((float t, float v)[] k, float t)
+    internal static float Curva((float t, float v)[] k, float t)
     {
         if (t <= k[0].t) return k[0].v;
         if (t >= k[k.Length - 1].t) return k[k.Length - 1].v;
@@ -317,7 +317,7 @@ public static class MontarLanca
         Gravar(g.nome, dura, poses);
     }
 
-    private static void Gravar(string nome, float dura, HumanPose[] poses)
+    internal static void Gravar(string nome, float dura, HumanPose[] poses)
     {
         string caminho = Pasta + nome + ".anim";
         var clipe = AssetDatabase.LoadAssetAtPath<AnimationClip>(caminho);
@@ -392,7 +392,20 @@ public static class MontarLanca
     }
 
     [MenuItem("Tools/RollBack/Gerar golpes de lança")]
-    public static void Gerar()
+    public static void Gerar() => ComBoneco(b =>
+    {
+        HumanPose posto = Ler(b, Haste, 0f);
+        int feitos = 0;
+        foreach (Golpe g in Golpes())
+        {
+            Compor(b, g, posto);
+            feitos++;
+        }
+        Debug.Log($"MEDIR {feitos} golpes de lança em {Pasta}");
+    });
+
+    // Um esqueleto solto para ler poses de clipes e gravar outras (MontarChutes também usa)
+    internal static void ComBoneco(System.Action<Boneco> trabalho)
     {
         Directory.CreateDirectory(Pasta);
         var modelo = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Modelo));
@@ -408,15 +421,8 @@ public static class MontarLanca
             b.saida = AnimationPlayableOutput.Create(b.graph, "pose", b.animator);
             b.pose  = new HumanPoseHandler(b.animator.avatar, modelo.transform);
             b.graph.Play();
-            HumanPose posto = Ler(b, Haste, 0f);
-            int feitos = 0;
-            foreach (Golpe g in Golpes())
-            {
-                Compor(b, g, posto);
-                feitos++;
-            }
+            trabalho(b);
             AssetDatabase.SaveAssets();
-            Debug.Log($"MEDIR {feitos} golpes de lança em {Pasta}");
         }
         finally
         {

@@ -19,7 +19,7 @@ MonoBehaviour:
   - name: Jab
     stateName: BR-Atk_P_1
     clip: {fileID: 8456185703765157504, guid: d98044a64183bda4990be8eceb00a482, type: 3}
-    speed: 1.35
+    speed: 1.45
     damage: 6
     hitWindows:
     - {x: 0.24, y: 0.42}
@@ -30,7 +30,7 @@ MonoBehaviour:
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.804
+    recoveryTime: 0.832
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -53,8 +53,8 @@ MonoBehaviour:
   - name: Direto
     stateName: BR-Atk_P_2
     clip: {fileID: -3119484255079415707, guid: cac4c62d88caec6468453ff6cb391714, type: 3}
-    speed: 1.6
-    damage: 8
+    speed: 1.75
+    damage: 7
     hitWindows:
     - {x: 0.22, y: 0.37}
     hitBone: 17
@@ -64,12 +64,148 @@ MonoBehaviour:
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.668
+    recoveryTime: 0.696
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
     rootTravel: 0.121
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Chute alto
+    stateName: C-Chute-Alto
+    clip: {fileID: 7400000, guid: cf23fff8af327325a226fc24e71bc205, type: 3}
+    speed: 1.7
+    damage: 9
+    hitWindows:
+    - {x: 0.16, y: 0.34}
+    hitBone: 6
+    strikeHand: 0
+    comboTime: 0.581
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.588
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0.165
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.25
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.093
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Punho girado
+    stateName: MA-Atk_P_3
+    clip: {fileID: -1965278401889439510, guid: 41c671c664a454d42a876d6a1b7ae937, type: 3}
+    speed: 1.65
+    damage: 8
+    hitWindows:
+    - {x: 0.29, y: 0.46}
+    hitBone: 17
+    strikeHand: 0
+    comboTime: 0.591
+    chainStart: 0.159
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.865
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Rasteira
+    stateName: PU-Rasteira
+    clip: {fileID: 7400000, guid: 8d520622fdcd4c0448a0b0a43c0a59c2, type: 2}
+    speed: 1.5
+    damage: 9
+    hitWindows:
+    - {x: 0.2, y: 0.36}
+    hitBone: 6
+    strikeHand: 0
+    comboTime: 0.591
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.605
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Chute lateral
+    stateName: MA-Atk_K_1
+    clip: {fileID: 426716804575868071, guid: cdc4e5a1506337f4da6a7a5d7a8a60b2, type: 3}
+    speed: 1.6
+    damage: 10
+    hitWindows:
+    - {x: 0.24, y: 0.45}
+    hitBone: 6
+    strikeHand: 0
+    comboTime: 0.574
+    chainStart: 0.13
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.77
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.25
@@ -84,55 +220,23 @@ MonoBehaviour:
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Palma reta
-    stateName: MA-Atk_P_1
-    clip: {fileID: 8456185703765157504, guid: e559fda95a2bdec46b1c11103f8fc74b, type: 3}
+  - name: "Furac\xE3o"
+    stateName: PU-Furacao
+    clip: {fileID: 7400000, guid: a34410d0811b91042aac3de985b111e2, type: 2}
     speed: 1.45
-    damage: 7
+    damage: 8
     hitWindows:
-    - {x: 0.23, y: 0.45}
-    hitBone: 17
+    - {x: 0.13, y: 0.24}
+    - {x: 0.35, y: 0.46}
+    - {x: 0.58, y: 0.71}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.6
-    chainStart: 0.033
-    freeStart: 0
-    branchTo: 0
-    branchStart: 0
-    recoveryTime: 0.92
-    endTime: 0.95
-    recoveryState: 
-    recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
-    carrySpeed: 0
-    twoHanded: 0
-    knockback: 0.2
-    heavy: 0
-    reaction: 0
-    launchHeight: 0
-    transitionDuration: 0.07
-    chargeHoldTime: 0
-    rhythm: {x: 0.8, y: 1.25, z: 0.8}
-    verticalRootMotion: 0
-    airGravityScale: 1
-    slamHoldTime: 0
-    slamImpactTime: 0
-    slamRadius: 0
-  - name: Punho girado
-    stateName: MA-Atk_P_3
-    clip: {fileID: -1965278401889439510, guid: 41c671c664a454d42a876d6a1b7ae937, type: 3}
-    speed: 1.5
-    damage: 9
-    hitWindows:
-    - {x: 0.29, y: 0.46}
-    hitBone: 17
-    strikeHand: 0
-    comboTime: 0.568
+    comboTime: 0.834
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.828
+    recoveryTime: 0.896
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -140,41 +244,7 @@ MonoBehaviour:
     rootTravel: 0
     carrySpeed: 0
     twoHanded: 0
-    knockback: 0.3
-    heavy: 0
-    reaction: 0
-    launchHeight: 0
-    transitionDuration: 0.1
-    chargeHoldTime: 0
-    rhythm: {x: 0.8, y: 1.25, z: 0.8}
-    verticalRootMotion: 0
-    airGravityScale: 1
-    slamHoldTime: 0
-    slamImpactTime: 0
-    slamRadius: 0
-  - name: Chute frontal
-    stateName: BR-Atk_K_1
-    clip: {fileID: 426716804575868071, guid: b3146b291aa8c8b43a9c3c6181528153, type: 3}
-    speed: 1.45
-    damage: 15
-    hitWindows:
-    - {x: 0.22, y: 0.42}
-    hitBone: 6
-    strikeHand: 0
-    comboTime: 0.583
-    chainStart: 0.016
-    freeStart: 0
-    branchTo: 0
-    branchStart: 0
-    recoveryTime: 0.665
-    endTime: 0.95
-    recoveryState: 
-    recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0
-    carrySpeed: 0
-    twoHanded: 0
-    knockback: 2
+    knockback: 2.5
     heavy: 1
     reaction: 3
     launchHeight: 0
@@ -187,29 +257,29 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   heavyCombo:
-  - name: Chute lateral
-    stateName: BR-Atk_K_2
-    clip: {fileID: -2848545796736985332, guid: 4b352fceee75e0d45bd29547f498f9af, type: 3}
-    speed: 1.45
-    damage: 14
+  - name: "Chute girat\xF3rio"
+    stateName: C-Chute-Giratorio
+    clip: {fileID: 7400000, guid: d3cc1e94b9893ea95384f5b6da136566, type: 3}
+    speed: 1.6
+    damage: 15
     hitWindows:
-    - {x: 0.23, y: 0.5}
-    hitBone: 6
+    - {x: 0.54, y: 0.73}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.75
+    comboTime: 0.77
     chainStart: 0
-    freeStart: 0
+    freeStart: 0.2
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.75
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 0
+    rootTravel: 0.45
     carrySpeed: 0
     twoHanded: 0
-    knockback: 0.8
+    knockback: 0.6
     heavy: 1
     reaction: 1
     launchHeight: 0
@@ -221,33 +291,33 @@ MonoBehaviour:
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Chute circular
-    stateName: MA-Atk_K_2
-    clip: {fileID: -2848545796736985332, guid: 4001c0c0bd7783f49b26d816310b87b2, type: 3}
-    speed: 1.4
+  - name: Chute de costas
+    stateName: C-Chute-Costas
+    clip: {fileID: 7400000, guid: f13c999e5ffd031219a14a781cc43c29, type: 3}
+    speed: 1.6
     damage: 16
     hitWindows:
-    - {x: 0.3, y: 0.58}
+    - {x: 0.5, y: 0.72}
     hitBone: 5
     strikeHand: 0
-    comboTime: 0.833
-    chainStart: 0.111
+    comboTime: 0.79
+    chainStart: 0.27
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.86
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 0
+    rootTravel: 0.376
     carrySpeed: 0
     twoHanded: 0
-    knockback: 0.9
+    knockback: 0.6
     heavy: 1
     reaction: 1
     launchHeight: 0
-    transitionDuration: 0.097
+    transitionDuration: 0.126
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -255,22 +325,57 @@ MonoBehaviour:
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Chute de costas
-    stateName: MA-Atk_K_3
-    clip: {fileID: -7717323663351677407, guid: 036e616ba2a20464cb5d9c8f24cefde6, type: 3}
+  - name: Parafuso
+    stateName: PU-Parafuso
+    clip: {fileID: 7400000, guid: c7941bd7ac867e3468f63ac731957b40, type: 2}
     speed: 1.25
-    damage: 22
+    damage: 10
     hitWindows:
-    - {x: 0.28, y: 0.48}
-    hitBone: 6
+    - {x: 0.21, y: 0.34}
+    - {x: 0.53, y: 0.66}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.582
-    chainStart: 0.057
+    comboTime: 0.789
+    chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.633
-    endTime: 0.922
+    recoveryTime: 0.897
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.6
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.128
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Voadora
+    stateName: PU-Voadora
+    clip: {fileID: 7400000, guid: 3853de798d702be4586d7901680f6e7c, type: 2}
+    speed: 1.2
+    damage: 24
+    hitWindows:
+    - {x: 0.15, y: 0.42}
+    hitBone: 6
+    strikeHand: 0
+    comboTime: 0.567
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.64
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -281,7 +386,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.104
+    transitionDuration: 0.098
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -290,32 +395,32 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   launcher:
-    name: Uppercut
-    stateName: Q-Melee-Uppercut
-    clip: {fileID: 7400000, guid: 3b22b65b9bb6318265b243c32042c6ad, type: 3}
-    speed: 1.15
-    damage: 9
+    name: Mortal
+    stateName: MA-Dodge_B
+    clip: {fileID: 8731120772228546310, guid: d0e421e647be9d049b57aa57cb216a9f, type: 3}
+    speed: 1.8
+    damage: 10
     hitWindows:
-    - {x: 0.126, y: 0.296}
-    hitBone: 17
+    - {x: 0.2, y: 0.37}
+    hitBone: 6
     strikeHand: 0
-    comboTime: 0.409
+    comboTime: 0.52
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.465
-    endTime: 0.777
+    recoveryTime: 0.6
+    endTime: 0.8
     recoveryState: 
     recoveryClip: {fileID: 0}
-    rootMotionScale: 1
-    rootTravel: 0.277
+    rootMotionScale: 0.2
+    rootTravel: 1.977
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.2
     heavy: 0
     reaction: 2
-    launchHeight: 2.4
+    launchHeight: 2.6
     transitionDuration: 0.1
     chargeHoldTime: 0
     rhythm: {x: 0.8, y: 1.25, z: 0.8}
@@ -328,18 +433,18 @@ MonoBehaviour:
   - name: Chute voador
     stateName: MA-Atk_K_1
     clip: {fileID: 426716804575868071, guid: cdc4e5a1506337f4da6a7a5d7a8a60b2, type: 3}
-    speed: 1.6
+    speed: 1.7
     damage: 8
     hitWindows:
     - {x: 0.24, y: 0.45}
     hitBone: 6
     strikeHand: 0
-    comboTime: 0.704
+    comboTime: 0.574
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.713
+    recoveryTime: 0.727
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -359,33 +464,33 @@ MonoBehaviour:
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: "Chute lateral a\xE9reo"
-    stateName: BR-Atk_K_2
-    clip: {fileID: -2848545796736985332, guid: 4b352fceee75e0d45bd29547f498f9af, type: 3}
-    speed: 1.7
+  - name: "Chute de costas a\xE9reo"
+    stateName: C-Chute-Costas
+    clip: {fileID: 7400000, guid: f13c999e5ffd031219a14a781cc43c29, type: 3}
+    speed: 1.8
     damage: 9
     hitWindows:
-    - {x: 0.23, y: 0.5}
-    hitBone: 6
+    - {x: 0.5, y: 0.72}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.75
-    chainStart: 0.125
-    freeStart: 0
+    comboTime: 0.78
+    chainStart: 0.25
+    freeStart: 0.2
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.75
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 0.15
-    rootTravel: 0
+    rootTravel: 0.376
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.4
     heavy: 0
     reaction: 0
     launchHeight: 0.6
-    transitionDuration: 0.07
+    transitionDuration: 0.133
     chargeHoldTime: 0
     rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
@@ -394,32 +499,32 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   - name: Tornado
-    stateName: MA-Atk_K_3
-    clip: {fileID: -7717323663351677407, guid: 036e616ba2a20464cb5d9c8f24cefde6, type: 3}
-    speed: 1.5
+    stateName: C-Chute-Giratorio
+    clip: {fileID: 7400000, guid: d3cc1e94b9893ea95384f5b6da136566, type: 3}
+    speed: 1.7
     damage: 13
     hitWindows:
-    - {x: 0.28, y: 0.48}
-    hitBone: 6
+    - {x: 0.54, y: 0.73}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.603
-    chainStart: 0.045
-    freeStart: 0
+    comboTime: 0.876
+    chainStart: 0.25
+    freeStart: 0.2
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.653
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 0.15
-    rootTravel: 0
+    rootTravel: 0.45
     carrySpeed: 0
     twoHanded: 0
     knockback: 0.4
     heavy: 1
     reaction: 0
     launchHeight: 0.7
-    transitionDuration: 0.106
+    transitionDuration: 0.099
     chargeHoldTime: 0
     rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
@@ -568,26 +673,26 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   stinger:
-    name: "Joelhada rel\xE2mpago"
-    stateName: Q-Melee-Knee
-    clip: {fileID: 7400000, guid: 544cf41884b7ac1f5e43798711d56911, type: 3}
-    speed: 1.25
+    name: Voadora
+    stateName: PU-Voadora
+    clip: {fileID: 7400000, guid: 3853de798d702be4586d7901680f6e7c, type: 2}
+    speed: 1.2
     damage: 16
     hitWindows:
-    - {x: 0.273, y: 0.382}
-    hitBone: 4
+    - {x: 0.15, y: 0.42}
+    hitBone: 6
     strikeHand: 0
-    comboTime: 0.555
+    comboTime: 0.567
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.85
-    endTime: 0.98
-    recoveryState: Q-Melee-Knee-Rec
-    recoveryClip: {fileID: 7400000, guid: 2a983dc7af9656cc0b0e655fe8b5369d, type: 3}
+    recoveryTime: 0.64
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
     rootMotionScale: 1
-    rootTravel: 1.269
+    rootTravel: 0
     carrySpeed: 8
     twoHanded: 0
     knockback: 2.5
@@ -603,22 +708,24 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   charged:
-    name: "Chute girat\xF3rio"
-    stateName: MA-Atk_K_3
-    clip: {fileID: -7717323663351677407, guid: 036e616ba2a20464cb5d9c8f24cefde6, type: 3}
-    speed: 1.05
-    damage: 30
+    name: "Furac\xE3o carregado"
+    stateName: PU-Furacao
+    clip: {fileID: 7400000, guid: a34410d0811b91042aac3de985b111e2, type: 2}
+    speed: 1.3
+    damage: 14
     hitWindows:
-    - {x: 0.28, y: 0.48}
-    hitBone: 6
+    - {x: 0.13, y: 0.24}
+    - {x: 0.35, y: 0.46}
+    - {x: 0.58, y: 0.71}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.566
+    comboTime: 0.821
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.609
-    endTime: 0.859
+    recoveryTime: 0.877
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -641,7 +748,7 @@ MonoBehaviour:
   - name: Golpe de base
     stateName: MA-Atk_P_2
     clip: {fileID: -3119484255079415707, guid: 023c0ac4fb3503c4391f65943ceda058, type: 3}
-    speed: 1.4
+    speed: 1.5
     damage: 9
     hitWindows:
     - {x: 0.21, y: 0.42}
@@ -652,7 +759,7 @@ MonoBehaviour:
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.818
+    recoveryTime: 0.846
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -672,21 +779,21 @@ MonoBehaviour:
     slamHoldTime: 0
     slamImpactTime: 0
     slamRadius: 0
-  - name: Chute alto
-    stateName: MA-Atk_K_1
-    clip: {fileID: 426716804575868071, guid: cdc4e5a1506337f4da6a7a5d7a8a60b2, type: 3}
-    speed: 1.3
-    damage: 18
+  - name: Coice
+    stateName: MA-Atk_K_3
+    clip: {fileID: -7717323663351677407, guid: 036e616ba2a20464cb5d9c8f24cefde6, type: 3}
+    speed: 1.45
+    damage: 14
     hitWindows:
-    - {x: 0.24, y: 0.45}
+    - {x: 0.28, y: 0.48}
     hitBone: 6
     strikeHand: 0
-    comboTime: 0.623
-    chainStart: 0.019
+    comboTime: 0.545
+    chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.71
+    recoveryTime: 0.658
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -694,11 +801,47 @@ MonoBehaviour:
     rootTravel: 0
     carrySpeed: 0
     twoHanded: 0
-    knockback: 2
+    knockback: 0.5
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.114
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: "Furac\xE3o"
+    stateName: PU-Furacao
+    clip: {fileID: 7400000, guid: a34410d0811b91042aac3de985b111e2, type: 2}
+    speed: 1.4
+    damage: 9
+    hitWindows:
+    - {x: 0.13, y: 0.24}
+    - {x: 0.35, y: 0.46}
+    - {x: 0.58, y: 0.71}
+    hitBone: 5
+    strikeHand: 0
+    comboTime: 0.83
+    chainStart: 0.048
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.89
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 3
     heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.111
+    transitionDuration: 0.07
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -708,20 +851,21 @@ MonoBehaviour:
     slamRadius: 0
   counter:
     name: Contrachute
-    stateName: MA-Atk_K_2
-    clip: {fileID: -2848545796736985332, guid: 4001c0c0bd7783f49b26d816310b87b2, type: 3}
-    speed: 1.6
-    damage: 18
+    stateName: PU-Parafuso
+    clip: {fileID: 7400000, guid: c7941bd7ac867e3468f63ac731957b40, type: 2}
+    speed: 1.45
+    damage: 12
     hitWindows:
-    - {x: 0.3, y: 0.58}
+    - {x: 0.21, y: 0.34}
+    - {x: 0.53, y: 0.66}
     hitBone: 5
     strikeHand: 0
-    comboTime: 0.793
+    comboTime: 0.843
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.9
+    recoveryTime: 0.92
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -745,7 +889,7 @@ MonoBehaviour:
     name: Surra
     stateName: Q-Melee-Combo
     clip: {fileID: 7400000, guid: 00cd56c8065463bb8737ce721371ca22, type: 3}
-    speed: 1.1
+    speed: 1.25
     damage: 18
     hitWindows:
     - {x: 0.1, y: 0.142}
@@ -780,21 +924,21 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   slideAttack:
-    name: Chute rasante
-    stateName: BR-Atk_K_2
-    clip: {fileID: -2848545796736985332, guid: 4b352fceee75e0d45bd29547f498f9af, type: 3}
+    name: Rasteira baixa
+    stateName: PU-Rasteira
+    clip: {fileID: 7400000, guid: 8d520622fdcd4c0448a0b0a43c0a59c2, type: 2}
     speed: 1.6
     damage: 10
     hitWindows:
-    - {x: 0.23, y: 0.5}
+    - {x: 0.2, y: 0.36}
     hitBone: 6
     strikeHand: 0
-    comboTime: 0.68
+    comboTime: 0.535
     chainStart: 0
-    freeStart: 0
+    freeStart: 0.1
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.77
+    recoveryTime: 0.622
     endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
@@ -815,26 +959,27 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   wallAttack:
-    name: Soco da parede
-    stateName: SprintAttackUnarmedLeft
-    clip: {fileID: 7400000, guid: fb6818b2294f46247ac001184ec52c03, type: 3}
-    speed: 1.15
-    damage: 12
+    name: Parafuso da parede
+    stateName: PU-Parafuso
+    clip: {fileID: 7400000, guid: c7941bd7ac867e3468f63ac731957b40, type: 2}
+    speed: 1.3
+    damage: 9
     hitWindows:
-    - {x: 0.277, y: 0.384}
-    hitBone: 17
+    - {x: 0.21, y: 0.34}
+    - {x: 0.53, y: 0.66}
+    hitBone: 5
     strikeHand: 0
-    comboTime: 0.557
+    comboTime: 0.824
     chainStart: 0
     freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.58
-    endTime: 0.6
+    recoveryTime: 0.874
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 0
-    rootTravel: 3.371
+    rootTravel: 0
     carrySpeed: 8
     twoHanded: 0
     knockback: 1

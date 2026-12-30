@@ -68,6 +68,7 @@ public partial class PlayerCombat
     private float heavyHeldTime, chargeTime, chargePoint;
     private bool riseOnHold, riseDecided, staysDown, leapOnHold;
     private bool lateAim;
+    private float lateAimUntil;
     private Dash dash;
     private float dashLeft, dashHoldPoint, dashStuck, dashSpeed;
     private float momentumDrag = momentumDecay;
@@ -334,6 +335,7 @@ public partial class PlayerCombat
         MoveLabel    = label ?? attack.name;
         chargeable   = heavyPress;
         lateAim      = heavyPress && !controller.HasMoveInput;
+        lateAimUntil = Time.time + 0.08f;
         riseOnHold   = attack.verticalRootMotion && fromInput;
         // Lançador sem subida no clipe (punhos): segurando, o salto sai por impulso junto com o golpe
         leapOnHold   = !attack.verticalRootMotion && fromInput && attack.reaction == HitReaction.Launch && controller.IsGrounded;
@@ -393,7 +395,7 @@ public partial class PlayerCombat
         // Direcional que chega um instante depois do botão ainda muda o golpe
         if (lateAim)
         {
-            if (actionTime > 0.08f || charging)
+            if (Time.time > lateAimUntil || charging)
                 lateAim = false;
             else if (controller.HasMoveInput)
             {
