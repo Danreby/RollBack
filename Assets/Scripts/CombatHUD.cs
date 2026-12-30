@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // HUD montado por código (não precisa de prefab nem de Canvas na cena): controles,
-// aviso de interação, arsenal (teclas 1 a 5), contador de combo, barras de vida dos bonecos, marcador
+// aviso de interação, arsenal (teclas numéricas), contador de combo, barras de vida dos bonecos, marcador
 // do alvo da mira assistida e números de dano. A mira travada tem o seu próprio indicador 3D
 // (LockOnIndicator): com ela ligada o marcador simples some. O medidor de estilo é o StyleHUD.
 public class CombatHUD : MonoBehaviour
@@ -401,7 +401,7 @@ public class CombatHUD : MonoBehaviour
         if (sb.Length > 0)
             sb.Append("    ");
         sb.Append(active ? "<color=#ffd75a>" : "<color=#ffffffaa>");
-        sb.Append('[').Append(slot).Append("] ").Append(label).Append("</color>");
+        sb.Append('[').Append(slot % 10).Append("] ").Append(label).Append("</color>");
     }
 
     private void SpawnDamageNumber(DamageInfo info)

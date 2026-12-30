@@ -83,6 +83,7 @@ public class EnemyStyle : MonoBehaviour
             }
             if (!string.IsNullOrEmpty(set.moveState))
                 ai.moveState = set.moveState;
+            ai.retreatState = set.retreat.state;
             ApplyAttacks(set);
         }
         ApplyLook(set);
@@ -106,6 +107,7 @@ public class EnemyStyle : MonoBehaviour
         chained     = s.chained,
         weight      = s.weight,
         glintBone   = s.glintBone,
+        approach    = s.approach,
     };
 
     private static void Use(ref string state, EnemyMoveset.Pose pose)
@@ -114,7 +116,7 @@ public class EnemyStyle : MonoBehaviour
             state = pose.state;
     }
 
-    // O modelo já vem com espada e escudo: aqui só mostra, esconde ou muda o tamanho
+    // O modelo já vem com espada e escudo: aqui só mostra, esconde, muda o tamanho ou troca a arma
     private void ApplyLook(EnemyMoveset set)
     {
         if (animator == null || !animator.isHuman)
@@ -125,8 +127,18 @@ public class EnemyStyle : MonoBehaviour
                 shield.enabled = set.showShield;
         Transform right = animator.GetBoneTransform(HumanBodyBones.RightHand);
         if (right != null)
-            foreach (MeshRenderer sword in right.GetComponentsInChildren<MeshRenderer>(true))
-                sword.transform.localScale *= Mathf.Max(0.1f, set.weaponScale);
+        {
+            foreach (MeshRenderer weapon in right.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                weapon.transform.localScale *= Mathf.Max(0.1f, set.weaponScale);
+                if (set.weaponMesh == null || !weapon.TryGetComponent(out MeshFilter filter))
+                    continue;
+                filter.sharedMesh     = set.weaponMesh;
+                weapon.sharedMaterial = set.weaponMaterial;
+            }
+            if (ai != null)
+                ai.FindWeapon();
+        }
     }
 
     private void OnDamaged(DamageInfo info)

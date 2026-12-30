@@ -9,11 +9,12 @@ using Object = UnityEngine.Object;
 
 // Ataque na cena real, em Play Mode, com o input simulado: golpes direcionais, carregado, pausa, cancelamentos,
 // combate aéreo, golpes que saem do parkour, troca de arma, estilo e impacto.
-// O boneco vai para um chão vazio longe do mapa; os golpes são os reais das cinco armas.
+// O boneco vai para um chão vazio longe do mapa; os golpes são os reais de cada arma.
 public class OffensePlayTests
 {
     private const string ScenePath = "Assets/Scenes/prototype.unity";
     private static readonly Vector3 Origin = new Vector3(0f, 80f, 400f);
+    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas", "Espada e Escudo", "Espadas Duplas", "Alabarda", "Machados", "Machado de Guerra" };
 
     private struct Hit
     {
@@ -77,7 +78,7 @@ public class OffensePlayTests
     // ---- Direcionais ----
 
     [UnityTest]
-    public IEnumerator StingerCrossesTheGapAndStopsInReach([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon, [Values(3.5f, 4.5f, 5.5f, 6.5f, 7f)] float distance)
+    public IEnumerator StingerCrossesTheGapAndStopsInReach([ValueSource(nameof(Weapons))] string weapon, [Values(3.5f, 4.5f, 5.5f, 6.5f, 7f)] float distance)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -distance));
@@ -93,6 +94,47 @@ public class OffensePlayTests
         Debug.Log($"ESTOCADA {weapon} {distance} m: acertou em {took:F2} s, parou a {gap:F2} m");
         Assert.Less(took, 0.75f, "demorou demais");
         Assert.That(gap, Is.InRange(combat.contactDistance - 0.15f, Set.idealDistance + 1.1f), "parou na distância errada");
+        wish = Vector3.zero;
+        yield return Free();
+    }
+
+    // Mira travada e para trás (ou parado): salta para trás de olho no alvo. Para o lado, continua a cambalhota
+    [UnityTest]
+    public IEnumerator LockedBackDodgeHopsFacingTheTarget([Values("trás", "parado", "lado", "sem mira")] string how)
+    {
+        yield return Place(new Vector3(0f, 0f, -2f));
+        if (how != "sem mira")
+        {
+            targetLock.Acquire();
+            Assert.IsTrue(targetLock.IsLocked, "a mira não travou");
+        }
+        wish = how == "parado" ? Vector3.zero : how == "lado" ? Vector3.right : Vector3.back;
+        yield return Seconds(0.1f);
+        Vector3 from = movement.transform.position;
+        input.DodgePressed = true;
+        yield return Until(() => combat.IsDodging, 0.5f);
+        Assert.IsTrue(combat.IsDodging, "não esquivou");
+        bool hop = how == "trás" || how == "parado";
+        float turned = 0f, took = Time.time;
+        yield return Step();
+        yield return Step();
+        Assert.AreEqual(hop, animator.GetNextAnimatorStateInfo(0).IsName(combat.dodgeBackState) || animator.GetCurrentAnimatorStateInfo(0).IsName(combat.dodgeBackState), "animação errada");
+        while (combat.IsDodging && Time.time - took < 2f)
+        {
+            Vector3 to = dummy.transform.position - movement.transform.position;
+            to.y = 0f;
+            turned = Mathf.Max(turned, Vector3.Angle(movement.transform.forward, to));
+            yield return Step();
+        }
+        Vector3 moved = movement.transform.position - from;
+        Debug.Log($"ESQUIVA {how}: andou {moved.z:F2} m para o alvo e {moved.x:F2} de lado, virou até {turned:F0} graus, {Time.time - took:F2} s");
+        if (hop)
+        {
+            Assert.Less(turned, 20f, "tirou os olhos do alvo");
+            Assert.That(-moved.z, Is.InRange(1.5f, 3.6f), "distância do salto");
+        }
+        else
+            Assert.Greater(turned, 60f, "a cambalhota não virou para onde ia");
         wish = Vector3.zero;
         yield return Free();
     }
@@ -144,7 +186,7 @@ public class OffensePlayTests
     }
 
     [UnityTest]
-    public IEnumerator LauncherTapStaysDownAndHoldRises([Values("Sword", "Punhos", "Espada Longa", "Espadao", "Adagas")] string weapon, [Values(false, true)] bool hold)
+    public IEnumerator LauncherTapStaysDownAndHoldRises([ValueSource(nameof(Weapons))] string weapon, [Values(false, true)] bool hold)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -1.6f));
@@ -172,7 +214,7 @@ public class OffensePlayTests
 
     // Segurar Q e já sair clicando: a subida não pode ser cortada, e os cliques viram combo no ar
     [UnityTest]
-    public IEnumerator HoldingLauncherAndMashingFightsInTheAir([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator HoldingLauncherAndMashingFightsInTheAir([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -1.6f));
@@ -198,7 +240,7 @@ public class OffensePlayTests
 
     // O toque sai no mesmo instante que o golpe pedido por código, sem esperar para ver se vai carregar
     [UnityTest]
-    public IEnumerator HeavyTapHasNoDelay([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator HeavyTapHasNoDelay([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         var took = new List<float>();
@@ -227,7 +269,7 @@ public class OffensePlayTests
     }
 
     [UnityTest]
-    public IEnumerator HeldHeavyChargesAndHitsHarder([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator HeldHeavyChargesAndHitsHarder([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -1.6f));
@@ -254,6 +296,39 @@ public class OffensePlayTests
         Assert.AreEqual(Set.charged.damage, hits[0].info.amount, 0.01f);
         Assert.AreEqual("Golpe carregado", hits[0].move);
         yield return Free();
+    }
+
+    // Segurar o pesado prepara o golpe no lugar; o avanço só vem ao soltar e acaba com o corte
+    [UnityTest]
+    public IEnumerator ChargeStaysInPlaceUntilReleased([ValueSource(nameof(Weapons))] string weapon)
+    {
+        Equip(weapon);
+        yield return Place(new Vector3(0f, 0f, -20f));
+        Heavy(true);
+        yield return Until(() => combat.IsCharging, 0.5f);
+        Vector3 began = Local;
+        yield return Seconds(0.6f);         // o passo da preparação, que é da animação
+        Vector3 start = Local;
+        float farthest = 0f;
+        for (float t = 0f; t < 2f; t += Time.deltaTime)
+        {
+            yield return Step();
+            farthest = Mathf.Max(farthest, Vector3.ProjectOnPlane(Local - start, Vector3.up).magnitude);
+        }
+        Assert.IsTrue(combat.IsCharging);
+        Vector3 held = Local;
+        input.HeavyHeld = false;
+        yield return Until(() => !combat.IsAttacking || combat.NormalizedTime >= Set.charged.LastHitWindowEnd + 0.02f, 1.5f);
+        Vector3 struck = Local;
+        yield return Free();
+        Debug.Log($"CARREGADO {weapon}: deu um passo de {(start - began).magnitude:F2} m, andou {farthest:F2} m segurando, {(struck - held).magnitude:F2} m no golpe e {(Local - struck).magnitude:F2} m depois");
+        Assert.Less((start - began).magnitude, 1.1f);
+        Assert.Less(farthest, 0.06f, "deslizou segurando o golpe");
+        if (Set.charged.carrySpeed > 0f)
+        {
+            Assert.Greater((struck - held).magnitude, 0.5f, "não avançou ao soltar");
+            Assert.Less((Local - struck).magnitude, 0.5f, "continuou deslizando depois do corte");
+        }
     }
 
     // Carregando dá para girar e mirar em outro lado
@@ -324,7 +399,7 @@ public class OffensePlayTests
     }
 
     [UnityTest]
-    public IEnumerator PauseAfterSecondHitChangesTheCombo([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator PauseAfterSecondHitChangesTheCombo([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -1.4f));
@@ -417,10 +492,10 @@ public class OffensePlayTests
     }
 
     [UnityTest]
-    public IEnumerator SwitchingWeaponsKeepsThePlaceInTheCombo()
+    public IEnumerator SwitchingWeaponsKeepsThePlaceInTheCombo([Values("Espada Longa", "Adagas", "Machado de Guerra", "Sword")] string from)
     {
-        Equip("Espada Longa");
-        Equip("Sword");
+        Equip(from == "Sword" ? "Espada Longa" : "Sword");
+        Equip(from);
         MeleeWeapon first = combat.Weapon;
         yield return Place(new Vector3(0f, 0f, -1.6f));
         yield return Light(0);
@@ -428,7 +503,7 @@ public class OffensePlayTests
         yield return Until(() => combat.CanCancelAttack, 1f);
         MeleeWeapon other = null;
         foreach (MeleeWeapon w in combat.Arsenal)
-            if (w != first)
+            if (w != first && (from == "Sword" || w.name == "Sword"))
                 other = w;
         input.WeaponSlotPressed = other.slot;
         yield return Step();
@@ -439,7 +514,7 @@ public class OffensePlayTests
         yield return Until(() => combat.CurrentAttack == Set.lightCombo[2], 1.2f);
         Assert.AreEqual(other.moveset.lightCombo[2], combat.CurrentAttack, "a sequência não continuou do mesmo ponto");
         yield return Until(() => hits.Count > before, 1.2f);
-        Assert.Greater(hits.Count, before, "a arma nova não acertou");
+        Assert.Greater(hits.Count, before, $"a arma nova ({other.name}, {combat.MoveLabel}) não acertou: boneco a {Vector3.Distance(movement.transform.position, dummy.transform.position):F2} m, ângulo {Vector3.Angle(movement.transform.forward, dummy.transform.position - movement.transform.position):F0}");
         yield return Free(4f);
     }
 
@@ -537,7 +612,7 @@ public class OffensePlayTests
 
     // O combo aéreo se mantém na altura do alvo, e o último golpe o crava no chão
     [UnityTest]
-    public IEnumerator AirComboHoldsHeightAndEndsWithASlam([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator AirComboHoldsHeightAndEndsWithASlam([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         yield return Launched();
@@ -653,7 +728,7 @@ public class OffensePlayTests
     // ---- Parkour ----
 
     [UnityTest]
-    public IEnumerator SlideAttackKeepsTheSpeed([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon)
+    public IEnumerator SlideAttackKeepsTheSpeed([ValueSource(nameof(Weapons))] string weapon)
     {
         Equip(weapon);
         yield return Place(new Vector3(0f, 0f, -40f));
@@ -679,7 +754,7 @@ public class OffensePlayTests
     }
 
     [UnityTest]
-    public IEnumerator WallAttackLeapsAtTheTarget([Values("Punhos", "Sword", "Espada Longa", "Espadao", "Adagas")] string weapon, [Values(false, true)] bool heavy)
+    public IEnumerator WallAttackLeapsAtTheTarget([ValueSource(nameof(Weapons))] string weapon, [Values(false, true)] bool heavy)
     {
         Equip(weapon);
         MoveDummy(new Vector3(-3.5f, 0f, 24f));
@@ -917,7 +992,7 @@ public class OffensePlayTests
             yield return Free();
         }
         Debug.Log($"PAUSA leve {lightPause:F3} s, pesado {heavyPause:F3} s");
-        Assert.Greater(heavyPause, lightPause + 0.02f);
+        Assert.Greater(heavyPause, lightPause * 1.2f);
         Assert.Less(heavyPause, 0.25f);
     }
 

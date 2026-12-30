@@ -167,7 +167,8 @@ public class Finisher : MonoBehaviour
         bool own = set != null && PlayerDefense.IsUsable(set.finisher) && (pick == null || pick.moveset != set || pick.attack.clip != set.finisher.clip);
         if (own && (pick == null || pick.moveset != set || Variation % 2 == 1))
         {
-            attack = set.finisher;
+            attack    = set.finisher;
+            startTime = attack.freeStart;
             return true;
         }
         if (pick == null)
@@ -206,7 +207,7 @@ public class Finisher : MonoBehaviour
         controller.SnapFacing(toEnemy);
         controller.SetActionLock(true, attack.rootMotionScale);
         animator.SetFloat(ActionSpeedHash, attack.speed);
-        animator.CrossFadeInFixedTime(attack.stateName, 0.1f, 0, startTime * attack.clip.length);
+        MotionMatchingLocomotion.Cut(animator, GetComponent<MotionMatchingLocomotion>(), Animator.StringToHash(attack.stateName), 0.1f, startTime);
         Started?.Invoke(enemy);
         return true;
     }
@@ -304,7 +305,7 @@ public class Finisher : MonoBehaviour
         int count = attack.hitWindows != null ? attack.hitWindows.Length : 0;
         MeleeWeapon weapon = combat.Weapon;
         if (weapon != null)
-            weapon.SetTrail(n >= attack.FirstHitWindowStart - 0.04f && n <= attack.LastHitWindowEnd);
+            weapon.SetTrail(n >= attack.FirstHitWindowStart - 0.04f && n <= attack.LastHitWindowEnd, attack.strikeHand);
         if (count == 0)
         {
             if (n >= 0.4f)

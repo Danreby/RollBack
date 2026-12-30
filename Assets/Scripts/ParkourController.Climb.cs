@@ -1,38 +1,33 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// Escalada: W sobe, A e D vão para os lados, S desliza, Shift apressa, parado segura. O Espaço nunca larga a parede
-// enquanto a câmera olha para ela: é um impulso para cima ou para o lado. Virando a câmera para fora, o corpo se abre
-// numa mão só e olha para lá, e aí o Espaço salta para onde a câmera aponta.
-// O fôlego é a energia de combate: subir gasta, segurar não recupera, sem ela o corpo escorrega.
+// Escalada: só pendurado, de um apoio a outro. W vai para o apoio de cima (ou sobe na beirada) e, sem nada acima, anda até
+// onde dá para subir; S vai para o de baixo; A e D andam pelo apoio e, na ponta, passam para o do lado. O Espaço faz o mesmo na hora. Sem apoio ao alcance ele fica onde
+// está: só larga com C. Parede nenhuma segura o corpo: longe de um apoio ele escorrega.
+// O salto para fora existe só com a câmera virada para fora e sem A ou D: o corpo se abre numa mão, olha para lá e o
+// Espaço salta para onde a câmera aponta.
 public partial class ParkourController
 {
-    [Header("Escalar")]
-    [Tooltip("Velocidade (m/s) subindo, e com Shift")]
-    public Vector2 climbSpeed = new Vector2(1.5f, 2.6f);
-    [Tooltip("Energia por segundo subindo, e com Shift")]
-    public Vector2 climbCost = new Vector2(7f, 15f);
-    [Tooltip("Energia de cada impulso com Espaço")]
-    public float climbLeapCost = 10f;
-    [Tooltip("Impulso com Espaço (m): para o lado e para cima")]
-    public Vector2 climbLeap = new Vector2(1.5f, 1.25f);
-    [Tooltip("Parte da energia que precisa voltar para escalar de novo depois de esgotar")]
-    [Range(0f, 1f)] public float climbRecover = 0.25f;
+    [Header("Escalar de apoio em apoio")]
+    [Tooltip("Distância máxima (m) até o apoio de baixo")]
+    public float holdReachDown = 2.4f;
+    [Tooltip("Quanto (m) para o lado as mãos alcançam um apoio de cima ou de baixo")]
+    public float holdReachSide = 1.25f;
+    [Tooltip("Sem nada acima ao alcance, até que distância (m) para os lados o W procura por onde subir")]
+    public float holdSeekSide = 4f;
+    [Tooltip("Tempo (s) segurando o direcional até passar para o próximo apoio, e com Shift")]
+    public Vector2 holdDelay = new Vector2(0.15f, 0.04f);
 
-    // Medidas do clipe (parkour.py: CLIMB_RISE, CLIMB_SIDE, CLIMB_SURGE, CLIMB_PEAK, CLIMB_REST)
-    private const float ClimbRise = 1.0f, ClimbSide = 0.62f, ClimbSurge = 0.55f, ClimbPeak = 0.36f, ClimbRest = 0.46f;
-    private const float LeapTime = 0.633f, HandReach = 2.75f;
-
-    private CombatEnergy energy;
-    private bool lookingOut, tired, climbResting, leapQueued;
+    private readonly List<ParkourSensor.Ledge> holds = new List<ParkourSensor.Ledge>();
+    private bool lookingOut;
     private float lookSide = 1f;                // para que lado o corpo abre: 1 direita, -1 esquerda
-    private float climbPhase, climbRate, climbLean;
-    private string climbClip;
-    private Vector2 arrivalKeys;                // direcional que trouxe até a parede: vale como "para cima" até mudar
+    private Vector2 heldKeys, heldMeaning;      // enquanto o direcional não muda, continua querendo dizer a mesma coisa
     private float wallReadyTime;
-    private Vector3 leapNormal;
+    private int moveWish;                       // para onde o direcional pede: 1 cima, -1 baixo, 2 lado, 0 nada
+    private float seekSide;                     // W sem apoio acima: anda para este lado até alcançar um
 
     // Olhando para fora da parede, pronto para saltar para onde a câmera aponta
-    public bool LookingOut => lookingOut && (state == State.WallClimb || state == State.LedgeHang);
+    public bool LookingOut => lookingOut && state == State.LedgeHang;
     public float LookSide => lookSide;
 
     private Vector3 View => movement.cameraTransform != null ? movement.cameraTransform.forward : transform.forward;
@@ -43,269 +38,169 @@ public partial class ParkourController
     {
         Vector3 view = FlatView;
         bool was     = lookingOut;
-        lookingOut   = Vector3.Dot(view, normal) > (was ? 0.15f : 0.3f);
+        // Pendurado, A ou D é quem quer seguir pelo apoio, para onde quer que a câmera olhe
+        bool strafing = state == State.LedgeHang && Mathf.Abs(input.Move.x) > 0.5f && Mathf.Abs(input.Move.x) > Mathf.Abs(input.Move.y);
+        lookingOut   = !strafing && Vector3.Dot(view, normal) > (was ? 0.35f : 0.5f);
         float to     = Vector3.Dot(view, Vector3.Cross(Vector3.up, -normal));
         if (lookingOut && (!was || to * lookSide < -0.35f) && Mathf.Abs(to) > 0.02f)
             lookSide = Mathf.Sign(to);
     }
 
-    // No ar, perto de uma parede: olhando para ela o Espaço é o pulo duplo
+    // No ar, perto de uma parede: olhando para ela o Espaço é o pulo duplo. Logo depois de soltar um apoio, só olhando para fora
     private bool CanKick(Vector3 normal)
     {
         float view = Vector3.Dot(FlatView, normal);
-        return view > 0.3f || (view > -0.3f && !PushingInto(normal));
+        return view > 0.5f || (view > -0.3f && Time.time >= droppedUntil && !PushingInto(normal));
     }
 
-    private bool Tired
+    // Quem chega à parede segurando o direcional contra ela quer subir, seja qual for a tecla
+    private void RememberKeys(Vector3 normal)
     {
-        get
-        {
-            if (tired && (energy == null || energy.Normalized >= climbRecover))
-                tired = false;
-            return tired;
-        }
+        heldKeys    = PushingInto(normal) ? input.Move.normalized : Vector2.zero;
+        heldMeaning = Vector2.up;
     }
 
-    private void Pay(float amount)
-    {
-        if (energy != null && !energy.Spend(amount))
-            tired = true;
-    }
-
-    private void RememberKeys(Vector3 normal) => arrivalKeys = PushingInto(normal) ? input.Move.normalized : Vector2.zero;
-
-    // Direcional na parede: x para o lado (de quem olha para ela), y para cima
-    private Vector2 WallKeys()
+    // Direcional na parede: x para o lado (de quem olha para ela), y para cima. Com a câmera de frente para a parede, W é
+    // cima; olhando ao longo dela, W é seguir para lá
+    private Vector2 WallKeys(Vector3 normal)
     {
         Vector2 keys = input.Move;
-        if (keys.magnitude < 0.3f)
+        if (lookingOut || keys.magnitude < 0.3f)
         {
-            arrivalKeys = Vector2.zero;
+            heldKeys = Vector2.zero;
             return Vector2.zero;
         }
-        if (arrivalKeys != Vector2.zero)
-        {
-            if (Vector2.Dot(keys.normalized, arrivalKeys) > 0.9f)
-                return Vector2.up;
-            arrivalKeys = Vector2.zero;
-        }
-        return keys;
+        keys.Normalize();
+        if (heldKeys != Vector2.zero && Vector2.Dot(keys, heldKeys) > 0.9f)
+            return heldMeaning;
+        float facing = Vector3.Dot(FlatView, -normal), side = Mathf.Sign(Vector3.Dot(FlatView, Vector3.Cross(Vector3.up, -normal)));
+        heldKeys     = keys;
+        heldMeaning  = facing > 0.5f ? keys : facing < -0.5f ? -keys : new Vector2(side * keys.y, -side * keys.x);
+        return heldMeaning;
     }
 
-    private static bool WantsDown(Vector2 keys) => keys.y < -0.3f && -keys.y >= Mathf.Abs(keys.x);
+    // ---- De um apoio a outro ----
 
-    // Quanto do ciclo o corpo já andou: a mesma conta do clipe, para mão e pé apoiados não escorregarem
-    private static float Climbed(float phase) => phase + ClimbSurge / (4f * Mathf.PI) * Mathf.Sin(4f * Mathf.PI * (phase - ClimbPeak));
-
-    private static float NearestRest(float phase) => Mathf.Round((phase - ClimbRest) * 2f) * 0.5f + ClimbRest;
-
-    private void StartWallClimb(Vector3 point, Vector3 normal)
+    // Para onde o direcional leva, pendurado. O Espaço vai na hora; segurando, espera um instante
+    private bool MoveBetweenHolds(Vector2 keys, bool now)
     {
-        wallNormal   = normal;
-        wallPoint    = point;
-        vertical     = 0f;
-        along        = Vector3.zero;
-        climbPhase   = ClimbRest;
-        climbRate    = climbLean = 0f;
-        climbResting = true;
-        capsule.enabled = true;
-        UpdateLook(normal);
-        climbClip = RestClip();
-        Enter(State.WallClimb, climbClip, 0.18f);
-    }
-
-    private string RestClip()
-    {
-        if (lookingOut)
-            return lookSide > 0f ? "P-WallLook-R" : "P-WallLook-L";
-        return Mathf.Repeat(climbPhase, 1f) < 0.7f ? "P-WallHold" : "P-WallHold-M";
-    }
-
-    private void UpdateWallClimb(float dt)
-    {
-        UpdateLook(wallNormal);
-        Vector2 keys = lookingOut ? Vector2.zero : WallKeys();
-        if (input.JumpPressed)
+        bool rush = input.SprintHeld;
+        int wanted = keys == Vector2.zero ? 0 : Mathf.Abs(keys.x) > Mathf.Abs(keys.y) + 0.05f ? 2 : keys.y > 0f ? 1 : -1;
+        if (wanted != moveWish)
         {
-            input.JumpPressed = false;
-            if (lookingOut)
-            {
-                JumpOut();
-                return;
-            }
-            if (StartWallLeap(keys))
-                return;
+            moveWish = wanted;
+            moveHeld = 0f;
+            seekSide = 0f;
         }
-        if (input.CrouchPressed)
-        {
-            input.CrouchPressed = false;
-            LeaveToAir(wallNormal + Vector3.down);
-            wallReadyTime = grabReadyTime = Time.time + 0.45f;
-            return;
-        }
-        if (!lookingOut && (Tired || WantsDown(keys)))
-        {
-            StartWallSlide(wallPoint, wallNormal, 0f);
-            return;
-        }
-
-        float up = Mathf.Max(0f, keys.y), across = Mathf.Abs(keys.x) > 0.25f ? keys.x : 0f;
-        if (up > 0f)
-        {
-            if (TryGrabLedge(-wallNormal, 0f))
-                return;
-            if (!CanClimbUp(0.15f))
-                up = 0f;
-        }
-        if (across != 0f && !CanClimbAcross(Mathf.Sign(across), 0.5f))
-            across = 0f;
-        float total = up + Mathf.Abs(across);
-        bool moving = total > 0.2f;
-        float before = climbPhase;
-        if (moving)
-        {
-            bool fast    = input.SprintHeld;
-            float lean   = across / total;
-            climbLean    = climbResting ? lean : Mathf.MoveTowards(climbLean, lean, 5f * dt);
-            climbResting = false;
-            climbRate    = Mathf.MoveTowards(climbRate, (fast ? climbSpeed.y : climbSpeed.x) * Mathf.Lerp(1f, 1.4f, Mathf.Abs(climbLean)) / ClimbRise, 9f * dt);
-            climbPhase  += climbRate * dt;
-            Pay((fast ? climbCost.y : climbCost.x) * dt);
-        }
-        else
-        {
-            if (energy != null)
-                energy.HoldBreath();
-            climbRate = 0f;
-            if (!climbResting)
-            {
-                // Soltou o direcional: termina o passo até mãos e pés estarem todos na parede
-                float rest   = NearestRest(climbPhase);
-                climbPhase   = lookingOut ? rest : Mathf.MoveTowards(climbPhase, rest, 1.1f * dt);
-                climbResting = Mathf.Approximately(climbPhase, rest);
-                if (lookingOut)
-                    before = climbPhase;
-            }
-        }
-        if (Mathf.Floor((climbPhase - 0.42f) * 2f) != Mathf.Floor((before - 0.42f) * 2f) && steps != null)
-            steps.ExternalStep();
-
-        float step = (Climbed(climbPhase) - Climbed(before)) / dt;
-        bool onWall = StickToWall(dt, (1f - Mathf.Abs(climbLean)) * ClimbRise * step, WallRight * (climbLean * ClimbSide * step));
-        if (animator != null)
-        {
-            animator.SetFloat(PhaseHash, Mathf.Repeat(climbPhase, 1f));
-            animator.SetFloat(SideHash, climbLean);
-        }
-        string clip = climbResting ? RestClip() : "P-WallClimb";
-        if (clip != climbClip)
-        {
-            climbClip = clip;
-            Play(clip, 0.15f);
-        }
-        lostTime = onWall ? 0f : lostTime + dt;
-        if (lostTime > 0.1f)
-            LeaveToAir(Vector3.zero);
-        else if (!moving && stateTime > 0.15f && sensor.GroundDistance(transform.position, 0.3f) < 0.12f)
-            LeaveToGround(Vector3.zero, 0.2f);
-    }
-
-    // Parede para as mãos e espaço para a cabeça, 'rise' metros acima
-    private bool CanClimbUp(float rise)
-    {
-        Vector3 feet = transform.position;
-        return sensor.Cast(feet + Vector3.up * (HandReach + rise - 0.15f), -wallNormal, Wall + 0.6f, out _)
-               && !sensor.Cast(feet + Vector3.up, Vector3.up, standHeight - 1f + rise + 0.08f, out _);
-    }
-
-    private bool CanClimbAcross(float to, float reach)
-    {
-        Vector3 direction = WallRight * to;
-        return !sensor.Cast(transform.position + Vector3.up * 1.25f, direction, reach + 0.1f, out _)
-               && sensor.FindWall(transform.position + direction * reach, -wallNormal, Wall + 0.6f, true, out _, out Vector3 normal)
-               && Vector3.Dot(normal, wallNormal) > 0.7f;
-    }
-
-    // ---- Impulso na parede ----
-
-    private bool StartWallLeap(Vector2 keys)
-    {
-        if (Tired)
+        else if (stateTime > (rush ? 0.12f : 0.3f))
+            moveHeld += Time.deltaTime;
+        if (wanted == 2)
+            return now && StartSideHop(LedgeRight * Mathf.Sign(keys.x));
+        if (!now && (wanted == 0 || moveHeld < (rush ? holdDelay.y : holdDelay.x)))
             return false;
-        bool sideways = Mathf.Abs(keys.x) > 0.4f && Mathf.Abs(keys.x) > keys.y;
-        Vector3 feet  = transform.position;
-        if (!sideways)
+        moveHeld = -0.1f;       // sem apoio ao alcance, procura de novo daqui a pouco
+        if (wanted == -1)
+            return StartDownHop(keys.x);
+        if (!ledge.canStand)
         {
-            // Com uma beirada ao alcance do impulso, ele acaba nela (pendurado, a que já segura não conta)
-            if (sensor.FindLedge(feet, -wallNormal, 1.4f, state == State.LedgeHang ? Hang + 0.3f : 2f, Hang + climbLeap.y + 0.1f, out ParkourSensor.Ledge above)
-                && Vector3.Dot(above.normal, wallNormal) > 0.7f && sensor.HasRoom(HangAt(above), standHeight, 0.25f))
-            {
-                Pay(climbLeapCost);
-                capsule.enabled = false;
-                ResetWallMemory();
-                StartHop(above, "P-LedgeHopUp");
+            if (StartUpHop(keys.x))
                 return true;
-            }
-            for (float rise = climbLeap.y; rise > 0.4f; rise -= 0.2f)
-                if (CanClimbUp(rise) && LeapTo(feet + Vector3.up * rise, "P-WallLeap-Up"))
-                    return true;
-            return false;
+            seekSide = SideToClimb();
+            return now && seekSide != 0f && StartSideHop(LedgeRight * seekSide, false, 0f, 0.5f);
         }
-        float to = Mathf.Sign(keys.x);
-        Vector3 direction = WallRight * to;
-        // De preferência a medida do clipe; sem parede ali, mais longe (cruza o vão) e por fim mais perto
-        for (int i = 0; i < 6; i++)
-        {
-            float far = i < 4 ? climbLeap.x + 0.4f * i : climbLeap.x - 0.4f * (i - 3);
-            if (!sensor.Cast(feet + Vector3.up * 1.25f + wallNormal * 0.1f, direction, far + 0.35f, out _)
-                && LeapTo(feet + direction * far, to > 0f ? "P-WallLeap-R" : "P-WallLeap-L"))
-                return true;
-        }
-        return false;
-    }
-
-    private bool LeapTo(Vector3 feet, string clip)
-    {
-        if (!sensor.FindWall(feet, -wallNormal, Wall + 0.7f, true, out Vector3 point, out Vector3 normal) || Vector3.Dot(normal, wallNormal) < 0.7f)
-            return false;
-        Vector3 end = point + normal * Wall;
-        end.y = feet.y;
-        if (!sensor.HasRoom(end, standHeight, 0.25f))
-            return false;
-        Pay(climbLeapCost);
-        pathStart  = transform.position;
-        pathEnd    = end;
-        leapNormal = normal;
-        leapQueued = false;
-        capsule.enabled = true;
-        Enter(State.WallLeap, clip, 0.06f);
-        Earn("Impulso na parede", 0.04f);
-        WallStepped?.Invoke();
+        StartLedgeClimb();
         return true;
     }
 
-    private void UpdateWallLeap(float dt)
+    // De que lado, seguindo nesta altura, há um apoio acima (ou a beirada do bloco)? 1 direita, -1 esquerda, 0 nenhum
+    private float SideToClimb()
     {
-        float t    = stateTime / LeapTime;
-        float move = Smooth(0.2f, 0.7f, t);
-        if (input.JumpPressed)
+        Vector3 feet = HangPosition;
+        for (float x = holdReachSide + 0.25f; x <= holdSeekSide + 0.01f; x += 0.25f)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                sensor.FindLedges(feet + LedgeRight * (x * side), -ledge.normal, 1.4f, Hang + LowestRise, Hang + ledgeHopUp, holds);
+                foreach (ParkourSensor.Ledge hold in holds)
+                    if ((hold.canStand || hold.edge.y - ledge.edge.y >= HoldRise) && Vector3.Dot(hold.normal, ledge.normal) > 0.7f
+                        && FitsHands(hold) && HasHangRoom(HangAt(hold), hold.normal))
+                        return side;
+            }
+        return 0f;
+    }
+
+    // Quanto (m) acima das mãos precisa estar o próximo apoio; onde dá para ficar em pé, basta estar um pouco acima
+    private const float HoldRise = 0.5f, LowestRise = 0.2f;
+
+    // O apoio mais perto entre 'low' e 'high' metros acima das mãos, puxando para o lado do direcional (lean, -1 a 1)
+    // minRise: abaixo disto só serve a beirada de um lugar onde dá para subir
+    private bool FindHold(Vector3 feet, Vector3 normal, float lean, float low, float high, out ParkourSensor.Ledge best, float minRise = float.NegativeInfinity)
+    {
+        best = default;
+        Vector3 right  = Vector3.Cross(Vector3.up, -normal);
+        float cheapest = float.MaxValue;
+        for (float x = -holdReachSide; x <= holdReachSide + 0.01f; x += 0.25f)
         {
-            input.JumpPressed = false;
-            leapQueued = t > 0.35f;     // apertado no voo, já vale para o próximo
+            sensor.FindLedges(feet + right * x, -normal, 1.4f, Hang + low, Hang + high, holds);
+            foreach (ParkourSensor.Ledge hold in holds)
+            {
+                if (hold.edge.y - feet.y - Hang < minRise && !hold.canStand)
+                    continue;
+                float cost = Mathf.Abs(x - lean * 0.75f) + 0.5f * Mathf.Abs(hold.edge.y - feet.y - Hang);
+                if (cost >= cheapest || Vector3.Dot(hold.normal, normal) < 0.7f || !FitsHands(hold) || !CanReach(feet, HangAt(hold), hold.normal))
+                    continue;
+                cheapest = cost;
+                best     = hold;
+            }
         }
-        bool up = pathEnd.y - pathStart.y > 0.3f;
-        Vector3 to = Vector3.Lerp(pathStart, pathEnd, move) + leapNormal * (0.1f * Mathf.Sin(Mathf.PI * move)) + Vector3.up * (up ? 0f : 0.14f * Mathf.Sin(Mathf.PI * move));
-        capsule.Move(to - transform.position);
-        wallNormal = Vector3.Slerp(wallNormal, leapNormal, move);
-        wallPoint  = transform.position - wallNormal * Wall;
-        Face(-wallNormal, dt, 18f);
-        movement.SetExternalVelocity(Vector3.zero);
-        if (t < (leapQueued ? 0.84f : 1f))
-            return;
-        UpdateLook(wallNormal);
-        if (leapQueued && !lookingOut && StartWallLeap(WallKeys()))
-            return;
-        StartWallClimb(wallPoint, leapNormal);
+        return cheapest < float.MaxValue;
+    }
+
+    // Cabem as duas mãos, na mesma altura?
+    private bool FitsHands(ParkourSensor.Ledge hold)
+    {
+        Vector3 feet = HangAt(hold), aside = Vector3.Cross(Vector3.up, hold.normal) * 0.28f;
+        return sensor.FindLedge(feet + aside, -hold.normal, 0.8f, Hang - 0.1f, Hang + 0.1f, out _)
+               && sensor.FindLedge(feet - aside, -hold.normal, 0.8f, Hang - 0.1f, Hang + 0.1f, out _);
+    }
+
+    // Cabe o corpo pendurado? As pernas podem ficar rentes a um apoio logo abaixo (o de onde ele veio): o corpo só se
+    // afasta um pouco da parede
+    private bool HasHangRoom(Vector3 feet, Vector3 normal) =>
+        sensor.HasRoom(feet, standHeight, 0.25f) || sensor.HasRoom(feet + normal * 0.14f, standHeight, 0.25f);
+
+    // Há lugar para o corpo no destino e nada no caminho
+    private bool CanReach(Vector3 from, Vector3 to, Vector3 normal)
+    {
+        Vector3 path = to - from;
+        return HasHangRoom(to, normal) && !sensor.Cast(from + Vector3.up * 1.25f, path.normalized, path.magnitude, out _)
+               && !sensor.Cast(from + Vector3.up * 2.3f, path.normalized, path.magnitude, out _);
+    }
+
+    private bool StartUpHop(float lean)
+    {
+        if (!FindHold(HangPosition, ledge.normal, lean, LowestRise, ledgeHopUp, out ParkourSensor.Ledge above, HoldRise))
+            return false;
+        StartHop(above, "P-LedgeHopUp");
+        return true;
+    }
+
+    private bool StartDownHop(float lean)
+    {
+        if (!FindHold(HangPosition, ledge.normal, lean, -holdReachDown, -0.5f, out ParkourSensor.Ledge below))
+            return false;
+        StartHop(below, "P-LedgeHopDown");
+        return true;
+    }
+
+    // Escorregando, o Espaço alcança um apoio logo acima
+    private bool ReachUpFromSlide(float lean)
+    {
+        if (!FindHold(transform.position, wallNormal, lean, 0.1f, 1.3f, out ParkourSensor.Ledge above))
+            return false;
+        capsule.enabled = false;
+        ResetWallMemory();
+        StartHop(above, "P-LedgeHopUp");
+        return true;
     }
 
     // ---- Saltar para fora ----

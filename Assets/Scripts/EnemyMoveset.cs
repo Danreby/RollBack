@@ -35,6 +35,8 @@ public class EnemyMoveset : ScriptableObject
         public HumanBodyBones glintBone;
         [Tooltip("Ritmo do golpe (AttackRhythm): preparação, corte e fim")]
         public Vector3 rhythm;
+        [Tooltip("Clipe que chega correndo: velocidade (m/s) da passada, para o inimigo avançar enquanto arma o golpe")]
+        public float approach;
     }
 
     [Serializable]
@@ -52,6 +54,8 @@ public class EnemyMoveset : ScriptableObject
     public Pose[] guards;
     [Tooltip("Correr atrás do player (mistura pelo parâmetro MoveSpeed)")]
     public string moveState = "Move";
+    [Tooltip("Salto para trás depois de bater de perto (vazio = fica onde está)")]
+    public Pose retreat;
 
     [Header("Reações")]
     [Tooltip("De frente: revezam a cada golpe")]
@@ -74,4 +78,7 @@ public class EnemyMoveset : ScriptableObject
     public bool showShield = true;
     [Tooltip("Tamanho da arma em relação à do prefab")]
     public float weaponScale = 1f;
+    [Tooltip("Troca a arma do prefab por esta (vazio = a do prefab)")]
+    public Mesh weaponMesh;
+    public Material weaponMaterial;
 }

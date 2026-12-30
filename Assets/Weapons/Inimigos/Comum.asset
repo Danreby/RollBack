@@ -16,15 +16,28 @@ MonoBehaviour:
   attacks:
   - name: Corte
     state: Attack
-    clip: {fileID: 3094330708855449807, guid: ef751e951ed91ed4fbc94d82726c9eed, type: 3}
-    hitWindow: {x: 0.212, y: 0.303}
-    speed: 1
+    clip: {fileID: 2746797882735882954, guid: 981e926b82dcefb4bbe6507cef4ca850, type: 3}
+    hitWindow: {x: 0.215, y: 0.261}
+    speed: 1.1
     damage: 1
     kind: 0
     chained: 0
     weight: 3
     glintBone: 0
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
+  - name: Corte de cima
+    state: Q-Chop
+    clip: {fileID: 7400000, guid: f06d287397cc97171302dd757dd958a4, type: 3}
+    hitWindow: {x: 0.261, y: 0.323}
+    speed: 0.95
+    damage: 1.1
+    kind: 0
+    chained: 0
+    weight: 1
+    glintBone: 0
+    rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Pancada de escudo
     state: M-ShieldPush
     clip: {fileID: 3094330708855449807, guid: 39df77266a31a2547b7cc6c67a54a62c, type: 3}
@@ -36,6 +49,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 17
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: "Empurr\xE3o de escudo"
     state: ShieldBash
     clip: {fileID: 7400000, guid: 3a195dc1fa1a5926e738da0669f2e074, type: 3}
@@ -47,6 +61,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 17
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Soco de escudo
     state: AttackLeft
     clip: {fileID: 3094330708855449807, guid: fcae9c41b8da9dc46974f5351a44bb66, type: 3}
@@ -58,6 +73,7 @@ MonoBehaviour:
     weight: 2
     glintBone: 17
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Estocada
     state: F-Thrust
     clip: {fileID: 3094330708855449807, guid: 8427f593ea039e74fb73c8088e896c9a, type: 3}
@@ -69,6 +85,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 0
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Investida com escudo
     state: ShieldDash
     clip: {fileID: 7400000, guid: e87e812af496a5fed142697224dc9044, type: 3}
@@ -80,10 +97,23 @@ MonoBehaviour:
     weight: 1
     glintBone: 17
     rhythm: {x: 0.7, y: 1.25, z: 0.8}
+    approach: 0
+  - name: Corrida e corte
+    state: L-RunChop
+    clip: {fileID: 2183102286411377364, guid: e426ca4859cdbae4a8f8fcae979de7be, type: 3}
+    hitWindow: {x: 0.34, y: 0.382}
+    speed: 1
+    damage: 1.2
+    kind: 1
+    chained: 0
+    weight: 1.2
+    glintBone: 0
+    rhythm: {x: 0.7, y: 1.25, z: 0.8}
+    approach: 3.2
   - name: Machadada
     state: Overhead
-    clip: {fileID: 7400000, guid: f06d287397cc97171302dd757dd958a4, type: 3}
-    hitWindow: {x: 0.261, y: 0.32}
+    clip: {fileID: 8341632802235832332, guid: bfe21e03eb84778469001a81e7e6bbe9, type: 3}
+    hitWindow: {x: 0.223, y: 0.265}
     speed: 0.9
     damage: 1.6
     kind: 2
@@ -91,6 +121,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 0
     rhythm: {x: 0.7, y: 1.25, z: 0.8}
+    approach: 0
   guards:
   - state: GuardShield
     clip: {fileID: 7400000, guid: b38efb09953d3bc85ae77a1068242081, type: 3}
@@ -99,13 +130,18 @@ MonoBehaviour:
   - state: F-GuardOpen
     clip: {fileID: 3094330708855449807, guid: 6abe61edacb78c74489739f89ec126bc, type: 3}
   moveState: MoveShield
+  retreat:
+    state: 
+    clip: {fileID: 0}
   hitFront:
   - state: HitFront
     clip: {fileID: 7400000, guid: 77214854f62866c4db0d2b1999fcdf96, type: 3}
-  - state: HitDamage
-    clip: {fileID: 3094330708855449807, guid: e191b1e6013333f4f8fcf7db4018a4d2, type: 3}
+  - state: L-Flinch
+    clip: {fileID: -2860491072310181725, guid: 2a076b0582abf884f8d3290422f72c5e, type: 3}
   - state: HitFront2
     clip: {fileID: 7400000, guid: acbe57a104d8c114c8487055894b3188, type: 3}
+  - state: HitDamage
+    clip: {fileID: 3094330708855449807, guid: e191b1e6013333f4f8fcf7db4018a4d2, type: 3}
   hitBack:
     state: HitBack
     clip: {fileID: 7400000, guid: f2283fcc1389144489d8a3ed7a005b1c, type: 3}
@@ -118,6 +154,8 @@ MonoBehaviour:
   hitHeavy:
   - state: ShieldBreak
     clip: {fileID: 7400000, guid: 2027d86b92a32731980c4767713efc0b, type: 3}
+  - state: L-Stagger
+    clip: {fileID: -316792111587119440, guid: ec10c0c99d20553489efe543cc9bbbf9, type: 3}
   - state: HitHeavy
     clip: {fileID: 7400000, guid: 00da53bccc2999e4f82c7868a620854c, type: 3}
   shrug:
@@ -134,3 +172,5 @@ MonoBehaviour:
   getUpState: 
   showShield: 1
   weaponScale: 1
+  weaponMesh: {fileID: 0}
+  weaponMaterial: {fileID: 0}

@@ -30,6 +30,7 @@ public class CombatAudio : MonoBehaviour
     private AudioSource rewindSource;   // o mesmo vento, agudo, enquanto o tempo volta
     private AudioSource slideSource;    // atrito: escorregando no chão ou na parede
     private ParkourController parkour;
+    private Grapple grapple;
     private TimeRewind rewind;
     private ArenaDirector arena;
     private AudioClip swing;
@@ -61,6 +62,7 @@ public class CombatAudio : MonoBehaviour
         slideSource.clip  = windSource.clip;
         slideSource.loop  = true;
         parkour           = GetComponent<ParkourController>();
+        grapple           = GetComponent<Grapple>();
         arena             = FindFirstObjectByType<ArenaDirector>();
 
         swing    = CreateWhoosh("Swing", 0.22f, 700f, 3200f, 1);
@@ -127,6 +129,11 @@ public class CombatAudio : MonoBehaviour
         }
         if (arena != null)
             arena.WaveStarted += OnWave;
+        if (grapple != null)
+        {
+            grapple.Caught += OnCaught;
+            grapple.Thrown += OnThrown;
+        }
         if (targetLock != null)
         {
             targetLock.Locked   += OnLock;
@@ -160,6 +167,11 @@ public class CombatAudio : MonoBehaviour
             parkour.FullyCharged -= OnFullyCharged;
             parkour.WallStepped  -= OnWallJump;
             parkour.BarReleased  -= OnBarReleased;
+        }
+        if (grapple != null)
+        {
+            grapple.Caught -= OnCaught;
+            grapple.Thrown -= OnThrown;
         }
         if (animationEvents != null)
             animationEvents.Footstep -= OnFootstep;
@@ -250,6 +262,8 @@ public class CombatAudio : MonoBehaviour
     }
 
     private void OnGrab() => Play(movementSource, land, 0.4f, 1.4f);
+    private void OnCaught(TrainingDummy target) => Play(impactSource, land, 0.6f, 1.2f);
+    private void OnThrown(TrainingDummy target) => Play(source, swing, 0.6f, 0.7f);
     private void OnRoll() => Play(source, dodge, 0.25f, 0.85f);
     private void OnBarReleased(bool exact)
     {

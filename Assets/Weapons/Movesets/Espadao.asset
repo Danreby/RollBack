@@ -24,8 +24,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.59, y: 0.75}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.864
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.914
@@ -56,8 +58,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.685, y: 0.882}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.933
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.933
@@ -88,8 +92,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.628, y: 0.848}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -121,8 +127,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.308, y: 0.369}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.417
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.493
@@ -132,7 +140,7 @@ MonoBehaviour:
     rootMotionScale: 1
     rootTravel: 0
     carrySpeed: 0
-    twoHanded: 0
+    twoHanded: 1
     knockback: 1.2
     heavy: 1
     reaction: 1
@@ -153,8 +161,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.221, y: 0.286}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.338
     chainStart: 0.021
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.364
@@ -169,7 +179,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.195
+    transitionDuration: 0.194
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -186,8 +196,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.175, y: 0.444}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.72
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.9
@@ -219,8 +231,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.723}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.917
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -251,12 +265,14 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.426, y: 0.662}
     hitBone: 18
-    comboTime: 0.912
+    strikeHand: 0
+    comboTime: 0.765
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
-    recoveryTime: 0.912
-    endTime: 0.962
+    recoveryTime: 0.903
+    endTime: 0.95
     recoveryState: 
     recoveryClip: {fileID: 0}
     rootMotionScale: 1
@@ -284,8 +300,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.298}
     - {x: 0.668, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -300,7 +318,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 0
     launchHeight: 0.7
-    transitionDuration: 0.083
+    transitionDuration: 0.094
     chargeHoldTime: 0
     rhythm: {x: 0.85, y: 1.2, z: 0.8}
     verticalRootMotion: 0
@@ -317,8 +335,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.12, y: 0.32}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.5
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.55
@@ -350,8 +370,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -381,10 +403,12 @@ MonoBehaviour:
     speed: 1
     damage: 22
     hitWindows:
-    - {x: 0.155, y: 0.238}
+    - {x: 0.166, y: 0.238}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.315
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.353
@@ -416,8 +440,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -449,8 +475,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.253, y: 0.319}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.425
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.477
@@ -460,7 +488,7 @@ MonoBehaviour:
     rootMotionScale: 1
     rootTravel: 0
     carrySpeed: 10
-    twoHanded: 0
+    twoHanded: 1
     knockback: 3
     heavy: 1
     reaction: 3
@@ -482,8 +510,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.221, y: 0.286}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.335
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.36
@@ -507,6 +537,40 @@ MonoBehaviour:
     slamImpactTime: 0
     slamRadius: 0
   delayedCombo:
+  - name: Corte rasteiro
+    stateName: Q-Sword-Regular-B
+    clip: {fileID: 7400000, guid: 63584d4e8eaa71482cdcdfbe74e27cff, type: 3}
+    speed: 1.1
+    damage: 22
+    hitWindows:
+    - {x: 0.391, y: 0.546}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.656
+    chainStart: 0.219
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.85
+    endTime: 0.98
+    recoveryState: Q-Sword-Regular-B-Rec
+    recoveryClip: {fileID: 7400000, guid: 4b13d688ddc50223e03cf46bda520899, type: 3}
+    rootMotionScale: 1
+    rootTravel: 0.052
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.8
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.07
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
   - name: Volta do carrasco
     stateName: Q-Sword-Regular-C
     clip: {fileID: 7400000, guid: 582125e432407d2f4495ddf8914ff545, type: 3}
@@ -515,8 +579,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.285, y: 0.357}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.417
-    chainStart: 0.167
+    chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.447
@@ -531,7 +597,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 3
     launchHeight: 0
-    transitionDuration: 0.189
+    transitionDuration: 0.1
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -548,8 +614,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.685, y: 0.882}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -584,8 +652,10 @@ MonoBehaviour:
     - {x: 0.389, y: 0.45}
     - {x: 0.573, y: 0.619}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.658
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.677
@@ -602,7 +672,7 @@ MonoBehaviour:
     launchHeight: 0
     transitionDuration: 0.1
     chargeHoldTime: 0
-    rhythm: {x: 0.55, y: 1.293, z: 0.6}
+    rhythm: {x: 0.55, y: 1.227, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -617,8 +687,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.59, y: 0.75}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -651,8 +723,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.298}
     - {x: 0.668, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -678,8 +752,36 @@ MonoBehaviour:
   combatIdleState: Stance-Combatidle2h01
   alertState: Stance-Combatidlepolearm01
   tiredState: Stance-DamagedTiredStance
-  dodgeState: 
-  dodgeClip: {fileID: 0}
+  guardState: 
+  blockState: 
+  parryState: 
+  guardDamage: 1
+  guardEnergy: 1
+  guardExtraAngle: 0
+  dodge:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  dodgeBack:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  knockdown:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  getUp:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
   attackRange: 2.6
   idealDistance: 1.9
   hitArcRange: 2.7

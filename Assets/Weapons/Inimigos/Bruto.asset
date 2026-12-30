@@ -25,6 +25,7 @@ MonoBehaviour:
     weight: 1.4
     glintBone: 17
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Varredura
     state: Sweep
     clip: {fileID: 7400000, guid: 018ce46eeecfeae4abb8016f2c6841ca, type: 3}
@@ -36,6 +37,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 0
     rhythm: {x: 0.85, y: 1.25, z: 0.8}
+    approach: 0
   - name: Machadada
     state: F-Chop
     clip: {fileID: 3094330708855449807, guid: 48fa84abc2c3a744e8561044d83beb93, type: 3}
@@ -47,6 +49,7 @@ MonoBehaviour:
     weight: 1
     glintBone: 0
     rhythm: {x: 0.7, y: 1.25, z: 0.8}
+    approach: 0
   - name: Esmagar
     state: Smash
     clip: {fileID: 7400000, guid: 727a7ecc8721b3ca13519ca793e515ce, type: 3}
@@ -58,12 +61,16 @@ MonoBehaviour:
     weight: 1
     glintBone: 0
     rhythm: {x: 0.7, y: 1.25, z: 0.8}
+    approach: 0
   guards:
   - state: F-Guard2H
     clip: {fileID: 3094330708855449807, guid: 1ad5e2c82dc0082448aa849151560b5d, type: 3}
   - state: F-GuardPole
     clip: {fileID: 3094330708855449807, guid: a49687cd25f3bf543a12433d4e815a73, type: 3}
   moveState: Move
+  retreat:
+    state: 
+    clip: {fileID: 0}
   hitFront:
   - state: 2H-HitF1
     clip: {fileID: 7400000, guid: 861c5aaef9829104d9122fa96811dfb9, type: 3}
@@ -97,3 +104,5 @@ MonoBehaviour:
   getUpState: 2H-GetUp
   showShield: 0
   weaponScale: 1.45
+  weaponMesh: {fileID: 4300000, guid: 4414f672611087249a86f83ce4042c27, type: 2}
+  weaponMaterial: {fileID: 2100000, guid: 49a876b639250d04798539d94f3a2e05, type: 2}

@@ -487,6 +487,8 @@ public partial class PlayerCombat
         }
         if (dash != Dash.None)
             return n >= dashHoldPoint ? 0.02f : 1.15f;
+        if (n < currentAttack.FirstHitWindowStart && windUpRate < 1f)
+            return windUpRate;
         return chargeReleased && n < currentAttack.LastHitWindowEnd ? 1.4f : 1f;
     }
 
@@ -729,8 +731,6 @@ public partial class PlayerCombat
             case ParkourController.State.WallRun:
             case ParkourController.State.WallRunUp:
             case ParkourController.State.WallSlide:
-            case ParkourController.State.WallClimb:
-            case ParkourController.State.WallLeap:
             case ParkourController.State.LedgeHang:
             case ParkourController.State.BarSwing:
             case ParkourController.State.BarLeap:

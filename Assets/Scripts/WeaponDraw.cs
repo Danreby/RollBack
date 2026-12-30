@@ -383,21 +383,15 @@ public class WeaponDraw : MonoBehaviour
     // O mesmo lugar nas costas que o WeaponSheath usa no parkour
     private void PlaceOne(MeleeWeapon weapon, Quaternion torso, float side, float back)
     {
-        Vector3 blade = sheath.bladeDirection;
-        Vector3 grip  = sheath.gripOffset;
-        blade.x *= side;
-        grip.x  *= side;
-        Quaternion local    = Quaternion.LookRotation(weapon.gripAxis, Vector3.right);
-        Quaternion rotation = Quaternion.LookRotation(torso * blade, torso * Vector3.back) * Quaternion.Inverse(local);
+        sheath.BackPose(weapon, torso, side, out Vector3 position, out Quaternion rotation);
         Transform t = weapon.transform;
         Vector3 handPosition    = t.position;
         Quaternion handRotation = t.rotation;
         t.rotation = rotation;
-        Vector3 position = chest.position + torso * grip - (t.TransformPoint(weapon.mainHandGrip) - handPosition);
         Vector3 tip = position + (weapon.TipWorld - handPosition);
         Vector3 up  = (weapon.BaseWorld - weapon.TipWorld).normalized;
         float low   = transform.position.y + tipClearance - tip.y;
-        if (low > 0f && up.y > 0f)
+        if (low > 0f && up.y > 0f && !weapon.flatOnBack)
             position += up * Mathf.Min(low / Mathf.Max(up.y, 0.35f), maxTipLift);
         t.SetPositionAndRotation(Vector3.Lerp(handPosition, position, back), Quaternion.Slerp(handRotation, rotation, back));
     }

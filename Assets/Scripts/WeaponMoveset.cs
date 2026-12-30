@@ -53,9 +53,23 @@ public class WeaponMoveset : ScriptableObject
     [Tooltip("Vida baixa")]
     public string tiredState;
 
-    [Header("Esquiva (vazio = a padrão do PlayerCombat)")]
-    public string dodgeState;
-    public AnimationClip dodgeClip;
+    [Header("Guarda (estados da camada UpperBody; vazio = a do PlayerDefense para a postura)")]
+    public string guardState;
+    public string blockState;
+    public string parryState;
+    [Tooltip("Dano que passa pelo bloqueio, em relação ao normal (0 = nenhum)")]
+    [Range(0f, 2f)] public float guardDamage = 1f;
+    [Tooltip("Energia gasta ao bloquear, em relação ao normal")]
+    [Range(0f, 2f)] public float guardEnergy = 1f;
+    [Tooltip("Graus a mais que a guarda cobre de cada lado")]
+    [Range(-30f, 60f)] public float guardExtraAngle;
+
+    [Header("Esquiva, queda e levantada (vazio = as padrões do PlayerCombat)")]
+    public MoveClip dodge = new MoveClip();
+    [Tooltip("Para trás ou parado, com a mira travada")]
+    public MoveClip dodgeBack = new MoveClip();
+    public MoveClip knockdown = new MoveClip();
+    public MoveClip getUp = new MoveClip();
 
     [Header("Distâncias")]
     [Tooltip("Mais longe que isso (centro a centro), o personagem avança até essa distância antes do golpe sair")]

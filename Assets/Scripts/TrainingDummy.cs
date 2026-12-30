@@ -131,6 +131,8 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
     public bool IsOpen => Time.time < openUntil;
     // Preso pela finalização, que move e anima o boneco até o último golpe
     public bool Held { get; private set; }
+    // Preso num par (agarrão): a animação é a do par, apanhar não a troca
+    private bool posed;
 
     // Abre a guarda do boneco por "seconds", tocando "state" (parriedState ou stunnedState).
     // Com "entry", essa animação vem antes (o tranco da quebra) por "entryTime" segundos
@@ -143,7 +145,8 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
         openResumeAt = entry != null ? Time.time + entryTime : 0f;
         openState    = state;
         stunnedUntil = Mathf.Max(stunnedUntil, openUntil);
-        Play(entry ?? state, 0.07f);
+        if (!posed)
+            Play(entry ?? state, 0.07f);
     }
 
     public void CloseOpening()
@@ -152,9 +155,10 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
         stunnedUntil = Time.time;
     }
 
-    public void Hold(bool held)
+    public void Hold(bool held, bool inPair = false)
     {
         Held          = held;
+        posed         = held && inPair;
         knockTimeLeft = 0f;
         WalkVelocity  = Vector3.zero;
     }
@@ -259,6 +263,8 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             currentFlash = armorFlashColor;
             return;
         }
+        if (posed)
+            return;
         if (Held)
         {
             // Golpes da finalização antes do último: reage sem sair do lugar
@@ -291,7 +297,10 @@ public class TrainingDummy : MonoBehaviour, IPushable, IAirborneTarget
             // O impulso é calculado com a gravidade fraca da flutuação: o boneco sobe "bump" metros e
             // fica pairando, na mesma altura em que o player sobe com cada golpe aéreo
             float bump = info.launchHeight > 0f ? info.launchHeight : airHitBump;
-            verticalSpeed = Mathf.Max(verticalSpeed, Mathf.Sqrt(2f * gravity * airHitFloatGravity * bump));
+            // Pego ainda subindo do lançamento: sobe só o que faltava. Com a velocidade cheia e a gravidade fraca ele iria a 10 m
+            float now   = Time.time < floatUntil ? airHitFloatGravity : 1f;
+            float left  = verticalSpeed > 0f ? verticalSpeed * verticalSpeed / (2f * gravity * now) : 0f;
+            verticalSpeed = Mathf.Sqrt(2f * gravity * airHitFloatGravity * Mathf.Max(bump, left));
             floatUntil    = Time.time + airHitFloatTime;
             Knock(info.direction, info.knockback * (info.heavy ? 0.6f : 0.3f), knockbackDuration);
             alternateAir = !alternateAir;

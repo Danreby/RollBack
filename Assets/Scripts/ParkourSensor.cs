@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Olhos do parkour: acha paredes, beiradas e obstáculos em volta do personagem com raios.
@@ -33,6 +34,7 @@ public class ParkourSensor
     private readonly LayerMask mask;
     private readonly RaycastHit[] hits = new RaycastHit[12];
     private readonly Collider[] overlaps = new Collider[12];
+    private readonly List<Ledge> single = new List<Ledge>(1);
 
     public ParkourSensor(Transform owner, LayerMask mask)
     {
@@ -99,6 +101,23 @@ public class ParkourSensor
     public bool FindLedge(Vector3 feet, Vector3 direction, float reach, float minHeight, float maxHeight, out Ledge ledge)
     {
         ledge = default;
+        single.Clear();
+        ScanLedges(feet, direction, reach, minHeight, maxHeight, true, single);
+        if (single.Count == 0)
+            return false;
+        ledge = single[0];
+        return true;
+    }
+
+    // Todas elas, da mais alta para a mais baixa
+    public void FindLedges(Vector3 feet, Vector3 direction, float reach, float minHeight, float maxHeight, List<Ledge> found)
+    {
+        found.Clear();
+        ScanLedges(feet, direction, reach, minHeight, maxHeight, false, found);
+    }
+
+    private void ScanLedges(Vector3 feet, Vector3 direction, float reach, float minHeight, float maxHeight, bool first, List<Ledge> found)
+    {
         // De cima para baixo: há beirada onde algo passa a sobressair do que está acima dele. Assim duas
         // prateleiras na mesma parede contam separado, e a parede atrás delas não esconde nenhuma
         float above = float.PositiveInfinity;
@@ -108,10 +127,12 @@ public class ParkourSensor
             float here = hit ? face.distance : float.PositiveInfinity;
             bool juts  = hit && IsWall(face.normal) && here < above - 0.1f;
             above = here;
-            if (juts && LedgeOnFace(face, out ledge) && ledge.edge.y - feet.y >= minHeight && ledge.edge.y - feet.y <= maxHeight)
-                return true;
+            if (!juts || !LedgeOnFace(face, out Ledge ledge) || ledge.edge.y - feet.y < minHeight || ledge.edge.y - feet.y > maxHeight)
+                continue;
+            found.Add(ledge);
+            if (first)
+                return;
         }
-        return false;
     }
 
     private bool LedgeOnFace(RaycastHit face, out Ledge ledge)

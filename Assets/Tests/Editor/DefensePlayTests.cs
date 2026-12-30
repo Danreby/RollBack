@@ -12,7 +12,7 @@ public class DefensePlayTests
 {
     private const string ScenePath = "Assets/Scenes/prototype.unity";
     private static readonly Vector3 Stage = new Vector3(0f, 80f, 400f);
-    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas" };
+    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas", "Espada e Escudo", "Espadas Duplas", "Alabarda", "Machados", "Machado de Guerra" };
 
     private PlayerCombat combat;
     private PlayerDefense defense;
@@ -243,31 +243,56 @@ public class DefensePlayTests
         Assert.Less(posture.Normalized, 0.6f, "o aparo tirou pouca postura");
         yield return Frames(6);
         Assert.IsTrue(InState(enemy.GetComponent<Animator>(), "Parried"), "sem a animação de aparado");
-        yield return Frames(80);
+        yield return Frames(66);
+        Assert.IsTrue(InState(enemy.GetComponent<Animator>(), "Stunned"), "não ficou atordoado");
+        yield return Frames(24); // 1,6 s depois do aparo
+        Assert.IsTrue(posture.Dummy.IsOpen, "voltou cedo demais");
+        yield return Frames(40);
         Assert.IsFalse(posture.Dummy.IsOpen, "ficou aberto demais");
     }
 
-    // Os três golpes do Ágil, um atrás do outro, aparados em sequência
+    // Aparar qualquer golpe da sequência acaba com ela: o inimigo fica atordoado e o próximo golpe não vem
     [UnityTest]
-    public IEnumerator WholeStringCanBeParried()
+    public IEnumerator ParryEndsTheString([Values(0, 1, 2)] int parried)
     {
         SparringAI.AttackOption[] agile = ProfileAttacks("Ágil");
         SparringAI enemy = Enemy(2f, true, new[] { agile[0], agile[1], agile[2] });
+        TrainingDummy dummy = enemy.GetComponent<TrainingDummy>();
         enemy.GetComponent<EnemyPosture>().Configure(500f);
-        var kinds = new List<SparringAI.AttackKind>();
-        float last = 0f;
-        for (int i = 0; i < 3; i++)
+        health.maxHealth = 1000f;
+        health.ResetHealth();
+        input.GuardHeld = parried > 0;      // os de antes param na guarda
+        for (int i = 0; i < parried; i++)
         {
-            yield return ParryNext(enemy);
-            Assert.AreEqual(PlayerDefense.Result.Parried, defense.LastResult, $"golpe {i + 1} da sequência");
-            kinds.Add(enemy.CurrentKind);
-            if (i > 0)
-                Assert.That(Time.time - last, Is.InRange(0.4f, 1.1f), "ritmo da sequência");
-            last = Time.time;
+            yield return UntilImpact(enemy, 0.1f);
+            for (int f = 0; f < 60 && enemy.TimeToImpact < 1f; f++)
+                yield return null;
         }
-        Assert.AreEqual(SparringAI.AttackKind.Blue, kinds[2], "a sequência termina no azul");
-        Assert.IsTrue(enemy.GetComponent<TrainingDummy>().IsOpen, "no fim da sequência o inimigo abre");
-        Assert.AreEqual(health.maxHealth, health.Current);
+        yield return ParryNext(enemy);
+        Assert.AreEqual(PlayerDefense.Result.Parried, defense.LastResult, $"golpe {parried + 1} da sequência");
+        float life = health.Current;
+        Assert.IsTrue(dummy.IsOpen, "o aparo não atordoou");
+        for (int i = 0; i < 100; i++)
+        {
+            yield return null;
+            Assert.IsTrue(dummy.IsStunned, $"voltou a agir {i / 60f:F2} s depois do aparo");
+        }
+        Assert.AreEqual(life, health.Current, "o golpe seguinte veio mesmo assim");
+    }
+
+    // Atordoado pelo aparo, ele apanha sem armadura nem guarda
+    [UnityTest]
+    public IEnumerator ParriedEnemyCannotDefend([Values("Comum", "Ágil", "Bruto")] string profile)
+    {
+        SparringAI enemy = Enemy(1.8f, true, Only(ProfileAttacks(profile), SparringAI.AttackKind.Common));
+        enemy.GetComponent<EnemyPosture>().Configure(500f);
+        Health target = enemy.GetComponent<Health>();
+        yield return ParryNext(enemy);
+        Assert.AreEqual(PlayerDefense.Result.Parried, defense.LastResult);
+        yield return Frames(30);
+        float life = target.Current;
+        target.TakeDamage(new DamageInfo { amount = 10f, direction = ToEnemy(enemy), point = enemy.transform.position + Vector3.up, source = movement.gameObject });
+        Assert.AreEqual(life - 10f, target.Current, 0.01f, "defendeu atordoado");
     }
 
     // ---- Golpes dos inimigos ----
@@ -584,6 +609,164 @@ public class DefensePlayTests
 
     // ---- Reações ----
 
+    // O empurrão anda a distância do golpe e acaba: o corpo não segue patinando durante a reação
+    [UnityTest]
+    public IEnumerator HurtPushEndsWithTheBlow([Values(0.8f, 1.6f)] float knockback)
+    {
+        yield return Frames(30);
+        Vector3 start = movement.transform.position;
+        health.TakeDamage(new DamageInfo { amount = 5f, direction = Vector3.back, knockback = knockback, point = start + Vector3.up });
+        yield return Frames(18);
+        Vector3 stopped = movement.transform.position;
+        yield return Frames(20);
+        float pushed = Vector3.Distance(start, stopped), late = Vector3.Distance(stopped, movement.transform.position);
+        Debug.Log($"DEFESA empurrão {knockback}: {pushed:F2} m em 0,3 s, depois {late:F2} m");
+        Assert.AreEqual(knockback, pushed, 0.12f);
+        Assert.Less(late, 0.05f, "continuou patinando");
+    }
+
+    // Derrubado contra a parede, o corpo inteiro cai do lado de cá dela
+    [UnityTest]
+    public IEnumerator FallenBodiesStayOutOfWalls([Values("inimigo", "inimigo morto", "inimigo lançado", "player")] string who)
+    {
+        SparringAI enemy = Enemy(3f, false);
+        bool isPlayer = who == "player";
+        Animator body = isPlayer ? animator : enemy.GetComponent<Animator>();
+        Transform root = isPlayer ? movement.transform : enemy.transform;
+        Vector3 away = isPlayer ? Vector3.back : Vector3.forward;
+        float face = Vector3.Dot(root.position - Stage, away) + 0.7f;
+        Block(new Vector3(0f, 4f, away.z * (face + 0.5f)), new Vector3(12f, 8f, 1f));
+        yield return Frames(20);
+        Health victim = body.GetComponent<Health>();
+        bool dies = isPlayer || who == "inimigo morto";
+        victim.TakeDamage(new DamageInfo
+        {
+            amount = dies ? 5000f : 5f, direction = away, knockback = 3f, heavy = true, point = root.position + Vector3.up,
+            reaction = who == "inimigo lançado" ? HitReaction.Launch : HitReaction.Knockback, launchHeight = 2f,
+        });
+        var bones = new[] { HumanBodyBones.Hips, HumanBodyBones.Chest, HumanBodyBones.Head, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftHand, HumanBodyBones.RightHand };
+        float worst = -10f, sum = 0f;
+        HumanBodyBones deepest = HumanBodyBones.Hips;
+        int frames = 0;
+        for (int i = 0; i < (who == "inimigo lançado" ? 130 : 70) && body != null; i++)
+        {
+            yield return new WaitForEndOfFrame();
+            float now = -10f;
+            foreach (HumanBodyBones bone in bones)
+            {
+                float depth = Vector3.Dot(body.GetBoneTransform(bone).position - Stage, away) - face;
+                now = Mathf.Max(now, depth);
+                if (depth <= worst)
+                    continue;
+                worst   = depth;
+                deepest = bone;
+            }
+            sum += Mathf.Max(0f, now);
+            frames++;
+        }
+        Debug.Log($"DEFESA caído na parede, {who}: {deepest} entrou {worst * 100f:F0} cm, média {sum / frames * 100f:F0} cm");
+        Assert.Less(worst, 0.1f, "o corpo entrou na parede");
+    }
+
+    // Golpeando com o nariz na parede, cabeça, mãos e pés ficam do lado de cá dela
+    [UnityTest]
+    public IEnumerator BlowsAgainstAWallStayOutOfIt([Values("Sword", "Espadao", "Punhos")] string weapon)
+    {
+        Equip(weapon);
+        const float Face = 0.45f;
+        Block(new Vector3(0f, 2f, Face + 0.5f), new Vector3(12f, 4f, 1f));
+        yield return Frames(20);
+        var bones = new[] { HumanBodyBones.Head, HumanBodyBones.Chest, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftHand, HumanBodyBones.RightHand };
+        float worst = -10f;
+        HumanBodyBones deepest = HumanBodyBones.Hips;
+        for (int i = 0; i < 260; i++)
+        {
+            if (i % 40 == 0)
+                input.AttackPressed = i < 120;
+            if (i % 40 == 0 && i >= 120)
+                input.HeavyPressed = true;
+            yield return new WaitForEndOfFrame();
+            foreach (HumanBodyBones bone in bones)
+            {
+                float depth = animator.GetBoneTransform(bone).position.z - Stage.z - Face;
+                if (depth <= worst)
+                    continue;
+                worst   = depth;
+                deepest = bone;
+            }
+        }
+        Debug.Log($"DEFESA golpes na parede, {weapon}: {deepest} entrou {worst * 100f:F0} cm");
+        Assert.Less(worst, 0.1f, "o corpo entrou na parede");
+    }
+
+    // Trocar de movimento não pode teleportar um membro: o quanto mãos, pés e cabeça andam num quadro, em relação ao quadril
+    [UnityTest]
+    public IEnumerator ChangingMovesDoesNotSnapThePose([Values("golpe parado", "golpe no ar", "pouso armado", "queda baixa")] string which)
+    {
+        Equip("Espadao");
+        input.AttackPressed = true;
+        yield return Frames(90);
+        var bones = new[] { HumanBodyBones.Head, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftHand, HumanBodyBones.RightHand };
+        var last  = new Vector3[bones.Length];
+        float worst = 0f;
+        string where = "";
+        bool ground = which == "golpe parado", acted = false, left = false;
+        int after = 0;
+        if (!ground)
+            input.JumpPressed = true;
+        for (int i = 0; i < 150 && after < (which == "queda baixa" ? 20 : 4); i++)
+        {
+            left |= !movement.IsGrounded;
+            bool now = which == "pouso armado" ? left && movement.IsGrounded : i == (which == "golpe no ar" ? 14 : which == "queda baixa" ? 10 : 1);
+            if (now && !acted)
+            {
+                acted = true;
+                input.AttackPressed = which == "golpe parado" || which == "golpe no ar";
+                input.HeavyPressed  = which == "queda baixa";
+            }
+            yield return new WaitForEndOfFrame();
+            Vector3 hips = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+            for (int b = 0; b < bones.Length; b++)
+            {
+                Vector3 at = animator.GetBoneTransform(bones[b]).position - hips;
+                float moved = Vector3.Distance(at, last[b]);
+                last[b] = at;
+                if (!acted || moved <= worst)
+                    continue;
+                worst = moved;
+                where = $"{bones[b]}, quadro {after}";
+            }
+            if (acted)
+                after++;
+        }
+        Debug.Log($"DEFESA troca de pose, {which}: {worst * 100f:F0} cm ({where})");
+        Assert.IsTrue(acted, "a troca não aconteceu");
+        Assert.Less(worst, which == "queda baixa" ? 0.75f : 0.36f, "a pose saltou num quadro: " + where);
+    }
+
+    // Uma parede entre os dois protege os dois; uma caixa baixa, ninguém
+    [UnityTest]
+    public IEnumerator WallsStopBlows([Values(3f, 0.8f)] float height)
+    {
+        Equip("Sword");
+        Block(new Vector3(0f, height * 0.5f, 1.05f), new Vector3(8f, height, 0.2f));
+        SparringAI enemy = Enemy(2.1f, true);
+        enemy.chase = false;
+        Health other = enemy.GetComponent<Health>();
+        bool blocked = height > 2f;
+        for (int i = 0; i < 400 && health.Current >= health.maxHealth; i++)
+            yield return null;
+        Assert.AreEqual(blocked, health.Current >= health.maxHealth, "golpe do inimigo");
+        enemy.enabled = false;
+        yield return Frames(90);
+        for (int i = 0; i < 3; i++)
+        {
+            input.AttackPressed = true;
+            yield return Frames(35);
+        }
+        Assert.AreEqual(blocked, other.Current >= other.maxHealth, "golpe do player");
+    }
+
     [UnityTest]
     public IEnumerator HurtReactionFollowsTheSide([Values(true, false)] bool armed)
     {
@@ -593,9 +776,10 @@ public class DefensePlayTests
         string set = armed ? "A" : "U";
         yield return HurtFrom(Vector3.left, 15f, false, $"D-Hurt-{set}-Left");
         yield return HurtFrom(Vector3.right, 15f, false, $"D-Hurt-{set}-Right");
-        yield return HurtFrom(Vector3.back, 15f, false, $"D-Hurt-{set}-Back");
-        yield return HurtFrom(Vector3.forward, 6f, false, $"D-Hurt-{set}-Light");
-        yield return HurtFrom(Vector3.forward, 15f, false, $"D-Hurt-{set}-Front");
+        // Sem arma, as reações são as dos pacotes de luta
+        yield return HurtFrom(Vector3.back, 15f, false, armed ? "D-Hurt-A-Back" : "BR-Hit-B");
+        yield return HurtFrom(Vector3.forward, 6f, false, armed ? "D-Hurt-A-Light" : "MA-Hit-A");
+        yield return HurtFrom(Vector3.forward, 15f, false, armed ? "D-Hurt-A-Front" : "BR-Hit-F", "MA-Hit-A");
         yield return HurtFrom(Vector3.forward, 25f, true, $"D-Hurt-{set}-Heavy");
     }
 
@@ -672,7 +856,7 @@ public class DefensePlayTests
         Assert.IsFalse(input.Blocked, "os comandos ficaram bloqueados");
     }
 
-    private IEnumerator HurtFrom(Vector3 localSide, float amount, bool heavy, string expected)
+    private IEnumerator HurtFrom(Vector3 localSide, float amount, bool heavy, string expected, string other = "")
     {
         for (int i = 0; i < 200 && (combat.IsStaggered || health.Invulnerable); i++)
             yield return null;
@@ -682,7 +866,7 @@ public class DefensePlayTests
         health.TakeDamage(new DamageInfo { amount = amount, heavy = heavy, direction = -from });
         yield return Frames(5);
         // Frente e pesado alternam entre dois clipes
-        Assert.IsTrue(InState(animator, expected) || InState(animator, expected + "2"), "esperava " + expected);
+        Assert.IsTrue(InState(animator, expected) || InState(animator, expected + "2") || InState(animator, other), "esperava " + expected);
         if (localSide != Vector3.forward)
             Assert.Greater(Vector3.Angle(movement.transform.forward, from), 60f, "virou para quem bateu de lado");
     }

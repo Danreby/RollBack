@@ -33,6 +33,9 @@ public enum HitReaction
     Slam,       // jogado contra o chão (golpe de queda / finalizador aéreo)
 }
 
+// Arma em cada mão: qual das duas acerta
+public enum StrikeHand { Both, Right, Left }
+
 public struct DamageInfo
 {
     public float amount;
@@ -52,6 +55,21 @@ public struct DamageInfo
 
 // Um golpe. Os tempos são normalizados (0 = início do clipe, 1 = fim), então continuam
 // corretos mesmo se a velocidade do golpe mudar.
+// Movimento sem golpe (esquiva, queda, levantada) que uma arma pode ter só dela
+[System.Serializable]
+public class MoveClip
+{
+    public string state;
+    public AnimationClip clip;
+    public float speed = 1f;
+    public float rootMotionScale = 1f;
+    [Tooltip("Trecho (0 a 1) invencível")]
+    public Vector2 invulnerability;
+
+    public bool IsUsable => clip != null && !string.IsNullOrEmpty(state);
+    public float Duration => clip != null ? clip.length / Mathf.Max(0.05f, speed) : 0f;
+}
+
 [System.Serializable]
 public class AttackData
 {
@@ -69,11 +87,15 @@ public class AttackData
     public Vector2[] hitWindows = { new Vector2(0.3f, 0.5f) };
     [Tooltip("Sem arma: osso que acerta (mão/pé)")]
     public HumanBodyBones hitBone = HumanBodyBones.RightHand;
+    [Tooltip("Uma arma em cada mão: qual delas acerta e solta rastro")]
+    public StrikeHand strikeHand;
 
     [Tooltip("A partir daqui o próximo golpe pode começar, se houver clique no buffer")]
     [Range(0f, 1f)] public float comboTime = 0.6f;
     [Tooltip("Encadeado em outro golpe, a animação entra por aqui: pula o começo do clipe, que volta à guarda")]
     [Range(0f, 1f)] public float chainStart;
+    [Tooltip("Solto (sem vir de outro golpe), a animação entra por aqui: pula o instante parado do começo de alguns clipes")]
+    [Range(0f, 1f)] public float freeStart;
     [Tooltip("Trocando de botão depois deste golpe: qual golpe da outra sequência continua a pose dele (1 = primeiro, 0 = o do mesmo ponto)")]
     public int branchTo;
     [Tooltip("Ponto em que o golpe de branchTo entra")]

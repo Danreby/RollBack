@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// Parkour: correr na parede (de lado e para cima), escalar (ParkourController.Climb.cs), deslizar por ela, saltar dela, pendurar-se em
+// Parkour: correr na parede (de lado e para cima), escalar de apoio em apoio (ParkourController.Climb.cs), deslizar por ela, saltar dela, pendurar-se em
 // beiradas, virar quinas, saltar de uma beirada para outra e subir, balançar em barras (SwingBar) e cipós (SwingVine), passar por cima de obstáculos, escorregar, pulo carregado e pouso com rolamento.
 //
 // Em cada estado este script move o personagem (ThirdPersonController.BeginExternalMotion) e escolhe a
@@ -15,7 +15,7 @@ using UnityEngine;
 [RequireComponent(typeof(ThirdPersonController))]
 public partial class ParkourController : MonoBehaviour
 {
-    public enum State { None, WallRun, WallRunUp, WallSlide, LedgeHang, LedgeClimb, Mantle, Vault, GroundSlide, Charging, LandRoll, HeroLand, LedgeHop, BarSwing, SoftLand, BarLeap, WallClimb, WallLeap }
+    public enum State { None, WallRun, WallRunUp, WallSlide, LedgeHang, LedgeClimb, Mantle, Vault, GroundSlide, Charging, LandRoll, HeroLand, LedgeHop, BarSwing, SoftLand, BarLeap, Crawl }
 
     [Header("Corrida na parede")]
     [Tooltip("Velocidade mínima (m/s) para grudar na parede")]
@@ -99,6 +99,8 @@ public partial class ParkourController : MonoBehaviour
     public float slideLandingSpeed = 4f;
     public float slideFriction = 7f;
     public float slideMaxTime = 1.1f;
+    [Tooltip("Andar agachado (m/s), quando a escorregada acaba debaixo de um teto baixo")]
+    public float crawlSpeed = 1.9f;
 
     [Header("Pulo carregado")]
     [Tooltip("Tempo (s) segurando C até a carga máxima")]
@@ -165,12 +167,11 @@ public partial class ParkourController : MonoBehaviour
     private Vector3 coyoteNormal, coyoteAlong;
 
     private ParkourSensor.Ledge ledge;
-    private float climbHold, shimmy;
+    private float moveHeld, edgeHeld, shimmy;
     private string hangClip;
     private bool grabbing;
     private ParkourSensor.Ledge cornerFrom, cornerTo;   // virando uma quina, pendurado
-    private float cornerTime = -1f, cornerSide;
-    private Vector3 cornerWish;                         // direcional que levou à quina: continua valendo depois dela
+    private float cornerTime = -1f;
     private ParkourSensor.Ledge hopTarget;
     private SwingPoint bar;
     private SwingVine vine;                      // o mesmo que 'bar', quando é um cipó
@@ -200,6 +201,8 @@ public partial class ParkourController : MonoBehaviour
     private bool pathEndsOnGround;
     private float slideSpeed;
     private bool slideExiting, announcedCharge;
+    private string crawlClip;
+    private const float CrawlClipSpeed = 1.3f;  // m/s da passada do clipe
     private bool wasGrounded;
 
     public State Current => state;
@@ -207,9 +210,9 @@ public partial class ParkourController : MonoBehaviour
     // Preso a um trajeto (subindo, passando por cima) ou pendurado: não dá para largar no meio nem apanhar
     public bool IsCommitted => state == State.LedgeHang || state == State.LedgeHop || state == State.LedgeClimb || state == State.Mantle || state == State.Vault || state == State.BarSwing || state == State.BarLeap;
     // As mãos vão para a parede ou para a beirada: a arma fica nas costas
-    public bool NeedsHands => state == State.LedgeHang || state == State.LedgeHop || state == State.BarSwing || state == State.BarLeap || state == State.LedgeClimb || state == State.Mantle || state == State.WallRunUp || state == State.WallSlide || state == State.WallClimb || state == State.WallLeap || (state == State.Vault && vaultKong);
+    public bool NeedsHands => state == State.LedgeHang || state == State.LedgeHop || state == State.BarSwing || state == State.BarLeap || state == State.LedgeClimb || state == State.Mantle || state == State.WallRunUp || state == State.WallSlide || (state == State.Vault && vaultKong);
     // Mãos apoiadas agora: o balanço do corpo (BodyFollowThrough) não pode tirá-las do lugar
-    public bool HandsPlanted => state == State.LedgeHang || state == State.BarSwing || state == State.WallSlide || state == State.WallClimb || state == State.WallLeap || state == State.LedgeClimb || state == State.Mantle || state == State.Vault;
+    public bool HandsPlanted => state == State.LedgeHang || state == State.BarSwing || state == State.WallSlide || state == State.LedgeClimb || state == State.Mantle || state == State.Vault;
     // Raspando na parede ou no chão (som e poeira)
     public bool IsSliding => state == State.WallSlide || (state == State.GroundSlide && !slideExiting);
     // 0 a 1 enquanto o pulo é carregado
@@ -220,7 +223,7 @@ public partial class ParkourController : MonoBehaviour
     public Vector3 ContactNormal => state == State.WallSlide ? wallNormal : Vector3.up;
 
     // Parede em que mãos e pés estão apoiados agora (SurfaceContact)
-    public bool HasSurface => state == State.WallRun || state == State.WallRunUp || state == State.WallSlide || state == State.WallClimb || state == State.WallLeap || state == State.LedgeHang && cornerTime < 0f;
+    public bool HasSurface => state == State.WallRun || state == State.WallRunUp || state == State.WallSlide || state == State.LedgeHang && cornerTime < 0f;
     public Vector3 SurfacePoint  => state == State.LedgeHang ? ledge.edge : wallPoint;
     public Vector3 SurfaceNormal => state == State.LedgeHang ? ledge.normal : wallNormal;
 
@@ -248,7 +251,6 @@ public partial class ParkourController : MonoBehaviour
         steps      = GetComponent<AnimationEventSink>();
         locomotion = GetComponent<MotionMatchingLocomotion>();
         momentum   = GetComponent<Momentum>();
-        energy     = GetComponent<CombatEnergy>();
         sensor     = new ParkourSensor(transform, movement.groundMask);
         standHeight = capsule.height;
         standCenter = capsule.center;
@@ -295,13 +297,12 @@ public partial class ParkourController : MonoBehaviour
             case State.WallRun:     UpdateWallRun(dt); break;
             case State.WallRunUp:   UpdateWallRunUp(dt); break;
             case State.WallSlide:   UpdateWallSlide(dt); break;
-            case State.WallClimb:   UpdateWallClimb(dt); break;
-            case State.WallLeap:    UpdateWallLeap(dt); break;
             case State.LedgeHang:   UpdateLedgeHang(dt); break;
             case State.LedgeClimb:
             case State.Mantle:
             case State.Vault:       UpdatePath(); break;
             case State.GroundSlide: UpdateGroundSlide(dt); break;
+            case State.Crawl:       UpdateCrawl(dt); break;
             case State.Charging:    UpdateCharging(dt); break;
             case State.LedgeHop:    UpdateLedgeHop(dt); break;
             case State.BarSwing:    UpdateBarSwing(dt); break;
@@ -328,7 +329,7 @@ public partial class ParkourController : MonoBehaviour
         Play(clip, blend);
     }
 
-    private static bool OnGround(State s) => s == State.GroundSlide || s == State.Charging || s == State.LandRoll || s == State.HeroLand || s == State.SoftLand;
+    private static bool OnGround(State s) => s == State.GroundSlide || s == State.Charging || s == State.LandRoll || s == State.HeroLand || s == State.SoftLand || s == State.Crawl;
 
     private void Play(string clip, float blend)
     {
@@ -807,7 +808,7 @@ public partial class ParkourController : MonoBehaviour
             steps.ExternalStep();
     }
 
-    // Subir correndo uma parede de frente: rende uns 2,5 m e acaba na beirada, na escalada ou num salto
+    // Subir correndo uma parede de frente: rende uns 2,5 m e acaba num apoio, num salto ou escorregando
     private void StartWallRunUp(Vector3 point, Vector3 normal, float vy)
     {
         usedWallUp = true;
@@ -841,7 +842,7 @@ public partial class ParkourController : MonoBehaviour
                 WallStepped?.Invoke();
             }
         }
-        // Soltou o direcional: freia e fica na parede
+        // Soltou o direcional: freia e escorrega
         releasedTime = movement.HasMoveInput ? 0f : releasedTime + dt;
         vertical += (releasedTime > 0.1f ? wallUpGravity * 2.5f : wallUpGravity) * dt;
         SetClipSpeed(Mathf.Clamp(vertical / 5f, 0.7f, 2f));
@@ -862,7 +863,7 @@ public partial class ParkourController : MonoBehaviour
         if (lostTime > 0.08f)
             LeaveToAir(Vector3.up * Mathf.Min(vertical, 4f));
         else if (vertical < 0.5f)
-            StartWallClimb(wallPoint, wallNormal);
+            StartWallSlide(wallPoint, wallNormal, 0f);
     }
 
     // ---- Deslizar pela parede ----
@@ -873,7 +874,7 @@ public partial class ParkourController : MonoBehaviour
         wallPoint  = point;
         vertical   = -Mathf.Min(fallSpeed, 8f);
         along      = Vector3.zero;
-        // Caindo contra a parede o corpo bate e amassa; vindo da escalada ele já está nela e só cede
+        // Caindo contra a parede o corpo bate e amassa; no fim da subida ele já está nela e só cede
         bool impact = fallSpeed > 0.4f;
         if (impact)
             RememberKeys(normal);
@@ -889,7 +890,7 @@ public partial class ParkourController : MonoBehaviour
     private void UpdateWallSlide(float dt)
     {
         UpdateLook(wallNormal);
-        Vector2 keys = lookingOut ? Vector2.zero : WallKeys();
+        Vector2 keys = WallKeys(wallNormal);
         if (input.JumpPressed)
         {
             input.JumpPressed = false;
@@ -898,13 +899,20 @@ public partial class ParkourController : MonoBehaviour
                 JumpOut();
                 return;
             }
-            if (StartWallLeap(keys))
+            if (ReachUpFromSlide(keys.x))
                 return;
         }
-        // S desce, com Shift solta o peso, e o lado leva junto; largando o S o corpo freia e volta a escalar
-        bool down = !lookingOut && (Tired || WantsDown(keys));
-        vertical = Mathf.MoveTowards(vertical, !down ? 0f : input.SprintHeld ? -wallSlideFastSpeed : -wallSlideSpeed, (down ? 16f : 14f) * dt);
-        along = Vector3.MoveTowards(along, Mathf.Abs(keys.x) > 0.4f && down ? WallRight * (Mathf.Sign(keys.x) * wallSlideSteer) : Vector3.zero, 9f * dt);
+        // Com W ele procura sozinho um apoio logo acima, de tempos em tempos
+        moveHeld = keys.y > 0.5f ? moveHeld + dt : 0f;
+        if (moveHeld > holdDelay.x)
+        {
+            moveHeld = 0f;
+            if (ReachUpFromSlide(keys.x))
+                return;
+        }
+        // A parede não segura ninguém: o corpo desce sempre, o lado leva junto, e com Shift solta o peso
+        vertical = Mathf.MoveTowards(vertical, input.SprintHeld ? -wallSlideFastSpeed : -wallSlideSpeed, 16f * dt);
+        along = Vector3.MoveTowards(along, Mathf.Abs(keys.x) > 0.4f ? WallRight * (Mathf.Sign(keys.x) * wallSlideSteer) : Vector3.zero, 9f * dt);
         SetClipSpeed(Mathf.Clamp(-vertical / wallSlideSpeed, 0.8f, 1.45f));
         slideLean = Mathf.MoveTowards(slideLean, wallSlideSteer > 0f ? Vector3.Dot(along, transform.right) / wallSlideSteer : 0f, 5f * dt);
         slideFast = Mathf.MoveTowards(slideFast, Mathf.InverseLerp(wallSlideSpeed + 0.5f, wallSlideFastSpeed, -vertical), 4f * dt);
@@ -915,17 +923,19 @@ public partial class ParkourController : MonoBehaviour
             LeaveToGround(Vector3.zero, 0.2f);
             return;
         }
-        lostTime = onWall ? 0f : lostTime + dt;
-        if (!down && vertical > -0.5f && stateTime > 0.2f && lostTime <= 0f)
+        // Os pés chegaram ao topo de um apoio: sem isto a cápsula encalharia na quina dele
+        if (sensor.GroundDistance(transform.position - wallNormal * 0.3f, 0.5f) < 0.12f)
         {
-            StartWallClimb(wallPoint, wallNormal);
+            capsule.Move(-wallNormal * 0.2f);
+            LeaveToGround(Vector3.zero, 0.2f);
             return;
         }
+        lostTime = onWall ? 0f : lostTime + dt;
         if (lostTime < 0.06f && !input.CrouchPressed)
             return;
         if (input.CrouchPressed)
             wallReadyTime = Time.time + 0.45f;
-        LeaveToAir(wallNormal * 1f + Vector3.up * vertical);
+        LeaveToAir(wallNormal * 0.3f + Vector3.up * vertical);
         coyoteNormal = wallNormal;
         coyoteAlong  = Vector3.zero;
         coyoteUntil  = Time.time + wallCoyoteTime;
@@ -1043,15 +1053,16 @@ public partial class ParkourController : MonoBehaviour
             StartLedgeClimb();
             return true;
         }
-        if (!sensor.HasRoom(hang, standHeight, 0.3f))
+        if (!sensor.HasRoom(hang, standHeight, 0.3f) && !HasHangRoom(hang, found.normal))
             return false;
         Enter(State.LedgeHang, "P-LedgeGrab", 0.07f);
         capsule.enabled = false;
         grabbing  = true;
         hangClip  = "P-LedgeGrab";
-        climbHold = 0f;
+        moveHeld  = edgeHeld = 0f;
+        moveWish  = 0;
         shimmy    = 0f;
-        cornerWish = Vector3.zero;
+        RememberKeys(found.normal);
         pathStart = transform.position;
         movement.SetExternalVelocity(Vector3.zero);
         ResetWallMemory();
@@ -1068,26 +1079,10 @@ public partial class ParkourController : MonoBehaviour
         }
 
         UpdateLook(ledge.normal);
-        Vector3 wish    = lookingOut ? Vector3.zero : InputDirection;
-        float toward    = Vector3.Dot(wish, -ledge.normal);
-        Vector3 right   = Vector3.Cross(Vector3.up, -ledge.normal);
-        float sideways  = lookingOut ? 0f : Vector3.Dot(movement.MoveDirection, right);
-
-        // Depois de uma quina o mesmo direcional passa a apontar para a parede ou para fora: enquanto o
-        // jogador não o muda, continua querendo dizer "siga por este lado"
-        if (cornerWish != Vector3.zero)
-        {
-            if (Vector3.Dot(wish, cornerWish) > 0.75f)
-            {
-                sideways = cornerSide;
-                toward   = 0f;
-            }
-            else
-                cornerWish = Vector3.zero;
-        }
-
-        bool jump = input.JumpPressed || Time.time <= jumpBufferedUntil;
-        if (jump && stateTime > 0.1f)
+        Vector2 keys  = WallKeys(ledge.normal);
+        Vector3 right = LedgeRight;
+        bool jump = (input.JumpPressed || Time.time <= jumpBufferedUntil) && stateTime > 0.1f;
+        if (jump)
         {
             jumpBufferedUntil = -1f;
             input.JumpPressed = false;
@@ -1098,60 +1093,45 @@ public partial class ParkourController : MonoBehaviour
                 JumpOut();
                 return;
             }
-            if (Mathf.Abs(sideways) > 0.5f && Mathf.Abs(toward) < 0.75f && StartSideHop(right * Mathf.Sign(sideways)))
-                return;
-            if (toward < -0.4f)
-                return;
-            if (ledge.canStand)
-                StartLedgeClimb();
-            else if (!StartUpHop())     // sem beirada acima, a parede que houver serve
-                StartWallLeap(Vector2.up);
-            return;
         }
-        if (input.CrouchPressed || releasedTime > 0.3f)
+        if (input.CrouchPressed)
         {
-            // C desce rente à parede e agarra a beirada seguinte, se houver; S passa da beirada para a parede de baixo
-            bool down = input.CrouchPressed;
+            // C desce rente à parede e agarra o apoio seguinte, se houver
             input.CrouchPressed = false;
-            if (!down && sensor.FindWall(transform.position, -ledge.normal, 1.4f, false, out Vector3 below, out Vector3 face) && sensor.GroundDistance(transform.position, 0.8f) > 0.7f)
-            {
-                capsule.enabled = true;
-                arrivalKeys   = Vector2.zero;
-                droppedHeight = ledge.edge.y;
-                droppedUntil  = Time.time + 0.45f;
-                StartWallSlide(below, face, 0f);
-                return;
-            }
-            LeaveToAir(ledge.normal * (down ? 0.15f : 1.6f) + Vector3.down * 1f, "P-LedgeDrop");
+            LeaveToAir(ledge.normal * 0.15f + Vector3.down * 1f, "P-LedgeDrop");
             droppedHeight = ledge.edge.y;
-            droppedUntil  = Time.time + (down ? 1.5f : 0.45f);
-            grabReadyTime = Time.time + (down ? 0.1f : 0.45f);
+            droppedUntil  = Time.time + 1.5f;
+            grabReadyTime = Time.time + 0.1f;
             return;
         }
-        releasedTime = toward < -0.7f && stateTime > 0.35f ? releasedTime + dt : 0f;
-        // Disparando, a pegada é só um apoio: puxa e sobe no mesmo embalo
-        bool rush    = input.SprintHeld;
-        climbHold    = toward > 0.7f && ledge.canStand && stateTime > (rush ? 0.12f : 0.3f) ? climbHold + dt : 0f;
-        if (climbHold > (rush ? 0.04f : 0.15f))
-        {
-            StartLedgeClimb();
+        if (MoveBetweenHolds(keys, jump))
             return;
-        }
 
-        // Andar pendurado: cada passo confere se a beirada continua; na ponta, tenta virar a quina
-        float wanted = Mathf.Abs(sideways) > 0.5f && Mathf.Abs(toward) < 0.75f && stateTime > 0.3f ? Mathf.Sign(sideways) : 0f;
+        // Andar pendurado: cada passo confere se a beirada continua; na ponta, vira a quina ou passa para o apoio do lado
+        bool seeking = moveWish == 1 && seekSide != 0f;
+        float wanted = stateTime <= 0.3f ? 0f : seeking ? seekSide : Mathf.Abs(keys.x) > 0.5f ? Mathf.Sign(keys.x) : 0f;
         if (wanted != 0f)
         {
             Vector3 next = HangPosition + right * (wanted * shimmySpeed * dt);
             Vector3 body = next + right * (wanted * 0.35f);
             bool holds   = sensor.FindLedge(body, -ledge.normal, 1.1f, Hang - 0.3f, Hang + 0.3f, out _)
                            & sensor.FindLedge(next, -ledge.normal, 1.1f, Hang - 0.3f, Hang + 0.3f, out ParkourSensor.Ledge ahead);
-            if (holds && Vector3.Dot(ahead.normal, ledge.normal) > 0.7f && sensor.HasRoom(body, standHeight, 0.25f))
-                ledge = ahead;
-            else if (StartCorner(right * wanted, wanted))
+            if (holds && Vector3.Dot(ahead.normal, ledge.normal) > 0.7f && HasHangRoom(body, ledge.normal))
+            {
+                ledge    = ahead;
+                edgeHeld = 0f;
+            }
+            else if (!seeking && StartCorner(right * wanted, wanted))
                 return;
             else
+            {
+                edgeHeld += dt;
+                if (edgeHeld > holdDelay.x && StartSideHop(right * wanted, true, seeking ? 0f : -1.2f))
+                    return;
+                if (edgeHeld > holdDelay.x)
+                    edgeHeld = 0f;
                 wanted = 0f;
+            }
         }
         shimmy = wanted;
         PlayHang(lookingOut ? (lookSide > 0f ? "P-LedgeLook-R" : "P-LedgeLook-L") : wanted > 0f ? "P-LedgeRight" : wanted < 0f ? "P-LedgeLeft" : hangClip == "P-LedgeGrab" ? "P-LedgeGrab" : "P-LedgeHang");
@@ -1175,6 +1155,8 @@ public partial class ParkourController : MonoBehaviour
 
     // ---- Quinas ----
 
+    private Vector3 LedgeRight => Vector3.Cross(Vector3.up, -ledge.normal);
+
     private static Vector3 HangAt(ParkourSensor.Ledge at) => at.edge + at.normal * Wall - Vector3.up * Hang;
 
     private bool StartCorner(Vector3 direction, float turnSide)
@@ -1195,13 +1177,11 @@ public partial class ParkourController : MonoBehaviour
             Vector3 beyond = origin + direction * (end + 0.6f) - ledge.normal * (Wall + 0.42f);
             found = sensor.FindLedge(beyond, -direction, 1.2f, Hang - 0.25f, Hang + 0.25f, out next) && Vector3.Dot(next.normal, direction) > 0.8f;
         }
-        if (!found || !sensor.HasRoom(HangAt(next), standHeight, 0.25f))
+        if (!found || !HasHangRoom(HangAt(next), next.normal))
             return false;
         cornerFrom = ledge;
         cornerTo   = next;
         cornerTime = 0f;
-        cornerSide = turnSide;
-        cornerWish = InputDirection;
         PlayHang(turnSide > 0f ? "P-LedgeRight" : "P-LedgeLeft", 1.25f);
         return true;
     }
@@ -1227,15 +1207,16 @@ public partial class ParkourController : MonoBehaviour
 
     // ---- De uma beirada para outra ----
 
-    // Procura para o lado: de preferência uma beirada separada desta; senão, avança pela mesma
-    private bool StartSideHop(Vector3 direction)
+    // Procura para o lado: de preferência uma beirada separada desta; senão, avança pela mesma (menos com onlyAcross).
+    // lowest: quanto abaixo desta ela pode estar; shortest: o menor avanço que vale pela mesma
+    private bool StartSideHop(Vector3 direction, bool onlyAcross = false, float lowest = -1.2f, float shortest = 1.1f)
     {
         Vector3 origin = HangPosition, last = ledge.edge;
         bool gap = false, hasSame = false, found = false;
         ParkourSensor.Ledge same = default, target = default;
         for (float d = 0.4f; d <= ledgeHopReach && !found; d += 0.2f)
         {
-            if (!sensor.FindLedge(origin + direction * d, -ledge.normal, 1.3f, Hang - 1.2f, Hang + 1.1f, out ParkourSensor.Ledge ahead)
+            if (!sensor.FindLedge(origin + direction * d, -ledge.normal, 1.3f, Hang + lowest - 0.05f, Hang + 1.1f, out ParkourSensor.Ledge ahead)
                 || Vector3.Dot(ahead.normal, ledge.normal) < 0.7f)
             {
                 gap = true;
@@ -1243,11 +1224,11 @@ public partial class ParkourController : MonoBehaviour
             }
             gap |= Mathf.Abs(ahead.edge.y - last.y) > 0.15f || Mathf.Abs(Vector3.Dot(ahead.edge - last, ledge.normal)) > 0.25f;
             last = ahead.edge;
-            if (!sensor.HasRoom(HangAt(ahead), standHeight, 0.25f))
+            if (!HasHangRoom(HangAt(ahead), ahead.normal))
                 continue;
             if (!gap)
             {
-                if (d > 1.1f && d < 1.8f)
+                if (d > shortest && d < 1.8f)
                 {
                     same    = ahead;
                     hasSame = true;
@@ -1255,12 +1236,12 @@ public partial class ParkourController : MonoBehaviour
                 continue;
             }
             // Um passo para dentro, para caberem as duas mãos
-            bool inner = sensor.FindLedge(origin + direction * (d + 0.35f), -ledge.normal, 1.3f, Hang - 1.2f, Hang + 1.1f, out ParkourSensor.Ledge deeper)
-                         && Mathf.Abs(deeper.edge.y - ahead.edge.y) < 0.1f && sensor.HasRoom(HangAt(deeper), standHeight, 0.25f);
+            bool inner = sensor.FindLedge(origin + direction * (d + 0.35f), -ledge.normal, 1.3f, Hang + lowest - 0.05f, Hang + 1.1f, out ParkourSensor.Ledge deeper)
+                         && Mathf.Abs(deeper.edge.y - ahead.edge.y) < 0.1f && HasHangRoom(HangAt(deeper), deeper.normal);
             target = inner ? deeper : ahead;
             found  = inner || d > 0.9f;
         }
-        if (!found && hasSame)
+        if (!found && hasSame && !onlyAcross)
         {
             target = same;
             found  = true;
@@ -1272,22 +1253,12 @@ public partial class ParkourController : MonoBehaviour
         return true;
     }
 
-    private bool StartUpHop()
-    {
-        if (!sensor.FindLedge(HangPosition, -ledge.normal, 1.4f, Hang + 0.5f, Hang + ledgeHopUp, out ParkourSensor.Ledge above)
-            || Vector3.Dot(above.normal, ledge.normal) < 0.7f || !sensor.HasRoom(HangAt(above), standHeight, 0.25f))
-            return false;
-        StartHop(above, "P-LedgeHopUp");
-        return true;
-    }
-
     private void StartHop(ParkourSensor.Ledge target, string clip)
     {
         hopTarget  = target;
         pathStart  = transform.position;
         pathEnd    = HangAt(target);
         pathRate   = Mathf.Lerp(1.25f, 1f, Mathf.InverseLerp(1f, 3f, Vector3.Distance(pathStart, pathEnd)));
-        cornerWish = Vector3.zero;
         grabbing   = true;      // até as mãos chegarem
         Enter(State.LedgeHop, clip, 0.06f, pathRate);
     }
@@ -1298,8 +1269,9 @@ public partial class ParkourController : MonoBehaviour
             jumpBufferedUntil = Time.time + 0.3f;
         float t    = stateTime * pathRate / HopTime;
         float move = Smooth(0.22f, 0.74f, t);
-        bool up    = pathEnd.y - pathStart.y > 0.4f;
-        transform.position = Vector3.Lerp(pathStart, pathEnd, move) + Vector3.up * ((up ? 0.12f : 0.3f) * Mathf.Sin(Mathf.PI * move));
+        float rise = pathEnd.y - pathStart.y;
+        float arc  = rise > 0.4f ? 0.12f : rise < -1.2f ? 0f : 0.3f;     // para baixo o corpo só cede
+        transform.position = Vector3.Lerp(pathStart, pathEnd, move) + Vector3.up * (arc * Mathf.Sin(Mathf.PI * move));
         if (t > 0.22f)
             Face(-hopTarget.normal, dt, 16f);
         if (t > 0.72f && grabbing)
@@ -1314,7 +1286,7 @@ public partial class ParkourController : MonoBehaviour
         Enter(State.LedgeHang, "P-LedgeHang", 0.12f);
         jumpBufferedUntil = buffered;
         hangClip  = "P-LedgeHang";
-        climbHold = 0f;
+        moveHeld  = edgeHeld = 0f;
         stateTime = 0.1f;
         transform.position = HangPosition;
     }
@@ -1851,8 +1823,15 @@ public partial class ParkourController : MonoBehaviour
         if (!slideExiting)
         {
             bool finish = stateTime > slideMaxTime || slideSpeed < 5f || blocked || (!input.CrouchHeld && stateTime > 0.45f);
-            if (!finish || !canStand)
+            if (!finish)
                 return;
+            // Acabou a escorregada debaixo de um teto baixo: segue agachado até ter altura para levantar
+            if (!canStand)
+            {
+                crawlClip = "P-CrawlIdle";
+                Enter(State.Crawl, crawlClip, 0.25f);
+                return;
+            }
             slideExiting = true;
             stateTime    = 0f;
             SetCrouched(false);
@@ -1860,6 +1839,36 @@ public partial class ParkourController : MonoBehaviour
         }
         else if (stateTime > SlideExitTime)
             LeaveToGround(movement.HasMoveInput ? along * Mathf.Max(slideSpeed, movement.moveSpeed) : along * 2f, 0.12f);
+    }
+
+    private void UpdateCrawl(float dt)
+    {
+        Vector3 wish = InputDirection;
+        slideSpeed   = Mathf.MoveTowards(slideSpeed, wish != Vector3.zero ? crawlSpeed : 0f, 14f * dt);
+        if (wish != Vector3.zero)
+        {
+            along = wish;
+            Face(wish, dt, 9f);
+        }
+        Vector3 before = transform.position;
+        bool grounded  = MoveOnGround(along * slideSpeed, dt, out _);
+        Vector3 moved  = transform.position - before;
+        moved.y = 0f;
+        // Contra a parede ele não sai do lugar: para de dar passos
+        bool walking = slideSpeed > 0.6f && moved.magnitude > 0.3f * slideSpeed * dt;
+        SetClipSpeed(walking ? slideSpeed / CrawlClipSpeed : 1f);
+        string clip = walking ? "P-Crawl" : "P-CrawlIdle";
+        if (clip != crawlClip)
+        {
+            crawlClip = clip;
+            Play(clip, 0.2f);
+        }
+        if (!sensor.HasRoom(transform.position, standHeight, 0.35f))
+            return;
+        if (grounded)
+            LeaveToGround(along * slideSpeed, 0.25f);
+        else
+            LeaveToAir(along * slideSpeed + Vector3.down * 2f);
     }
 
     // Move colado no chão. Devolve se ainda há chão; blocked: bateu numa parede.

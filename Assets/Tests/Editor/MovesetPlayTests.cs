@@ -20,7 +20,7 @@ public class MovesetPlayTests
     private const string ScenePath = "Assets/Scenes/prototype.unity";
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
-    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas" };
+    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas", "Espada e Escudo", "Espadas Duplas", "Alabarda", "Machados", "Machado de Guerra" };
 
     private PlayerCombat combat;
     private ThirdPersonController movement;
@@ -169,6 +169,41 @@ public class MovesetPlayTests
         Assert.IsEmpty(problems, string.Join("\n", problems));
     }
 
+    // Golpes de vários pacotes, um só chão: a sola não entra no piso em nenhum passo fundo
+    [UnityTest]
+    public IEnumerator FeetStayOutOfTheFloor([ValueSource(nameof(Weapons))] string weapon)
+    {
+        Equip(weapon);
+        yield return Frames(30);
+        var feet = new[] { (HumanBodyBones.LeftFoot, 0.09f), (HumanBodyBones.RightFoot, 0.09f), (HumanBodyBones.LeftToes, 0.025f), (HumanBodyBones.RightToes, 0.025f) };
+        var problems = new List<string>();
+        foreach ((string slot, AttackData attack) in Attacks(combat.CurrentMoveset))
+        {
+            if (slot.StartsWith("ar") || slot == "parede" || attack.IsSlam)
+                continue;
+            yield return Ready(combat.CurrentMoveset.idealDistance + 0.4f, 0f);
+            // O lançador tira o corpo do chão: mede contra o piso, não contra o personagem
+            float floor = movement.transform.position.y;
+            StartAttack(attack, "Special");
+            float deepest = 0f, at = 0f;
+            for (int i = 0; i < 400 && combat.CurrentAttack == attack; i++)
+            {
+                yield return null;
+                if (!movement.IsGrounded)
+                    continue;
+                foreach ((HumanBodyBones bone, float skin) in feet)
+                {
+                    float sunk = floor - (animator.GetBoneTransform(bone).position.y - skin);
+                    if (sunk > deepest) (deepest, at) = (sunk, combat.NormalizedTime);
+                }
+            }
+            Debug.Log($"PE {weapon} {slot} ({attack.name}): {deepest * 100f:F1} cm em {at:F2}");
+            if (deepest > 0.035f)
+                problems.Add($"{slot} {attack.name}: {deepest * 100f:F1} cm no chão em {at:F2}");
+        }
+        Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
     private static readonly HumanBodyBones[] Joints =
     {
         HumanBodyBones.Hips, HumanBodyBones.Chest, HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
@@ -194,8 +229,9 @@ public class MovesetPlayTests
         Equip("Sword");
         yield return Frames(30);
         AttackData[] l = combat.CurrentMoveset.lightCombo, p = combat.CurrentMoveset.heavyCombo;
-        yield return Flow("espada trocando", "LLLPLPLP", new[] { l[0], l[1], l[2], p[0], l[3], p[2], l[4], p[2] });
-        yield return Flow("espada do ciclone", "PPPPL", new[] { p[0], p[1], p[2], p[3], l[3] });
+        yield return Flow("espada trocando", "LLLPLP", new[] { l[0], l[1], l[2], p[1], l[2], p[1] });
+        yield return Flow("espada do giro", "PLLLLP", new[] { p[0], l[0], l[1], l[2], l[3], p[1] });
+        yield return Flow("espada do ciclone", "PPPL", new[] { p[0], p[1], p[2], l[1] });
     }
 
     // Uma letra por golpe: L = leve, P = pesado
@@ -474,6 +510,61 @@ public class MovesetPlayTests
         Object.Destroy(enemy);
     }
 
+    // O Ágil bate e salta para trás; encostado numa parede, fica onde está
+    [UnityTest]
+    public IEnumerator AgileEnemyHopsBackAfterStriking([Values(false, true)] bool cornered)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Inimigo.prefab");
+        dummy.gameObject.SetActive(false);
+        Vector3 origin = new Vector3(0f, 80f, 400f);
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.transform.position = origin + Vector3.down * 0.5f;
+        floor.transform.localScale = new Vector3(40f, 1f, 40f);
+        GameObject wall = cornered ? GameObject.CreatePrimitive(PrimitiveType.Cube) : null;
+        movement.Teleport(origin + Vector3.up * 0.05f, Quaternion.identity);
+        yield return Frames(20);
+        GameObject enemy = Object.Instantiate(prefab, origin + Vector3.forward * 1.9f, Quaternion.Euler(0f, 180f, 0f));
+        enemy.name = "Ágil";
+        var ai = enemy.GetComponent<SparringAI>();
+        ai.damage = 0.01f;
+        ai.chase = true;
+        ai.telegraphTime = 0.1f;
+        yield return Frames(5);
+        Assert.IsNotEmpty(ai.retreatState, "sem salto para trás");
+        ai.retreatChance = 1f;
+        var anim = enemy.GetComponent<Animator>();
+        bool struck = false, hopped = false;
+        float from = 0f, far = 0f;
+        // De longe (mais de 3 m) ele não recua: espera um golpe que termine perto
+        for (int i = 0; i < (cornered ? 900 : 3600); i++)
+        {
+            health.Invulnerable = true; // sem levar dano, o player não é empurrado para longe dele
+            yield return null;
+            struck |= ai.IsAttacking;
+            if (cornered)
+            {
+                // Parede sempre 1,2 m atrás dele, para onde quer que ele tenha andado
+                wall.transform.SetPositionAndRotation(enemy.transform.position + Vector3.up * 1.5f - enemy.transform.forward * 1.4f, enemy.transform.rotation);
+                wall.transform.localScale = new Vector3(4f, 3f, 0.4f);
+                Physics.SyncTransforms();
+            }
+            Vector3 gap = enemy.transform.position - movement.transform.position;
+            gap.y = 0f;
+            bool now = anim.GetNextAnimatorStateInfo(0).IsName(ai.retreatState) || anim.GetCurrentAnimatorStateInfo(0).IsName(ai.retreatState);
+            if (now && !hopped)
+                (hopped, from) = (true, gap.magnitude);
+            if (now)
+                far = Mathf.Max(far, gap.magnitude);
+            if (hopped && !now)
+                break;
+        }
+        Debug.Log($"RECUO encurralado {cornered}: bateu {struck}, saltou {hopped}, de {from:F2} a {far:F2} m");
+        Assert.IsTrue(struck, "não atacou");
+        Assert.AreEqual(!cornered, hopped);
+        if (hopped)
+            Assert.Greater(far - from, 1.5f, "saltou sem sair do lugar");
+    }
+
     [UnityTest]
     public IEnumerator EnemiesReactAndDieInTheirOwnWay([Values("Comum", "Ágil", "Bruto")] string profile)
     {
@@ -599,6 +690,8 @@ public class MovesetContentTests
     public void EnemyStatesExistWithTheirClips()
     {
         var states = States("Assets/Animations/SparringDummy.controller");
+        var paced = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/SparringDummy.controller").layers[0].stateMachine.states
+            .Select(s => s.state).Where(s => s.speedParameterActive && s.speedParameter == "AttackSpeed").Select(s => s.name).ToHashSet();
         EnemyMoveset[] sets = All<EnemyMoveset>();
         CollectionAssert.AreEquivalent(new[] { "Comum", "Ágil", "Bruto" }, sets.Select(s => s.profile));
         foreach (EnemyMoveset set in sets)
@@ -606,6 +699,7 @@ public class MovesetContentTests
             foreach (EnemyMoveset.Strike s in set.attacks)
             {
                 Assert.AreEqual(states[s.state], s.clip, set.profile + " " + s.name);
+                Assert.IsTrue(paced.Contains(s.state), $"{set.profile} {s.name}: o estado ignora o ritmo do golpe (AttackSpeed)");
                 Assert.Less(s.hitWindow.x, s.hitWindow.y, set.profile + " " + s.name);
             }
             foreach (EnemyMoveset.Pose p in Poses(set))
@@ -616,7 +710,7 @@ public class MovesetContentTests
 
     private static IEnumerable<EnemyMoveset.Pose> Poses(EnemyMoveset set) =>
         set.guards.Concat(set.hitFront).Concat(set.hitHeavy).Concat(set.deaths)
-           .Append(set.hitBack).Append(set.hitLeft).Append(set.hitRight).Append(set.shrug).Append(set.stunned).Where(p => !string.IsNullOrEmpty(p.state));
+           .Append(set.hitBack).Append(set.hitLeft).Append(set.hitRight).Append(set.shrug).Append(set.stunned).Append(set.retreat).Where(p => !string.IsNullOrEmpty(p.state));
 
     // Todo clipe de combate baixado tem um papel: golpe, postura, sacar/guardar, inimigo ou reação. O registro
     // (USO) é a tabela clipe por clipe.
@@ -683,6 +777,8 @@ public class MovesetContentTests
         // Locomoção, pulo e idles soltos não são de combate; o dano do player é escolhido pela defesa
         string[] notCombat = { "-Run-Forward.", "-Run-Forward-Left", "-Run-Forward-Right", "-Run-Backward", "-Run-Left", "-Run-Right", "-Strafe-", "-Walk", "-Jump", "Unarmed-Fall", "Sword-Fall", "-Land",
                                "DiveRoll", "-Idle-Static", "Hand-Sword-Idle.", "Q-Walk", "Q-Jog", "Q-Sprint", "Q-DoubleJump" };
+        // A luta desarmada passou a ser a dos pacotes Brawler e Martial Art: estes são os socos e chutes de antes
+        string[] retired = { "Unarmed-Attack-", "Unarmed-Idle.", "Q-Punch-Cross", "Q-Punch-Jab", "C-Chute-" };
         var missing = new List<string>();
         foreach (string folder in folders)
             foreach (string file in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories)
@@ -691,7 +787,7 @@ public class MovesetContentTests
                 string path = file.Replace('\\', '/');
                 if (!uses.TryGetValue(path, out List<string> list))
                 {
-                    bool combat = !notCombat.Any(path.Contains);
+                    bool combat = !notCombat.Concat(retired).Any(path.Contains);
                     Debug.Log($"USO {(combat ? "FALTA" : "fora ")} {Path.GetFileNameWithoutExtension(path)}");
                     if (combat)
                         missing.Add(path);

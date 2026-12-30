@@ -132,6 +132,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private bool wasSprinting;
     private float thinTime;
     private float outBlend, outShift, outSide = 1f;
+    private WallGlass wallGlass;
 
     private float yaw;
     private float pitch = 15f;
@@ -162,6 +163,7 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (instance == this)
             instance = null;
+        wallGlass?.Hide();
     }
 
     private void Start()
@@ -192,6 +194,7 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (targetSteps != null)
             targetSteps.Footstep -= OnFootstep;
+        wallGlass?.Release();
     }
 
     // Cada passo na disparada dá um "tranco" para baixo e alterna o balanço lateral.
@@ -397,6 +400,10 @@ public class ThirdPersonCamera : MonoBehaviour
         position += kickOffset * GameSettings.Shake;
 
         transform.SetPositionAndRotation(position, rotation);
+        if (outBlend > 0f && parkour != null)
+            (wallGlass ??= new WallGlass(target.GetComponent<Animator>())).Show(parkour, position, Mathf.SmoothStep(0f, 1f, outBlend));
+        else
+            wallGlass?.Hide();
         UpdateFieldOfView(dt);
     }
 

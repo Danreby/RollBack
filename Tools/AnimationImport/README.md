@@ -14,6 +14,9 @@ combate hack'n slash e pelas reações dos bonecos de treino.
 | Chutes `C-Chute-Alto`, `C-Chute-Costas` e `C-Chute-Giratorio` (`Assets/Animations/Combate`): captura de movimento | ACCAD, The Ohio State University, Open Motion Project ([accad.osu.edu](https://accad.osu.edu/research/motion-lab/system-data)) | CC BY 3.0 (exige crédito) |
 | Golpes de espada de uma mão (`slash1` a `slash9`) e posturas | Free Sword Animations (EEJANAI_Team), já no projeto | licença do pacote |
 | Golpes, posturas, dano e morte (`HumanM@...`, `HumanF@...`) | Human Animations (Kevin Iglesias), já no projeto | licença do pacote |
+| Golpes `L-1Hand_Up_Attack_*`, ataques e reações de inimigo, salto para trás e agachado (`Assets/DoubleL/FBX Unity`) | RPG_Animations_Pack_FREE (DoubleL), Asset Store | licença do pacote |
+| Luta desarmada e agarrão (`BR-*`, `MA-*`) | Brawler Animations Sample e Martial Art Animations Sample, Asset Store | licença do pacote |
+| Modelos das armas (`Assets/Weapons/Meshes/Medieval-*`) | Low Poly Stylized Medieval Weapon Pack e Free pack of medieval weapons, Asset Store | licença do pacote |
 | Espada longa (`2Hand-Sword.FBX`) e golpes de duas mãos (`2Hand-Sword-Attack*.FBX`) | RPG Character Mecanim Animation Pack FREE (ExplosiveLLC), já no projeto | licença do pacote |
 
 Os arquivos baixados ficam em `source/` (fora do git); os scripts baixam o que faltar.
@@ -42,7 +45,7 @@ python3 movesets.py            # medidas.json -> golpes.json (depois, na Unity: 
   subida estão nos dois arquivos: mudou em um, mude no outro.
 - **mannequin.py**: ajusta a malha do Mannequin às proporções do RPG-Character e troca os pesos para os
   ossos `B_*`. Na Unity, o menu **RollBack > Montar manequim** cria a malha e veste o jogador da cena.
-- **weapons.py** — converte as armas para um `.bytes` simples lido por `WeaponMesh.cs`, no "espaço
+- **weapons.py** (modelos antigos, sem uso na cena desde 30/12/2026) — converte as armas para um `.bytes` simples lido por `WeaponMesh.cs`, no "espaço
   da pegada": origem no centro do punho fechado, +Y do pomo para a ponta e X ao longo do fio. O fio
   fica para onde os nós dos dedos apontam, que é para onde a ponta corre nos golpes da Quaternius
   (medido nas animações). Assim todas as armas usam o mesmo encaixe na mão (o da espada da
@@ -66,6 +69,15 @@ python3 movesets.py            # medidas.json -> golpes.json (depois, na Unity: 
    `Assets/Weapons/Inimigos`, os estados dos Animators, a cena e o prefab do inimigo. Pode rodar de
    novo sem duplicar nada.
 
+Se mexeu nas armas ou na luta desarmada, rode também, nesta ordem:
+
+- **Tools > RollBack > Gerar modelos medievais**: só quando mudar o tamanho ou a pegada de um modelo.
+- **Tools > RollBack > Montar armas**: veste as armas da cena com os modelos. A espada simples fica como está.
+- **Tools > RollBack > Montar punhos**: liga o agarrão, os estados em par e as reações de quem luta sem arma.
+
+Os golpes de lança (`LN-*`) nascem em `Assets/Scripts/Editor/MontarLanca.cs`. Depois de editar, rode
+**Tools > RollBack > Gerar golpes de lança**, apague de `medidas.json` os que mudaram, meça e monte.
+
 `slash5` e `slash9` sobem alguns metros dentro da própria pose. Como quem controla a altura é o
 personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpes`.
 
@@ -83,7 +95,7 @@ personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpe
 | Arma (tecla) | Sequência leve (clique) | Pesada (botão direito) | Locomoção |
 |---|---|---|---|
 | Punhos (1) | 6 socos, esquerda e direita alternadas | gancho, joelhada, chute de costas (arremessa) | guarda de lutador |
-| Espada (2) | corte, estocada e 3 golpes da EEJANAI | 4 golpes da EEJANAI | espada de duas mãos |
+| Espada (2) | 2 cortes da DoubleL e 3 golpes da EEJANAI; com pausa, 4 golpes da DoubleL | 4 golpes da EEJANAI | espada de duas mãos |
 | Espada Longa (3) | 5 cortes de duas mãos (ExplosiveLLC) | varredura, giro, corte do carrasco | espada de duas mãos |
 | Espadão (4) | 3 golpes pesados | machadada, golpe devastador | arma de uma mão |
 | Adagas (5) | 4 talhos com as duas lâminas | gancho, joelhada | arma de uma mão |

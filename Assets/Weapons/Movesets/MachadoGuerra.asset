@@ -1,0 +1,818 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8d3a3a7c0931b22abfa5e79a7b46a25, type: 3}
+  m_Name: MachadoGuerra
+  m_EditorClassIdentifier: 
+  displayName: Machado de Guerra
+  locomotionStance: 1
+  animatorPose: 1
+  lightCombo:
+  - name: Meia-volta
+    stateName: 2H-Attack7
+    clip: {fileID: 7400000, guid: 96ed5e4a6dc56fe4c9c2de75fc8a077c, type: 3}
+    speed: 1.15
+    damage: 18
+    hitWindows:
+    - {x: 0.17, y: 0.31}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.361
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.482
+    endTime: 0.801
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 0.7
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Corte baixo
+    stateName: 2H-Attack9
+    clip: {fileID: 7400000, guid: 06e24acb759a2ac4c965d56b0101f8ba, type: 3}
+    speed: 1.15
+    damage: 20
+    hitWindows:
+    - {x: 0.263, y: 0.348}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.403
+    chainStart: 0.153
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.521
+    endTime: 0.839
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 0.8
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.092
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Machadada
+    stateName: HM_Sweep
+    clip: {fileID: 3094330708855449807, guid: a3b2bd75dc433e742844e9c7e0ecb01e, type: 3}
+    speed: 1.2
+    damage: 28
+    hitWindows:
+    - {x: 0.308, y: 0.369}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.459
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.504
+    endTime: 0.764
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 2.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.157
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  heavyCombo:
+  - name: Corte do carrasco
+    stateName: 2H-Attack1
+    clip: {fileID: 7400000, guid: dce280ced5e006c4cb0eb0fab2f51b75, type: 3}
+    speed: 1.1
+    damage: 28
+    hitWindows:
+    - {x: 0.36, y: 0.432}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.681
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.681
+    endTime: 0.903
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 1.2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Giro do vento
+    stateName: 2H-Attack2
+    clip: {fileID: 7400000, guid: 7b5b17e2d42e0424f9c36012595dc9b6, type: 3}
+    speed: 1.1
+    damage: 26
+    hitWindows:
+    - {x: 0.318, y: 0.432}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.486
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.597
+    endTime: 0.903
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 1
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.187
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Decepar
+    stateName: HM_Sweep
+    clip: {fileID: 3094330708855449807, guid: a3b2bd75dc433e742844e9c7e0ecb01e, type: 3}
+    speed: 1.05
+    damage: 40
+    hitWindows:
+    - {x: 0.308, y: 0.369}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.448
+    chainStart: 0.177
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.487
+    endTime: 0.721
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 4.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.159
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  launcher:
+    name: Corte ascendente
+    stateName: 2H-Attack4
+    clip: {fileID: 7400000, guid: cdd2643e8053d5b419629acf98510a71, type: 3}
+    speed: 1.2
+    damage: 14
+    hitWindows:
+    - {x: 0.36, y: 0.459}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.6
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.66
+    endTime: 0.74
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 0.2
+    heavy: 0
+    reaction: 2
+    launchHeight: 3
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.75, y: 1.25, z: 0.9}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  airCombo:
+  - name: "Corte a\xE9reo"
+    stateName: Q-Sword-Aerial-A
+    clip: {fileID: 7400000, guid: b43700de4bf91f43df9410a847e09356, type: 3}
+    speed: 0.92
+    damage: 8
+    hitWindows:
+    - {x: 0.485, y: 0.723}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.917
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.92
+    endTime: 0.967
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0.55
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: "Corte a\xE9reo 2"
+    stateName: Q-Sword-Aerial-B
+    clip: {fileID: 7400000, guid: ac88dec18cda856f2a4109a4a95ed279, type: 3}
+    speed: 0.92
+    damage: 9
+    hitWindows:
+    - {x: 0.426, y: 0.662}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.912
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.912
+    endTime: 0.962
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0.6
+    transitionDuration: 0.081
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: "Redemoinho a\xE9reo"
+    stateName: Q-Sword-Aerial-Spin
+    clip: {fileID: 7400000, guid: 6297a41bdcadbfe3c378c2c704143062, type: 3}
+    speed: 0.92
+    damage: 7
+    hitWindows:
+    - {x: 0.185, y: 0.298}
+    - {x: 0.668, y: 0.815}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.92
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.92
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 1
+    reaction: 0
+    launchHeight: 0.7
+    transitionDuration: 0.083
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slam:
+    name: Golpe de queda
+    stateName: Q-Sword-GroundPound
+    clip: {fileID: 7400000, guid: 686c7f0bc89a46c0ab243885afb57e45, type: 3}
+    speed: 1
+    damage: 24
+    hitWindows:
+    - {x: 0.12, y: 0.32}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.5
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.55
+    endTime: 0.85
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 0
+    reaction: 4
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 0.5
+    slamHoldTime: 0.18
+    slamImpactTime: 0.29
+    slamRadius: 4.2
+  dive:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.6
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  dashAttack:
+    name: Investida
+    stateName: SprintAttackArmed
+    clip: {fileID: 7400000, guid: 322adb187b75a0848857a892aacf048c, type: 3}
+    speed: 1.15
+    damage: 16
+    hitWindows:
+    - {x: 0.24, y: 0.42}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.5
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.55
+    endTime: 0.8
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 10
+    twoHanded: 1
+    knockback: 1
+    heavy: 0
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.12
+    chargeHoldTime: 0
+    rhythm: {x: 0.9, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  dashAttackAlternate:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.6
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  stinger:
+    name: Machadada longa
+    stateName: HM_Sweep
+    clip: {fileID: 3094330708855449807, guid: a3b2bd75dc433e742844e9c7e0ecb01e, type: 3}
+    speed: 1.35
+    damage: 30
+    hitWindows:
+    - {x: 0.308, y: 0.371}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.472
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.523
+    endTime: 0.809
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 10
+    twoHanded: 1
+    knockback: 3
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  charged:
+    name: Montanha
+    stateName: 2H-Attack11
+    clip: {fileID: 7400000, guid: 807a4f9cdadaafe4491d43653dfab0c0, type: 3}
+    speed: 1.1
+    damage: 58
+    hitWindows:
+    - {x: 0.513, y: 0.582}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.692
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.747
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  delayedCombo:
+  - name: Arco largo
+    stateName: 2H-Attack6
+    clip: {fileID: 7400000, guid: c9cdccfb9d6cfef4d9992105a94b5d86, type: 3}
+    speed: 1.1
+    damage: 24
+    hitWindows:
+    - {x: 0.304, y: 0.418}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.653
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.653
+    endTime: 0.889
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 0.9
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.197
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Ponta ascendente
+    stateName: 2H-Attack10
+    clip: {fileID: 7400000, guid: 5354b4f390c868842b96d7c4c201bdf8, type: 3}
+    speed: 1.1
+    damage: 34
+    hitWindows:
+    - {x: 0.429, y: 0.501}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.611
+    chainStart: 0.139
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.666
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 3
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.13
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  counter:
+    name: Troca de lado
+    stateName: 2H-Attack8
+    clip: {fileID: 7400000, guid: 05576006da3e02b49b96abc065d9f607, type: 3}
+    speed: 1.25
+    damage: 32
+    hitWindows:
+    - {x: 0.36, y: 0.459}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.584
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.647
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 1.6
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.037, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  finisher:
+    name: "Senten\xE7a"
+    stateName: 2H-Attack5
+    clip: {fileID: 7400000, guid: 04cb27dc01c081446ba2c02f2761f01d, type: 3}
+    speed: 0.9
+    damage: 60
+    hitWindows:
+    - {x: 0.332, y: 0.39}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.48
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.525
+    endTime: 0.785
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 3.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slideAttack:
+    name: Ceifada
+    stateName: 2H-Attack3
+    clip: {fileID: 7400000, guid: 018ce46eeecfeae4abb8016f2c6841ca, type: 3}
+    speed: 1.25
+    damage: 20
+    hitWindows:
+    - {x: 0.304, y: 0.418}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.543
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.605
+    endTime: 0.947
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 1
+    knockback: 0.4
+    heavy: 0
+    reaction: 2
+    launchHeight: 1.9
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  wallAttack:
+    name: "Redemoinho a\xE9reo"
+    stateName: Q-Sword-Aerial-Spin
+    clip: {fileID: 7400000, guid: 6297a41bdcadbfe3c378c2c704143062, type: 3}
+    speed: 0.92
+    damage: 13
+    hitWindows:
+    - {x: 0.185, y: 0.298}
+    - {x: 0.668, y: 0.815}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.92
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.92
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 8
+    twoHanded: 0
+    knockback: 1
+    heavy: 1
+    reaction: 1
+    launchHeight: 0.4
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  combatIdleState: Stance-Combatidle2h01
+  alertState: Stance-DeffensiveStance
+  tiredState: Stance-DamagedTiredStance
+  guardState: 
+  blockState: 
+  parryState: 
+  guardDamage: 1
+  guardEnergy: 1
+  guardExtraAngle: 0
+  dodge:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  dodgeBack:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  knockdown:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  getUp:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  attackRange: 2.6
+  idealDistance: 1.9
+  hitArcRange: 2.7

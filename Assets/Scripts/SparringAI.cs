@@ -59,7 +59,7 @@ public class SparringAI : MonoBehaviour
     [Tooltip("Peso do golpe azul na guarda (1 = golpe comum)")]
     public float blueGuardCost = 2.2f;
     [Tooltip("Tempo (s) aberto depois de aparado")]
-    public float parriedTime = 1.05f;
+    public float parriedTime = 1.8f;
 
     [Header("Perseguição")]
     [Tooltip("Persegue o player em vez de esperar parado")]
@@ -80,6 +80,9 @@ public class SparringAI : MonoBehaviour
     public string walkBackState = "WalkBack";
     public string walkLeftState = "WalkLeft";
     public string walkRightState = "WalkRight";
+    [Tooltip("Salto para trás depois de bater de perto (vazio = não recua)")]
+    public string retreatState;
+    [Range(0f, 1f)] public float retreatChance = 0.6f;
 
     public enum AttackKind { Common, Blue, Red }
 
@@ -101,11 +104,17 @@ public class SparringAI : MonoBehaviour
         public float weight;
         [Tooltip("De que osso sai o clarão. Hips = a arma da mão direita")]
         public HumanBodyBones glintBone;
+        [Tooltip("Clipe que chega correndo: velocidade (m/s) da passada enquanto arma o golpe")]
+        public float approach;
     }
 
     // Medidas dos clipes da Quaternius no boneco em escala 1: velocidade (m/s) e duração (s)
-    private const float WalkSpeed = 1.05f, WalkLength = 1.33f, JogSpeed = 6.1f, JogLength = 0.93f, SideSpeed = 0.66f;
-    // A média do clipe inclui o balanço do quadril; o pé apoiado anda menos. Com este ganho ele para no chão
+    private const float WalkSpeed = 1.05f, WalkLength = 1.33f, JogSpeed = 6.1f, JogLength = 0.93f;
+    // Passos em guarda (pacote da DoubleL): m/s do pé apoiado
+    private const float GuardSideSpeed = 1.45f, GuardBackSpeed = 1.37f;
+    // Salto para trás: trecho no ar (s do clipe), distância (m) e duração (s) no jogo
+    private const float RetreatFrom = 0.12f, RetreatTo = 0.5f, RetreatDistance = 2.2f, RetreatTime = 0.85f;
+    // Na caminhada da Quaternius o pé apoiado anda menos que a média do clipe. Com este ganho ele para no chão
     private const float StrideGain = 1.22f;
     private static readonly int MoveSpeedId = Animator.StringToHash("MoveSpeed");
 
@@ -136,6 +145,7 @@ public class SparringAI : MonoBehaviour
     private bool glinted;
     private Health health;
     private Animator animator;
+    private const string PointName = "PontoDoGolpe";
     private Renderer[] renderers;
     private MaterialPropertyBlock block;
     private PlayerCombat player;
@@ -151,6 +161,7 @@ public class SparringAI : MonoBehaviour
     private float turnSince;
     private float side = 1f;
     private float sideUntil;
+    private float retreatStart = -1f;
 
     public static readonly System.Collections.Generic.List<SparringAI> All = new System.Collections.Generic.List<SparringAI>();
 
@@ -190,6 +201,14 @@ public class SparringAI : MonoBehaviour
         renderers = GetComponentsInChildren<Renderer>();
         block     = new MaterialPropertyBlock();
         posture   = GetComponent<EnemyPosture>();
+        FindWeapon();
+    }
+
+    // De novo quando a arma muda (EnemyStyle)
+    public void FindWeapon()
+    {
+        if (weaponPoint != null && weaponPoint.name == PointName)
+            Destroy(weaponPoint.gameObject);
         weaponPoint = FindWeaponPoint();
     }
 
@@ -207,7 +226,7 @@ public class SparringAI : MonoBehaviour
         Vector3 reach = axis * (Vector3.Dot(b.extents, axis) * 0.8f);
         Vector3 a = b.center + reach, c = b.center - reach;
         Vector3 handLocal = held.transform.InverseTransformPoint(hand.position);
-        var point = new GameObject("PontoDoGolpe").transform;
+        var point = new GameObject(PointName).transform;
         point.SetParent(held.transform, false);
         point.localPosition = (a - handLocal).sqrMagnitude > (c - handLocal).sqrMagnitude ? a : c;
         return point;
@@ -268,13 +287,14 @@ public class SparringAI : MonoBehaviour
             animator.speed = 1f;
         phase            = Phase.Idle;
         followUntil      = 0f;
+        retreatStart     = -1f;
         dummy.facePlayer = true;
         nextAttackTime   = Time.time + seconds + Random.Range(cooldown.x, cooldown.y);
         if (attacking && !dummy.IsStunned)
             dummy.PlayState(guardState, 0.2f); // interrompido sem apanhar: não fica preso na pose do golpe
     }
 
-    // O player aparou o golpe. No meio da sequência ele só quica e o próximo vem; no fim, abre a guarda
+    // O player aparou o golpe: a sequência acaba ali, a arma quica e ele fica atordoado
     public void Parried(Vector3 away)
     {
         if (phase != Phase.Attack)
@@ -282,19 +302,12 @@ public class SparringAI : MonoBehaviour
         resolved = true;
         if (posture != null)
         {
-            bool willChain = HasNext;
-            posture.Damage((willChain ? 18f : 30f) * (attack.kind == AttackKind.Blue ? 1.6f : 1f));
+            posture.Damage(30f * (attack.kind == AttackKind.Blue ? 1.6f : 1f));
             if (posture.IsBroken)
                 return;
         }
-        if (HasNext)
-        {
-            dummy.Shove(away, 0.35f);
-            followUntil = phaseTime + 0.05f;
-            return;
-        }
         Interrupt(parriedTime);
-        dummy.Open(parriedTime, dummy.parriedState);
+        dummy.Open(parriedTime, dummy.stunnedState, dummy.parriedState, 0.55f);
         dummy.Shove(away, 0.7f);
     }
 
@@ -314,6 +327,11 @@ public class SparringAI : MonoBehaviour
         switch (phase)
         {
             case Phase.Idle:
+                if (retreatStart >= 0f)
+                {
+                    UpdateRetreat();
+                    break;
+                }
                 if (chase)
                     UpdateChase(Time.deltaTime);
                 if (aggressive && CanAttack())
@@ -332,6 +350,35 @@ public class SparringAI : MonoBehaviour
                 UpdateAttack(Time.deltaTime);
                 break;
         }
+    }
+
+    // Bateu de perto: salta para trás e reabre a distância
+    private bool StartRetreat()
+    {
+        if (!chase || string.IsNullOrEmpty(retreatState) || Random.value > retreatChance)
+            return false;
+        Vector3 toPlayer = player.transform.position - transform.position;
+        toPlayer.y = 0f;
+        // Atrás precisa haver chão: não salta de uma beirada nem contra a parede
+        Vector3 landing = transform.position - transform.forward * (RetreatDistance + 0.4f) + Vector3.up;
+        if (toPlayer.magnitude > 3f || !Physics.Raycast(landing, Vector3.down, 1.8f, ~0, QueryTriggerInteraction.Ignore)
+            || Physics.SphereCast(transform.position + Vector3.up, 0.3f, -transform.forward, out _, RetreatDistance, ~0, QueryTriggerInteraction.Ignore))
+            return false;
+        retreatStart = Time.time;
+        dummy.PlayState(retreatState, 0.08f);
+        return true;
+    }
+
+    private void UpdateRetreat()
+    {
+        float t = Time.time - retreatStart;
+        if (t >= RetreatTime || !dummy.IsStanding || dummy.IsStunned)
+        {
+            retreatStart = -1f;
+            StopMoving();
+            return;
+        }
+        dummy.WalkVelocity = t >= RetreatFrom && t < RetreatTo ? -transform.forward * (RetreatDistance / (RetreatTo - RetreatFrom)) : Vector3.zero;
     }
 
     // Durante a finalização: recua até abrir uma roda e fica olhando
@@ -428,12 +475,12 @@ public class SparringAI : MonoBehaviour
             if (Mathf.Abs(local.x) > Mathf.Abs(local.z))
             {
                 wanted = local.x > 0f ? walkRightState : walkLeftState;
-                rate   = speed / SideSpeed;
+                rate   = speed / (GuardSideSpeed * StrideGain);
             }
             else if (local.z < 0f)
             {
                 wanted = walkBackState;
-                rate   = speed / WalkSpeed;
+                rate   = speed / (GuardBackSpeed * StrideGain);
             }
             else
             {
@@ -545,7 +592,15 @@ public class SparringAI : MonoBehaviour
     {
         FacePlayer(telegraphTurnSpeed, dt);
         float t = Mathf.Clamp01(phaseTime / prepareTime);
-        SetRate(2f * readyTime * (1f - t) / prepareTime);
+        float rate = 2f * readyTime * (1f - t) / prepareTime;
+        SetRate(rate);
+        if (chase && attack.approach > 0f)
+        {
+            // O clipe chega correndo: o corpo avança no ritmo da passada
+            Vector3 toPlayer = player.transform.position - transform.position;
+            toPlayer.y = 0f;
+            dummy.WalkVelocity = toPlayer.magnitude > ContactDistance ? transform.forward * (attack.approach * rate) : Vector3.zero;
+        }
         SetGlow(KindColor(attack.kind) * (telegraphIntensity * t * t));
     }
 
@@ -632,7 +687,8 @@ public class SparringAI : MonoBehaviour
             AttackTokens.Release(this);
             dummy.facePlayer = true;
             nextAttackTime   = Time.time + Random.Range(cooldown.x, cooldown.y);
-            dummy.PlayState(guardState, 0.25f);
+            if (!StartRetreat())
+                dummy.PlayState(guardState, 0.25f);
         }
     }
 
@@ -643,7 +699,8 @@ public class SparringAI : MonoBehaviour
         float height = toPlayer.y;
         toPlayer.y = 0f;
         float distance = toPlayer.magnitude;
-        if (distance > hitRange || Mathf.Abs(height) > 1.6f || Vector3.Angle(transform.forward, toPlayer) > hitAngle)
+        if (distance > hitRange || Mathf.Abs(height) > 1.6f || Vector3.Angle(transform.forward, toPlayer) > hitAngle
+            || !HitPath.IsClear(transform, player.transform))
             return false;
 
         if (playerHealth.Invulnerable)

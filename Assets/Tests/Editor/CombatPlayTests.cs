@@ -43,7 +43,7 @@ public class CombatPlayTests
         Assert.IsTrue(movement.IsGrounded, "o player não chegou ao chão");
     }
 
-    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas" };
+    private static readonly string[] Weapons = { "Punhos", "Sword", "Espada Longa", "Espadao", "Adagas", "Espada e Escudo", "Espadas Duplas", "Alabarda", "Machados", "Machado de Guerra" };
 
     // Jogado como o jogador faz: Q lança o boneco, o player sobe junto (ou pula, com os punhos) e clica no ar
     [UnityTest]
@@ -60,11 +60,11 @@ public class CombatPlayTests
         float dummyTop = 0f, playerTop = 0f, ground = movement.transform.position.y;
         // A pausa do impacto corre em tempo real: conta o tempo do jogo, não os frames
         float end = Time.time + 2.2f;
-        bool jumped = false;
+        bool jumped = false, jumps = !combat.CurrentMoveset.launcher.verticalRootMotion;
         for (int i = 0; i < 3000 && Time.time < end; i++)
         {
-            // Os punhos lançam do chão: o player pula atrás do boneco
-            if (weapon == "Punhos" && names.Count > 0 && movement.IsGrounded && !jumped && i % 10 == 0)
+            // Quem lança do chão pula atrás do boneco
+            if (jumps && names.Count > 0 && movement.IsGrounded && !jumped && i % 10 == 0)
                 input.JumpPressed = true;
             jumped |= names.Count > 0 && !movement.IsGrounded;
             if (names.Count > 0 && !movement.IsGrounded && i % 4 == 0)
@@ -76,6 +76,7 @@ public class CombatPlayTests
         string summary = $"{weapon}: {names.Count} acertos ({string.Join(" ", names)}), boneco subiu {dummyTop:F1} m, player {playerTop:F1} m";
         Debug.Log("COMBO " + summary);
         Assert.Greater(dummyTop, 1f, "o lançador não levantou o boneco. " + summary);
+        Assert.Less(playerTop, 7f, "a subida disparou. " + summary);
         Assert.GreaterOrEqual(names.FindAll(n => n == "ar").Count, 3, "o combo aéreo não encaixou. " + summary);
     }
 

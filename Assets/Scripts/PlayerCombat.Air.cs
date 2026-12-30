@@ -153,7 +153,7 @@ public partial class PlayerCombat
         controller.SetActionLock(true, 0f);
         controller.GravityScale = 0f;
         controller.SetVerticalVelocity(0f);
-        PlayAir(airDashState, 0.05f, 0.3f, 1.7f);
+        PlayAir(airDashState, 0.05f, 0.325f, 1.7f);
         AfterImage.Play(gameObject, 0.22f);
         ThirdPersonCamera.Punch(2f);
         DodgeStarted?.Invoke();
@@ -177,20 +177,14 @@ public partial class PlayerCombat
         slamPhase      = SlamPhase.None;
     }
 
-    private void PlayAir(string stateName, float fade, float from, float speed)
+    private void PlayAir(string stateName, float fade, float entry, float speed)
     {
         if (animator == null)
             return;
         animator.SetFloat(ActionSpeedHash, speed);
         // Quem corre ou cai está longe da pose de pisar: numa mistura de poucos centésimos os braços giravam 77
         // graus num quadro. A diferença escorrega a partir da pose e do embalo de agora
-        if (locomotion != null && locomotion.isActiveAndEnabled && locomotion.mode != MotionMatchingLocomotion.Mode.Animator)
-        {
-            animator.PlayInFixedTime(stateName, 0, from);
-            locomotion.SmoothNextCut();
-        }
-        else
-            animator.CrossFadeInFixedTime(stateName, fade, 0, from);
+        MotionMatchingLocomotion.Cut(animator, locomotion, Animator.StringToHash(stateName), fade, entry);
     }
 
     // ---- As duas manobras ----

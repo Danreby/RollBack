@@ -24,8 +24,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.39, y: 0.83}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.909
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -56,8 +58,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.447, y: 0.646}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.923
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.923
@@ -88,8 +92,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.592}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.808
     chainStart: 0.019
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.85
@@ -120,8 +126,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.115, y: 0.195}
     hitBone: 17
+    strikeHand: 0
     comboTime: 0.3
     chainStart: 0.01
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.319
@@ -136,7 +144,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 1
     launchHeight: 0
-    transitionDuration: 0.103
+    transitionDuration: 0.104
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -153,8 +161,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.646}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.893
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.903
@@ -185,8 +195,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.293, y: 0.379}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.518
     chainStart: 0.173
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.85
@@ -218,8 +230,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.199, y: 0.444}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.72
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.9
@@ -251,8 +265,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.71}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.917
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -283,8 +299,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.426, y: 0.662}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.912
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -316,8 +334,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.282}
     - {x: 0.685, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -349,8 +369,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.12, y: 0.32}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.5
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.55
@@ -382,8 +404,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -415,8 +439,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.166, y: 0.238}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.326
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.371
@@ -448,8 +474,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -481,8 +509,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.115, y: 0.195}
     hitBone: 17
+    strikeHand: 0
     comboTime: 0.3
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.341
@@ -516,8 +546,10 @@ MonoBehaviour:
     - {x: 0.603, y: 0.697}
     - {x: 0.712, y: 0.888}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -549,8 +581,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.19, y: 0.33}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.576
     chainStart: 0.091
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.576
@@ -581,8 +615,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.2, y: 0.33}
     hitBone: 17
+    strikeHand: 0
     comboTime: 0.576
     chainStart: 0.106
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.576
@@ -613,8 +649,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.166, y: 0.238}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.33
     chainStart: 0.011
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.376
@@ -646,8 +684,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.606}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.8
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.85
@@ -664,7 +704,7 @@ MonoBehaviour:
     launchHeight: 0
     transitionDuration: 0.1
     chargeHoldTime: 0
-    rhythm: {x: 0.55, y: 1.245, z: 0.6}
+    rhythm: {x: 0.55, y: 1.225, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -681,8 +721,10 @@ MonoBehaviour:
     - {x: 0.161, y: 0.211}
     - {x: 0.367, y: 0.417}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.461
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.483
@@ -699,7 +741,7 @@ MonoBehaviour:
     launchHeight: 0
     transitionDuration: 0.1
     chargeHoldTime: 0
-    rhythm: {x: 0.55, y: 1.394, z: 0.6}
+    rhythm: {x: 0.55, y: 1.373, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -714,8 +756,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.447, y: 0.654}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -748,8 +792,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.282}
     - {x: 0.685, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -775,8 +821,36 @@ MonoBehaviour:
   combatIdleState: Stance-Combatidle1h01
   alertState: Stance-SwordIdle
   tiredState: Stance-DamagedTiredStance
-  dodgeState: 
-  dodgeClip: {fileID: 0}
+  guardState: 
+  blockState: 
+  parryState: 
+  guardDamage: 1
+  guardEnergy: 1
+  guardExtraAngle: 0
+  dodge:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  dodgeBack:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  knockdown:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  getUp:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
   attackRange: 1.6
   idealDistance: 1.15
   hitArcRange: 1.8

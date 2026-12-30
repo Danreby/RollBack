@@ -1,0 +1,852 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8d3a3a7c0931b22abfa5e79a7b46a25, type: 3}
+  m_Name: Alabarda
+  m_EditorClassIdentifier: 
+  displayName: Alabarda
+  locomotionStance: 1
+  animatorPose: 1
+  lightCombo:
+  - name: Estocada
+    stateName: HM_Thrust
+    clip: {fileID: 3094330708855449807, guid: 04d7996e4b80c684a97630c930541aff, type: 3}
+    speed: 1.5
+    damage: 13
+    hitWindows:
+    - {x: 0.253, y: 0.336}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.402
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.533
+    endTime: 0.89
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Varredura
+    stateName: LN-Varredura
+    clip: {fileID: 7400000, guid: c07c46d57ac7fa64cb21c5eaaec11ccb, type: 2}
+    speed: 1.3
+    damage: 14
+    hitWindows:
+    - {x: 0.252, y: 0.442}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.56
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.629
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.166
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Volta da haste
+    stateName: LN-Reves
+    clip: {fileID: 7400000, guid: f5995b6f51a6be245abce0ac4e42fb02, type: 2}
+    speed: 1.3
+    damage: 15
+    hitWindows:
+    - {x: 0.225, y: 0.402}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.467
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.589
+    endTime: 0.93
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.144
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Estocada alta
+    stateName: LN-Alta
+    clip: {fileID: 7400000, guid: 3e4111889169dfc43afca6431cfa80dc, type: 2}
+    speed: 1.15
+    damage: 24
+    hitWindows:
+    - {x: 0.25, y: 0.35}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.465
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.522
+    endTime: 0.841
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 2.4
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.173
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  heavyCombo:
+  - name: Ceifa
+    stateName: LN-Ceifa
+    clip: {fileID: 7400000, guid: 9bda354921e189f43ac9c39ca049cc54, type: 2}
+    speed: 1.2
+    damage: 20
+    hitWindows:
+    - {x: 0.28, y: 0.44}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.488
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.594
+    endTime: 0.884
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.9
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Giro da haste
+    stateName: LN-Giro
+    clip: {fileID: 7400000, guid: 50c21dfe3ea37034aadb92f1b1285ee3, type: 2}
+    speed: 1.2
+    damage: 22
+    hitWindows:
+    - {x: 0.19, y: 0.49}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.736
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.736
+    endTime: 0.921
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.9
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.184
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Queda da haste
+    stateName: LN-Queda
+    clip: {fileID: 7400000, guid: 704b6203cfbc0d345bde06559830a8c0, type: 2}
+    speed: 1.15
+    damage: 30
+    hitWindows:
+    - {x: 0.259, y: 0.336}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.435
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.484
+    endTime: 0.764
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 3.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.139
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  launcher:
+    name: Gancho da haste
+    stateName: LN-Gancho
+    clip: {fileID: 7400000, guid: 4338214d0908b254f8e28ba640b12f1d, type: 2}
+    speed: 1.35
+    damage: 11
+    hitWindows:
+    - {x: 0.27, y: 0.44}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.62
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.7
+    endTime: 0.8
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.2
+    heavy: 0
+    reaction: 2
+    launchHeight: 3.2
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.75, y: 1.25, z: 0.9}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  airCombo:
+  - name: "Estocada a\xE9rea"
+    stateName: LN-Ar-Estocada
+    clip: {fileID: 7400000, guid: 283485924c4960c40a177bbe93cc9a27, type: 2}
+    speed: 1
+    damage: 8
+    hitWindows:
+    - {x: 0.23, y: 0.38}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.576
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.648
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0.55
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: "Volta a\xE9rea"
+    stateName: LN-Ar-Volta
+    clip: {fileID: 7400000, guid: e0d1470133d4bbd4fb66cbd5ce2461a2, type: 2}
+    speed: 1
+    damage: 9
+    hitWindows:
+    - {x: 0.23, y: 0.57}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.667
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.82
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0.6
+    transitionDuration: 0.11
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: "Giro a\xE9reo"
+    stateName: LN-Ar-Giro
+    clip: {fileID: 7400000, guid: a84e29b18a46f1a41b658a6b397a2d7a, type: 2}
+    speed: 1
+    damage: 7
+    hitWindows:
+    - {x: 0.21, y: 0.66}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.81
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.86
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 1
+    reaction: 0
+    launchHeight: 0.7
+    transitionDuration: 0.093
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slam:
+    name: Golpe de queda
+    stateName: LN-Ar-Queda
+    clip: {fileID: 7400000, guid: 6f7a80685dea2fa4b8befaa938ecb453, type: 2}
+    speed: 1
+    damage: 18
+    hitWindows:
+    - {x: 0.12, y: 0.3}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.55
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.6
+    endTime: 0.88
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 0
+    reaction: 4
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 0.5
+    slamHoldTime: 0.15
+    slamImpactTime: 0.25
+    slamRadius: 3.4
+  dive:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.6
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  dashAttack:
+    name: "Investida de lan\xE7a"
+    stateName: LN-Investida
+    clip: {fileID: 7400000, guid: 09a0590cb07e8994ab318a78fcebbcd0, type: 2}
+    speed: 1.1
+    damage: 16
+    hitWindows:
+    - {x: 0.24, y: 0.42}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.55
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.6
+    endTime: 0.85
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 10
+    twoHanded: 1
+    knockback: 1
+    heavy: 0
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.12
+    chargeHoldTime: 0
+    rhythm: {x: 0.9, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  dashAttackAlternate:
+    name: 
+    stateName: 
+    clip: {fileID: 0}
+    speed: 1
+    damage: 10
+    hitWindows:
+    - {x: 0.3, y: 0.5}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.6
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.8
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 1, y: 1, z: 1}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  stinger:
+    name: "Carga de lan\xE7a"
+    stateName: HM_Thrust
+    clip: {fileID: 3094330708855449807, guid: 04d7996e4b80c684a97630c930541aff, type: 3}
+    speed: 1.45
+    damage: 26
+    hitWindows:
+    - {x: 0.253, y: 0.333}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.46
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.524
+    endTime: 0.871
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 14
+    twoHanded: 0
+    knockback: 2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  charged:
+    name: Trespassar
+    stateName: HM_Thrust
+    clip: {fileID: 3094330708855449807, guid: 04d7996e4b80c684a97630c930541aff, type: 3}
+    speed: 1.1
+    damage: 42
+    hitWindows:
+    - {x: 0.253, y: 0.314}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.41
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.459
+    endTime: 0.734
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 6
+    twoHanded: 0
+    knockback: 4.5
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  delayedCombo:
+  - name: Rajada de estocadas
+    stateName: LN-Rajada
+    clip: {fileID: 7400000, guid: 07cb684a037d8444e8ee23fc76c7302c, type: 2}
+    speed: 1.2
+    damage: 9
+    hitWindows:
+    - {x: 0.145, y: 0.225}
+    - {x: 0.31, y: 0.375}
+    - {x: 0.475, y: 0.56}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.805
+    chainStart: 0.034
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.805
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.25
+    heavy: 0
+    reaction: 0
+    launchHeight: 0
+    transitionDuration: 0.107
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  - name: Ponta ascendente
+    stateName: LN-Gancho
+    clip: {fileID: 7400000, guid: 4338214d0908b254f8e28ba640b12f1d, type: 2}
+    speed: 1.2
+    damage: 28
+    hitWindows:
+    - {x: 0.27, y: 0.44}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.555
+    chainStart: 0.067
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.613
+    endTime: 0.932
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.6
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.114
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  counter:
+    name: Ponta certeira
+    stateName: LN-Alta
+    clip: {fileID: 7400000, guid: 3e4111889169dfc43afca6431cfa80dc, type: 2}
+    speed: 1.6
+    damage: 26
+    hitWindows:
+    - {x: 0.25, y: 0.35}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.51
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.59
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 1.2
+    heavy: 1
+    reaction: 1
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  finisher:
+    name: Empalar
+    stateName: LN-Empalar
+    clip: {fileID: 7400000, guid: 0c39ce3687aa8474e8fab8bee95c11d9, type: 2}
+    speed: 1
+    damage: 60
+    hitWindows:
+    - {x: 0.318, y: 0.393}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.473
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.513
+    endTime: 0.749
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 3
+    heavy: 1
+    reaction: 3
+    launchHeight: 0
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.55, y: 1.4, z: 0.6}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  slideAttack:
+    name: Rasteira de haste
+    stateName: LN-Ceifa
+    clip: {fileID: 7400000, guid: 9bda354921e189f43ac9c39ca049cc54, type: 2}
+    speed: 1.5
+    damage: 16
+    hitWindows:
+    - {x: 0.28, y: 0.44}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.569
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.633
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 0
+    twoHanded: 0
+    knockback: 0.4
+    heavy: 0
+    reaction: 2
+    launchHeight: 2
+    transitionDuration: 0.1
+    chargeHoldTime: 0
+    rhythm: {x: 0.8, y: 1.25, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 1
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  wallAttack:
+    name: "Giro a\xE9reo"
+    stateName: LN-Ar-Giro
+    clip: {fileID: 7400000, guid: a84e29b18a46f1a41b658a6b397a2d7a, type: 2}
+    speed: 1
+    damage: 12
+    hitWindows:
+    - {x: 0.21, y: 0.66}
+    hitBone: 18
+    strikeHand: 0
+    comboTime: 0.81
+    chainStart: 0
+    freeStart: 0
+    branchTo: 0
+    branchStart: 0
+    recoveryTime: 0.86
+    endTime: 0.95
+    recoveryState: 
+    recoveryClip: {fileID: 0}
+    rootMotionScale: 1
+    rootTravel: 0
+    carrySpeed: 8
+    twoHanded: 0
+    knockback: 1
+    heavy: 1
+    reaction: 1
+    launchHeight: 0.4
+    transitionDuration: 0.08
+    chargeHoldTime: 0
+    rhythm: {x: 0.85, y: 1.2, z: 0.8}
+    verticalRootMotion: 0
+    airGravityScale: 0.12
+    slamHoldTime: 0
+    slamImpactTime: 0
+    slamRadius: 0
+  combatIdleState: Stance-Combatidlepolearm01
+  alertState: Stance-DeffensiveStance
+  tiredState: Stance-DamagedTiredStance
+  guardState: D-Guard-Pole
+  blockState: D-Block-Pole
+  parryState: D-Parry-Pole
+  guardDamage: 1
+  guardEnergy: 0.9
+  guardExtraAngle: 0
+  dodge:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  dodgeBack:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  knockdown:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  getUp:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  attackRange: 3
+  idealDistance: 2.3
+  hitArcRange: 3

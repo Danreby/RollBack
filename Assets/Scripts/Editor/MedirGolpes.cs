@@ -24,6 +24,9 @@ public static class MedirGolpes
     private const string Kevin = "Assets/Kevin Iglesias/Human Animations/Animations/";
     private const string Quaternius = "Assets/Animations/Quaternius/";
     private const string Captured = "Assets/Animations/Combate/";
+    private const string DoubleL = "Assets/DoubleL/FBX Unity/";
+    private const string Brawler = "Assets/Brawler Animations Sample/Animations/";
+    private const string Martial = "Assets/Martial Art Animations Sample/Animations/";
     private const string OutputFile = "Tools/AnimationImport/medidas.json";
     private const int Fps = 60;
 
@@ -63,9 +66,24 @@ public static class MedirGolpes
             if (!name.StartsWith("Q-Walk") && name != "Q-Jog" && name != "Q-Sprint")
                 list.Add((name, file));
         }
+        if (Directory.Exists(DoubleL))
+            foreach (string file in Files(DoubleL, "*.fbx"))
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+                if (!name.EndsWith("InPlace") && new[] { "Attack", "Hit", "Shield", "Jump" }.Any(name.Contains) && !name.StartsWith("Bow"))
+                    list.Add(("L-" + name, file));
+            }
+        // Os dois pacotes de luta repetem os nomes de arquivo
+        foreach ((string folder, string prefix) in new[] { (Brawler, "BR-"), (Martial, "MA-") })
+            if (Directory.Exists(folder))
+                foreach (string file in Files(folder, "*.fbx"))
+                    list.Add((prefix + Path.GetFileNameWithoutExtension(file), file));
         if (Directory.Exists(Captured))
             foreach (string file in Files(Captured, "*.fbx"))
                 list.Add((Path.GetFileNameWithoutExtension(file), file));
+        // Golpes de lança (MontarLanca)
+        foreach (string file in Files("Assets/Animations/Golpes/", "LN-*.anim"))
+            list.Add((Path.GetFileNameWithoutExtension(file), file));
         return list;
     }
 
@@ -104,12 +122,18 @@ public static class MedirGolpes
         Debug.Log($"MEDIR {list.Count} clipes em {OutputFile} ({text.Length / 1024} KB)");
     }
 
-    // Acrescenta só os clipes que ainda não estão em medidas.json
+    // Acrescenta só os clipes que ainda não estão em medidas.json e refaz a medida das armas da cena
     [MenuItem("Tools/RollBack/Medir golpes novos")]
     public static void MedirNovos()
     {
         const string start = "\"clips\": {\n";
-        string measured = File.ReadAllText(OutputFile);
+        EditorSceneManager.OpenScene("Assets/Scenes/prototype.unity");
+        string measured = File.ReadAllText(OutputFile).Replace("\r\n", "\n");
+        var blades = new StringBuilder();
+        Weapons(blades);
+        int from = measured.IndexOf("\"weapons\": {", StringComparison.Ordinal);
+        int to   = measured.IndexOf("\"humanScale\"", StringComparison.Ordinal);
+        measured = measured.Substring(0, from) + blades + measured.Substring(to);
         var missing = Clips().Where(c => !measured.Contains($"\"{c.name}\": {{")).ToList();
         var text = new StringBuilder();
         var instance = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Model));
@@ -142,10 +166,19 @@ public static class MedirGolpes
             var weapon = pickups[i].GetComponent<MeleeWeapon>();
             Quaternion grip = Quaternion.Euler(pickups[i].handRotationOffset);
             Vector3 Point(Vector3 local) => pickups[i].handPositionOffset + grip * Vector3.Scale(local, weapon.transform.lossyScale);
+            // Segunda arma (lâmina ou escudo), no espaço do osso da mão esquerda
+            string second = "";
+            if (weapon.offhand != null && weapon.offhand != weapon)
+            {
+                Quaternion left = Quaternion.Euler(pickups[i].offhandRotationOffset);
+                Vector3 Left(Vector3 local) => pickups[i].offhandPositionOffset + left * Vector3.Scale(local, weapon.offhand.transform.lossyScale);
+                second = ", \"leftBase\": " + Vector(Left(weapon.offhand.bladeBase)) + ", \"leftTip\": " + Vector(Left(weapon.offhand.bladeTip));
+            }
             text.Append($"\"{weapon.moveset.name}\": {{\"base\": ").Append(Vector(Point(weapon.bladeBase)))
                 .Append(", \"tip\": ").Append(Vector(Point(weapon.bladeTip)))
                 .Append(", \"main\": ").Append(Vector(Point(weapon.mainHandGrip)))
                 .Append(", \"off\": ").Append(Vector(Point(weapon.offHandGrip)))
+                .Append(second)
                 .Append(", \"radius\": ").Append(Number(weapon.bladeRadius))
                 .Append(", \"twoHands\": ").Append(weapon.allowOffHandGrip ? "true" : "false")
                 .Append(i < pickups.Length - 1 ? "},\n" : "}\n");

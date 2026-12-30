@@ -5,8 +5,8 @@ using UnityEngine;
 //
 //   Segurar V (ou o botão lateral do mouse) levanta a guarda na hora e mantém o player andando devagar,
 //   de frente para quem ataca. Golpe pela frente para na guarda: quase sem dano, mas gasta energia; sem
-//   energia, a guarda quebra. Apertar pouco antes do golpe apara: sem dano, a energia volta, o inimigo perde
-//   postura e abre. Apertar várias vezes seguidas encolhe a janela, então martelar o botão não apara tudo.
+//   energia, a guarda quebra. Apertar pouco antes do golpe apara: sem dano, a energia volta e o inimigo perde
+//   postura e fica atordoado, mesmo no meio de uma sequência. Apertar várias vezes seguidas encolhe a janela, então martelar o botão não apara tudo.
 //   Depois de um aparo ou de uma esquiva perfeita, o clique leve vira contra-ataque (GhostStep).
 //
 // A guarda não é um estado de ação: o PlayerCombat continua livre, a locomoção anda por baixo e o tronco
@@ -64,9 +64,9 @@ public class PlayerDefense : MonoBehaviour
 
     [Header("Aparo")]
     [Tooltip("Guarda apertada até este tempo (s) antes do golpe")]
-    public float parryWindow = 0.18f;
+    public float parryWindow = 0.24f;
     [Tooltip("Janela quando o aperto anterior foi em falso há pouco tempo")]
-    public float mashWindow = 0.06f;
+    public float mashWindow = 0.1f;
     [Tooltip("Por quanto tempo (s) um aperto em falso encolhe a janela do seguinte")]
     public float mashTime = 0.45f;
     [Range(0f, 180f)] public float parryAngle = 110f;
@@ -233,7 +233,7 @@ public class PlayerDefense : MonoBehaviour
         if (!guardUp && wants && CanRaise())
         {
             pressPending = false;
-            RaiseGuard(Pose.guard);
+            RaiseGuard(GuardState);
         }
         if (guardUp)
         {
@@ -253,7 +253,7 @@ public class PlayerDefense : MonoBehaviour
         return combat.CancelForDefense(pressPending);
     }
 
-    private GuardPose Pose
+    private GuardPose StancePose
     {
         get
         {
@@ -261,6 +261,13 @@ public class PlayerDefense : MonoBehaviour
             return stance == 1 ? twoHandsPose : stance == 2 ? oneHandPose : fistsPose;
         }
     }
+
+    // Cada arma pode trazer a própria guarda; o que ela deixa vazio vem da postura
+    private string GuardState => Own(combat.CurrentMoveset != null ? combat.CurrentMoveset.guardState : null, StancePose.guard);
+    private string BlockState => Own(combat.CurrentMoveset != null ? combat.CurrentMoveset.blockState : null, StancePose.block);
+    private string ParryState => Own(combat.CurrentMoveset != null ? combat.CurrentMoveset.parryState : null, StancePose.parry);
+
+    private static string Own(string state, string fallback) => string.IsNullOrEmpty(state) ? fallback : state;
 
     private void RaiseGuard(string state)
     {
@@ -345,7 +352,8 @@ public class PlayerDefense : MonoBehaviour
             Parry(info, from);
             return false;
         }
-        if (guardUp && angle <= guardAngle)
+        WeaponMoveset set = combat.CurrentMoveset;
+        if (guardUp && angle <= guardAngle + (set != null ? set.guardExtraAngle : 0f))
             return Block(ref info);
         return true;
     }
@@ -361,7 +369,8 @@ public class PlayerDefense : MonoBehaviour
 
     private bool Block(ref DamageInfo info)
     {
-        float cost    = info.amount * energyPerDamage * (info.guardCost > 0f ? info.guardCost : 1f);
+        WeaponMoveset set = combat.CurrentMoveset;
+        float cost    = info.amount * energyPerDamage * (info.guardCost > 0f ? info.guardCost : 1f) * (set != null ? set.guardEnergy : 1f);
         bool  strong  = info.guardCost > 1f || info.heavy;
         Vector3 point = transform.position + Vector3.up * 1.6f + transform.forward * 0.6f;
 
@@ -382,9 +391,9 @@ public class PlayerDefense : MonoBehaviour
 
         LastResult   = Result.Blocked;
         info.blocked = true;
-        info.amount  = Mathf.Min(info.amount * blockedDamage, health.Current - 1f); // bloqueando não se morre
+        info.amount  = Mathf.Min(info.amount * blockedDamage * (set != null ? set.guardDamage : 1f), health.Current - 1f); // bloqueando não se morre
         if (locomotion != null)
-            locomotion.PlayUpperBody(Pose.block, 0.03f);
+            locomotion.PlayUpperBody(BlockState, 0.03f);
         // Recuo que começa forte e para sozinho em PushTime
         float push   = blockPush * (strong ? 2f : 1f);
         pushVelocity = Flat(info.direction).normalized * (2f * push / PushTime);
@@ -407,7 +416,7 @@ public class PlayerDefense : MonoBehaviour
         // Aparando de lado, o corpo encara o golpe no mesmo instante
         controller.SnapFacing(toward);
         keepUntil = Mathf.Max(keepUntil, Time.time + 0.4f);
-        RaiseGuard(Pose.parry);
+        RaiseGuard(ParryState);
         pressPending = false;
         controller.GuardDirection = toward;
 

@@ -19,6 +19,8 @@ public static class MontarGolpes
     private const string Baked     = "Assets/Animations/Golpes";
     private const string Eejanai   = "Assets/EEJANAI_Team/FreeSwordAnimations/Animations/";
     private const string Q         = "Assets/Animations/Quaternius/";
+    private const string DoubleL   = "Assets/DoubleL/FBX Unity/One Hand Up/Movement/";
+    private const string BackStep  = "Assets/DoubleL/FBX Unity/One Hand Up/Jump/1Hand_Up_Jump_B.fbx";
     private const string Sparring  = "Assets/Animations/SparringDummy.controller";
     private const string Training  = "Assets/Animations/TrainingDummy.controller";
     private const string EnemyPrefab = "Assets/Prefabs/Inimigo.prefab";
@@ -33,7 +35,9 @@ public static class MontarGolpes
     {
         public string asset, displayName;
         public int stance;
-        public float pose, attackRange, idealDistance, hitArcRange;
+        public float pose, attackRange, idealDistance, hitArcRange, guardDamage, guardEnergy, guardExtraAngle;
+        public string guardState, blockState, parryState;
+        public Plain dodge, dodgeBack, knockdown, getUp;
         public Named[] stances;
         public Blow[] light, heavy, delayed, air;
         public Blow launcher, slam, dive, dash, dashAlternate, stinger, charged, counter, finisher, slide, wall;
@@ -42,21 +46,22 @@ public static class MontarGolpes
     [Serializable] private class Blow
     {
         public string name, state, clip, recoveryState, recoveryClip;
-        public float speed, damage, comboTime, chainStart, branchStart, recoveryTime, endTime, rootMotionScale, rootTravel, carrySpeed;
+        public float speed, damage, comboTime, chainStart, freeStart, branchStart, recoveryTime, endTime, rootMotionScale, rootTravel, carrySpeed;
         public float knockback, launchHeight, transition, airGravityScale, slamHoldTime, slamImpactTime, slamRadius;
         public Vector2[] windows;
-        public int hitBone, reaction, branchTo;
+        public int hitBone, reaction, branchTo, strikeHand;
         public bool twoHanded, heavy, verticalRootMotion;
         public Vector3 rhythm;
     }
 
     [Serializable] private class Named { public string state, clip; }
+    [Serializable] private class Plain { public string state, clip; public float speed, rootMotionScale; public Vector2 invulnerability; }
 
     [Serializable] private class Strike
     {
         public string name, state, clip;
         public Vector2 window;
-        public float speed, damage;
+        public float speed, damage, approach;
         public int kind;
         public bool chained;
         public float weight;
@@ -69,7 +74,7 @@ public static class MontarGolpes
         public string asset, moveState;
         public Strike[] attacks;
         public Named[] guards, hitFront, hitHeavy, deaths;
-        public Named hitBack, hitLeft, hitRight, shrug, stunned, getUp;
+        public Named hitBack, hitLeft, hitRight, shrug, stunned, getUp, retreat;
         public bool showShield;
         public float weaponScale;
     }
@@ -87,6 +92,9 @@ public static class MontarGolpes
         foreach (Set set in book.movesets)
             BuildMoveset(set, player);
         BuildUpperBody(book, player);
+        Montagem.Estado(player, "DodgeBack", Load(BackStep));
+        Montagem.Estado(player, "P-Crawl", Load(DoubleL + "Crouch/Base/1Hand_Up_Crouch_F.fbx"), "ParkourSpeed");
+        Montagem.Estado(player, "P-CrawlIdle", Load(DoubleL + "Crouch/Idle/Idle/1Hand_Up_Crouch_Idle_1.fbx"), "ParkourSpeed");
         Montagem.Salvar(player);
 
         BuildEnemies(book);
@@ -130,6 +138,7 @@ public static class MontarGolpes
     private static void BakeFlatClips()
     {
         Folder(Baked);
+        Flatten(Eejanai + "slash2.anim", Baked + "/slash2-aereo.anim");
         Flatten(Eejanai + "slash5.anim", Baked + "/slash5-queda.anim");
         Flatten(Eejanai + "slash9.anim", Baked + "/slash9-aereo.anim");
     }
@@ -189,6 +198,16 @@ public static class MontarGolpes
         asset.attackRange     = set.attackRange;
         asset.idealDistance   = set.idealDistance;
         asset.hitArcRange     = set.hitArcRange;
+        asset.guardState      = set.guardState;
+        asset.blockState      = set.blockState;
+        asset.parryState      = set.parryState;
+        asset.guardDamage     = set.guardDamage;
+        asset.guardEnergy     = set.guardEnergy;
+        asset.guardExtraAngle = set.guardExtraAngle;
+        asset.dodge           = Move(set.dodge, player);
+        asset.dodgeBack       = Move(set.dodgeBack, player);
+        asset.knockdown       = Move(set.knockdown, player);
+        asset.getUp           = Move(set.getUp, player);
         asset.combatIdleState = set.stances[0].state;
         asset.alertState      = set.stances[1].state;
         asset.tiredState      = set.stances[2].state;
@@ -210,6 +229,16 @@ public static class MontarGolpes
         EditorUtility.SetDirty(asset);
     }
 
+    private static MoveClip Move(Plain p, AnimatorController player)
+    {
+        var move = new MoveClip { state = "" };
+        if (p == null || string.IsNullOrEmpty(p.state))
+            return move;
+        move = new MoveClip { state = p.state, clip = Load(p.clip), speed = p.speed, rootMotionScale = p.rootMotionScale, invulnerability = p.invulnerability };
+        Montagem.Estado(player, p.state, move.clip);
+        return move;
+    }
+
     private static AttackData[] Attacks(Blow[] blows, AnimatorController player) => blows.Select(b => Attack(b, player)).ToArray();
 
     private static AttackData Attack(Blow b, AnimatorController player)
@@ -224,7 +253,7 @@ public static class MontarGolpes
         return new AttackData
         {
             name = b.name, stateName = b.state, clip = clip, speed = b.speed, damage = b.damage, hitWindows = b.windows,
-            hitBone = (HumanBodyBones)b.hitBone, comboTime = b.comboTime, chainStart = b.chainStart, branchTo = b.branchTo, branchStart = b.branchStart, recoveryTime = b.recoveryTime,
+            hitBone = (HumanBodyBones)b.hitBone, strikeHand = (StrikeHand)b.strikeHand, comboTime = b.comboTime, chainStart = b.chainStart, freeStart = b.freeStart, branchTo = b.branchTo, branchStart = b.branchStart, recoveryTime = b.recoveryTime,
             endTime = b.endTime, recoveryState = b.recoveryState, recoveryClip = recovery, rootMotionScale = b.rootMotionScale,
             rootTravel = b.rootTravel, carrySpeed = b.carrySpeed, twoHanded = b.twoHanded, knockback = b.knockback, heavy = b.heavy,
             reaction = (HitReaction)b.reaction, launchHeight = b.launchHeight, transitionDuration = b.transition, rhythm = b.rhythm,
@@ -291,11 +320,14 @@ public static class MontarGolpes
             asset.attacks  = e.attacks.Select(a =>
             {
                 AnimationClip clip = Load(a.clip);
-                EnemyState(sparring, a.state, clip);
+                AnimatorState strike = EnemyState(sparring, a.state, clip);
+                // O SparringAI arma o golpe devagar e solta em velocidade cheia por este parâmetro
+                strike.speedParameterActive = true;
+                strike.speedParameter       = "AttackSpeed";
                 return new EnemyMoveset.Strike
                 {
                     name = a.name, state = a.state, clip = clip, hitWindow = a.window, speed = a.speed, damage = a.damage,
-                    kind = (EnemyMoveset.Kind)a.kind, chained = a.chained, rhythm = a.rhythm, weight = a.weight,
+                    kind = (EnemyMoveset.Kind)a.kind, chained = a.chained, rhythm = a.rhythm, weight = a.weight, approach = a.approach,
                     glintBone = string.IsNullOrEmpty(a.glint) ? HumanBodyBones.Hips : (HumanBodyBones)Enum.Parse(typeof(HumanBodyBones), a.glint),
                 };
             }).ToArray();
@@ -308,10 +340,14 @@ public static class MontarGolpes
             asset.hitLeft    = One(e.hitLeft);
             asset.hitRight   = One(e.hitRight);
             asset.shrug      = One(e.shrug);
+            asset.retreat    = One(e.retreat);
             asset.stunned    = Pose(e.stunned, sparring, training);
             asset.getUpState = One(e.getUp).state ?? "";
             asset.showShield = e.showShield;
             asset.weaponScale = e.weaponScale;
+            string arma = e.asset == "Bruto" ? "Cutelo" : e.asset == "Ágil" ? "Sabre" : null;
+            asset.weaponMesh     = arma != null ? MontarMedievais.Malha(arma) : null;
+            asset.weaponMaterial = arma != null ? MontarMedievais.Tintas(arma)[0] : null;
             EditorUtility.SetDirty(asset);
         }
         AnimatorState getUp = sparring.layers[0].stateMachine.states.Select(x => x.state).FirstOrDefault(x => x.name == "2H-GetUp");
@@ -320,6 +356,10 @@ public static class MontarGolpes
         AnimatorState death = sparring.layers[0].stateMachine.states.Select(x => x.state).FirstOrDefault(x => x.name == "Q-Death");
         if (death != null)
             death.speed = 1.4f; // 2,4 s de clipe: o corpo some antes de acabar de cair
+        // Rodear e recuar com a espada em guarda
+        EnemyState(sparring, "WalkBack", Load(DoubleL + "Walk/Base/1Hand_Up_Walk_A_B.fbx"));
+        EnemyState(sparring, "WalkLeft", Load(DoubleL + "Walk/Base/1Hand_Up_Walk_A_F_L90_A.fbx"));
+        EnemyState(sparring, "WalkRight", Load(DoubleL + "Walk/Base/1Hand_Up_Walk_A_F_R90_A.fbx"));
         ShieldRun(sparring);
         AirFall(sparring);
         AirFall(training);
@@ -384,6 +424,12 @@ public static class MontarGolpes
         draw.speed        = DrawSpeed;
         draw.airRecoverClip = Load(AerialRecover);
         EditorUtility.SetDirty(draw);
+        player.dodgeBackClip = Load(BackStep);
+        if (!player.TryGetComponent(out FootGround _))
+            player.gameObject.AddComponent<FootGround>();
+        if (!player.TryGetComponent(out BodyRoom _))
+            player.gameObject.AddComponent<BodyRoom>();
+        EditorUtility.SetDirty(player);
 
         // Bonecos de sparring da cena usam o conjunto comum
         foreach (SparringAI ai in Object.FindObjectsByType<SparringAI>(FindObjectsSortMode.None))
@@ -397,12 +443,32 @@ public static class MontarGolpes
         PrefabUtility.UnloadPrefabContents(root);
     }
 
+    // Espada e escudo do prefab: as malhas medievais têm o tamanho do jogo e o esqueleto do inimigo tem escala humana
+    private static void Arm(GameObject enemy)
+    {
+        foreach (MeshRenderer piece in enemy.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string mesh = piece.name == "Human_Sword" ? "Espada" : piece.name == "Human_Shield" ? "Broquel" : null;
+            if (mesh == null)
+                continue;
+            piece.GetComponent<MeshFilter>().sharedMesh = MontarMedievais.Malha(mesh);
+            piece.sharedMaterial = MontarMedievais.Tintas(mesh)[0];
+            piece.transform.localScale = Vector3.one / 1.4f;
+            EditorUtility.SetDirty(piece.gameObject);
+        }
+    }
+
     private static void Dress(GameObject enemy, EnemyMoveset[] enemies)
     {
+        Arm(enemy);
         if (!enemy.TryGetComponent(out EnemyStyle style))
             style = enemy.AddComponent<EnemyStyle>();
         style.movesets = enemies;
         style.fallback = enemies.First(e => e.profile == "Comum");
+        if (!enemy.TryGetComponent(out FootGround _))
+            enemy.AddComponent<FootGround>();
+        if (!enemy.TryGetComponent(out BodyRoom _))
+            enemy.AddComponent<BodyRoom>();
         EditorUtility.SetDirty(style);
     }
 }

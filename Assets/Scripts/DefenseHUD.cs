@@ -29,6 +29,7 @@ public class DefenseHUD : MonoBehaviour
     private CombatEnergy energy;
     private PlayerDefense defense;
     private Finisher finisher;
+    private Grapple grapple;
     private float trailValue = 1f;
     private float parryAt = -99f;
     private float breakAt = -99f;
@@ -73,6 +74,7 @@ public class DefenseHUD : MonoBehaviour
         energy   = player.GetComponent<CombatEnergy>();
         defense  = player.GetComponent<PlayerDefense>();
         finisher = player.GetComponent<Finisher>();
+        grapple  = player.GetComponent<Grapple>();
         if (defense != null)
         {
             defense.Parried     += OnParried;
@@ -194,11 +196,14 @@ public class DefenseHUD : MonoBehaviour
 
     private void UpdatePrompt(Camera cam)
     {
-        EnemyPosture target = finisher != null ? finisher.Target : null;
+        // Finalizar vem antes de agarrar, como no F
+        EnemyPosture open = finisher != null ? finisher.Target : null;
+        TrainingDummy target = open != null ? open.Dummy : grapple != null ? grapple.Target : null;
         Vector2 local = Vector2.zero;
-        prompt.enabled = target != null && ToCanvas(cam, target.Dummy.HeadPosition, out local);
+        prompt.enabled = target != null && ToCanvas(cam, target.HeadPosition, out local);
         if (!prompt.enabled)
             return;
+        prompt.text = open != null ? "[F] Finalizar" : "[F] Agarrar";
         prompt.rectTransform.anchoredPosition = local + new Vector2(0f, 96f); // acima da vida e da marca da mira
         prompt.rectTransform.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * 8f));
     }

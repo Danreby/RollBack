@@ -64,7 +64,7 @@ public class PlayerInputReader : MonoBehaviour
     public bool CrouchHeld { get; set; }
     // Ligado por menus e pelo retrocesso: o personagem não recebe nenhum comando (só o retrocesso é lido)
     public bool Blocked { get; set; }
-    // Tecla numérica apertada neste frame (1 = punhos, 2..9 = armas); 0 = nenhuma
+    // Tecla numérica apertada neste frame (1 = punhos, 2..9 = armas, 10 = tecla 0); 0 = nenhuma
     public int WeaponSlotPressed { get; set; }
 
     private void Update()
@@ -115,6 +115,8 @@ public class PlayerInputReader : MonoBehaviour
         for (int i = 1; i <= 9; i++)
             if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i))
                 WeaponSlotPressed = i;
+        if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0))
+            WeaponSlotPressed = 10;
     }
 
     private void LateUpdate()

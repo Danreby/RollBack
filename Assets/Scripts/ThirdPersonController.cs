@@ -403,13 +403,7 @@ public class ThirdPersonController : MonoBehaviour
     // de uma vez: com o Motion Matching ligado, a diferença escorrega a partir da pose e do embalo de agora
     private void PlayFlip(string state)
     {
-        if (TryGetComponent(out MotionMatchingLocomotion locomotion) && locomotion.isActiveAndEnabled && locomotion.mode != MotionMatchingLocomotion.Mode.Animator)
-        {
-            animator.Play(state, 0, 0f);
-            locomotion.SmoothNextCut();
-        }
-        else
-            animator.CrossFadeInFixedTime(state, 0.08f, 0, 0f);
+        MotionMatchingLocomotion.Cut(animator, GetComponent<MotionMatchingLocomotion>(), Animator.StringToHash(state), 0.08f);
     }
 
     public void Jump()
@@ -424,8 +418,9 @@ public class ThirdPersonController : MonoBehaviour
 
         // Direto do script (como os golpes): um trigger esperaria acabar a transição em andamento
         // (ex.: saindo de um golpe) e a animação começaria com o personagem já no alto.
+        airPhase = 0f;
         if (animator != null)
-            animator.CrossFadeInFixedTime(JumpBeginHash, 0.08f, 0, 0f);
+            MotionMatchingLocomotion.Cut(animator, GetComponent<MotionMatchingLocomotion>(), JumpBeginHash, 0.08f);
     }
 
     // Velocidade e rotação que o input pede neste frame (os alvos das molas)
@@ -586,12 +581,17 @@ public class ThirdPersonController : MonoBehaviour
 
     // No ar o quadro vem da velocidade vertical, não do relógio: o corpo recolhe no alto e abre para pousar em
     // qualquer altura de pulo. Quem só saiu de uma beirada já entra abrindo as pernas, sem recolher.
+    private const float AirPhaseRate = 5f;
+    private float airPhase;
+
     private void UpdateAirPose(float dt, float speed)
     {
         float vertical = isGrounded ? 0f : verticalVelocity;
         float takeoff  = Mathf.Sqrt(2f * jumpHeight * -gravity);
         float phase    = Mathf.Clamp01(0.5f - vertical / (2f * takeoff));
-        animator.SetFloat(AirPhaseHash, jumping ? phase : Mathf.Max(phase, 0.7f));
+        // Bater a cabeça ou cortar o pulo muda a velocidade de uma vez; as pernas levam alguns quadros para acompanhar
+        airPhase = Mathf.MoveTowards(airPhase, jumping ? phase : Mathf.Max(phase, 0.7f), AirPhaseRate * dt);
+        animator.SetFloat(AirPhaseHash, airPhase);
         animator.SetFloat(AirRunHash, Mathf.InverseLerp(1.5f, moveSpeed * 0.8f, speed), isGrounded ? 0f : 0.12f, dt);
         animator.SetFloat(FallHash, -vertical);
     }
@@ -611,11 +611,19 @@ public class ThirdPersonController : MonoBehaviour
         }
     }
 
+    // Durante a ação, o giro da animação também vira o personagem (arremesso). Vale até a próxima trava
+    public bool ActionTurns { get; set; }
+
     private void OnAnimatorMove()
     {
         if (animator == null || !actionLocked)
             return;
 
+        if (ActionTurns)
+        {
+            transform.rotation *= Quaternion.Euler(0f, animator.deltaRotation.eulerAngles.y, 0f);
+            desiredRotation     = transform.rotation;
+        }
         Vector3 delta = animator.deltaPosition * rootMotionScale;
         float rise = verticalRootMotion ? animator.deltaPosition.y : 0f;
         delta.y = 0f;
@@ -694,6 +702,7 @@ public class ThirdPersonController : MonoBehaviour
     {
         actionLocked       = locked;
         rootMotionScale    = locked ? rootMotion : 0f;
+        ActionTurns        = false;
         verticalRootMotion = locked && vertical;
         if (verticalRootMotion)
             LeaveGround();

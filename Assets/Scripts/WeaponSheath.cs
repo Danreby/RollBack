@@ -61,20 +61,31 @@ public class WeaponSheath : MonoBehaviour
             Place(weapon.offhand, torso, -1f);
     }
 
-    private void Place(MeleeWeapon weapon, Quaternion torso, float side)
+    // Lugar da arma nas costas. Também usado pelo WeaponDraw
+    public void BackPose(MeleeWeapon weapon, Quaternion torso, float side, out Vector3 position, out Quaternion rotation)
     {
+        if (weapon.flatOnBack)
+        {
+            rotation = torso * Quaternion.Euler(weapon.backEuler);
+            position = chest.position + torso * weapon.backOffset;
+            return;
+        }
         Vector3 blade = bladeDirection;
         Vector3 grip  = gripOffset;
         blade.x *= side;
         grip.x  *= side;
         // O eixo do cabo na direção da lâmina e o lado chato encostado nas costas
         Quaternion local = Quaternion.LookRotation(weapon.gripAxis, Vector3.right);
-        Quaternion rotation = Quaternion.LookRotation(torso * blade, torso * Vector3.back) * Quaternion.Inverse(local);
+        rotation = Quaternion.LookRotation(torso * blade, torso * Vector3.back) * Quaternion.Inverse(local);
+        position = chest.position + torso * grip - rotation * Vector3.Scale(weapon.mainHandGrip, weapon.transform.lossyScale);
+    }
+
+    private void Place(MeleeWeapon weapon, Quaternion torso, float side)
+    {
+        BackPose(weapon, torso, side, out Vector3 position, out Quaternion rotation);
         Transform t = weapon.transform;
         Vector3 handPosition = t.position;
         Quaternion handRotation = t.rotation;
-        t.rotation = rotation;
-        Vector3 position = chest.position + torso * grip - (t.TransformPoint(weapon.mainHandGrip) - handPosition);
         t.SetPositionAndRotation(Vector3.Lerp(handPosition, position, Weight), Quaternion.Slerp(handRotation, rotation, Weight));
     }
 }

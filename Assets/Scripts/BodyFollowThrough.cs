@@ -161,7 +161,7 @@ public class BodyFollowThrough : MonoBehaviour
         ParkourController.State state = parkour != null ? parkour.Current : ParkourController.State.None;
         if (state != lastState)
         {
-            if (state == ParkourController.State.WallSlide && lastState != ParkourController.State.WallClimb || state == ParkourController.State.WallRunUp)
+            if (state == ParkourController.State.WallSlide || state == ParkourController.State.WallRunUp)
                 Kick(transform.forward, 90f);
             else if (state == ParkourController.State.LedgeHang)
                 Kick(transform.forward, 130f);

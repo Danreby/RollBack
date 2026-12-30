@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Arma no chão: chegue perto e aperte F para pegar (o PlayerCombat escolhe a mais próxima).
-// As armas pegas ficam no arsenal (teclas 1 a 5); G larga a arma da mão.
+// As armas pegas ficam no arsenal (teclas 1 a 9 e 0); G larga a arma da mão.
 //
 // Ao equipar a arma vai para o osso da mão direita com os offsets abaixo; a segunda lâmina
 // (adagas duplas, MeleeWeapon.offhand) vai para a mão esquerda com o encaixe espelhado. As armas

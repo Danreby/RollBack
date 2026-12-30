@@ -24,8 +24,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.17, y: 0.31}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.375
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.497
@@ -56,8 +58,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.36, y: 0.459}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.528
     chainStart: 0.111
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.662
@@ -72,9 +76,9 @@ MonoBehaviour:
     heavy: 0
     reaction: 0
     launchHeight: 0
-    transitionDuration: 0.16
+    transitionDuration: 0.156
     chargeHoldTime: 0
-    rhythm: {x: 0.8, y: 0.904, z: 0.8}
+    rhythm: {x: 0.8, y: 0.913, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -88,8 +92,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.263, y: 0.348}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.403
     chainStart: 0.153
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.543
@@ -120,8 +126,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.36, y: 0.459}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.528
-    chainStart: 0.056
+    chainStart: 0.208
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.662
@@ -136,9 +144,9 @@ MonoBehaviour:
     heavy: 0
     reaction: 0
     launchHeight: 0
-    transitionDuration: 0.178
+    transitionDuration: 0.108
     chargeHoldTime: 0
-    rhythm: {x: 0.8, y: 1.106, z: 0.8}
+    rhythm: {x: 0.8, y: 1.107, z: 0.8}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -152,8 +160,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.332, y: 0.413}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.543
     chainStart: 0.194
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.608
@@ -170,7 +180,7 @@ MonoBehaviour:
     launchHeight: 0
     transitionDuration: 0.102
     chargeHoldTime: 0
-    rhythm: {x: 0.55, y: 1.274, z: 0.6}
+    rhythm: {x: 0.55, y: 1.282, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -185,8 +195,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.304, y: 0.418}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.472
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.598
@@ -217,8 +229,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.318, y: 0.432}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.514
     chainStart: 0.181
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.612
@@ -249,8 +263,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.36, y: 0.432}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.547
     chainStart: 0.208
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.604
@@ -282,8 +298,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.175, y: 0.444}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.72
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.9
@@ -315,8 +333,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.426, y: 0.662}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.912
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.913
@@ -347,8 +367,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.485, y: 0.723}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.917
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -380,8 +402,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.298}
     - {x: 0.668, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0.1
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -413,8 +437,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.12, y: 0.32}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.5
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.55
@@ -446,8 +472,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -479,8 +507,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.24, y: 0.42}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.5
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.55
@@ -512,8 +542,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.3, y: 0.5}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.6
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.8
@@ -545,8 +577,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.253, y: 0.333}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.46
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.524
@@ -578,8 +612,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.513, y: 0.588}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.708
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.768
@@ -611,8 +647,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.304, y: 0.418}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.653
     chainStart: 0.083
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.653
@@ -627,7 +665,7 @@ MonoBehaviour:
     heavy: 0
     reaction: 0
     launchHeight: 0
-    transitionDuration: 0.143
+    transitionDuration: 0.141
     chargeHoldTime: 0
     rhythm: {x: 0.8, y: 1.25, z: 0.8}
     verticalRootMotion: 0
@@ -643,8 +681,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.429, y: 0.504}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.624
     chainStart: 0.139
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.684
@@ -659,7 +699,7 @@ MonoBehaviour:
     heavy: 1
     reaction: 1
     launchHeight: 0
-    transitionDuration: 0.129
+    transitionDuration: 0.128
     chargeHoldTime: 0
     rhythm: {x: 0.55, y: 1.4, z: 0.6}
     verticalRootMotion: 0
@@ -676,8 +716,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.36, y: 0.459}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.594
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.662
@@ -694,7 +736,7 @@ MonoBehaviour:
     launchHeight: 0
     transitionDuration: 0.1
     chargeHoldTime: 0
-    rhythm: {x: 0.55, y: 0.904, z: 0.6}
+    rhythm: {x: 0.55, y: 0.913, z: 0.6}
     verticalRootMotion: 0
     airGravityScale: 1
     slamHoldTime: 0
@@ -709,8 +751,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.513, y: 0.575}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.675
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.725
@@ -742,8 +786,10 @@ MonoBehaviour:
     hitWindows:
     - {x: 0.304, y: 0.418}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.558
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.628
@@ -776,8 +822,10 @@ MonoBehaviour:
     - {x: 0.185, y: 0.298}
     - {x: 0.668, y: 0.815}
     hitBone: 18
+    strikeHand: 0
     comboTime: 0.92
     chainStart: 0
+    freeStart: 0
     branchTo: 0
     branchStart: 0
     recoveryTime: 0.92
@@ -803,8 +851,36 @@ MonoBehaviour:
   combatIdleState: Stance-Combatidlepolearm01
   alertState: Stance-DeffensiveStance
   tiredState: Stance-DamagedTiredStance
-  dodgeState: 
-  dodgeClip: {fileID: 0}
+  guardState: 
+  blockState: 
+  parryState: 
+  guardDamage: 1
+  guardEnergy: 1
+  guardExtraAngle: 0
+  dodge:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  dodgeBack:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  knockdown:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
+  getUp:
+    state: 
+    clip: {fileID: 0}
+    speed: 1
+    rootMotionScale: 1
+    invulnerability: {x: 0, y: 0}
   attackRange: 2.6
   idealDistance: 1.8
   hitArcRange: 2.6

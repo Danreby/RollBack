@@ -8,9 +8,9 @@ public class MeleeWeapon : MonoBehaviour
 {
     [Tooltip("Golpes desta arma (sequências leve/pesada, lançador, aéreos, queda, investida)")]
     public WeaponMoveset moveset;
-    [Tooltip("Tecla de atalho (1 = punhos, 2 a 5 = armas)")]
-    [Range(2, 9)] public int slot = 2;
-    [Tooltip("Segunda lâmina na mão esquerda (adagas duplas): também acerta e solta rastro")]
+    [Tooltip("Tecla de atalho (1 = punhos, 2 a 9 e 0 = armas; o 0 é o atalho 10)")]
+    [Range(2, 10)] public int slot = 2;
+    [Tooltip("Segunda arma na mão esquerda (lâmina ou escudo): também acerta e solta rastro")]
     public MeleeWeapon offhand;
 
     [Tooltip("Base da lâmina (perto da guarda), em coordenadas locais da arma")]
@@ -34,6 +34,13 @@ public class MeleeWeapon : MonoBehaviour
     [Tooltip("Como a arma é levada na corrida")]
     public CarryStyle carryStyle = CarryStyle.None;
 
+    [Header("Nas costas")]
+    [Tooltip("Escudo: fica de chapa no meio das costas, em vez de atravessado como uma lâmina")]
+    public bool flatOnBack;
+    [Tooltip("De chapa: posição a partir do peito (direita, cima, frente) e giro em relação ao tronco")]
+    public Vector3 backOffset = new Vector3(0f, 0.02f, -0.3f);
+    public Vector3 backEuler;
+
     public string DisplayName => moveset != null && !string.IsNullOrEmpty(moveset.displayName) ? moveset.displayName : name;
 
     public Vector3 BaseWorld => transform.TransformPoint(bladeBase);
@@ -46,10 +53,13 @@ public class MeleeWeapon : MonoBehaviour
         SetTrail(false);
     }
 
-    public void SetTrail(bool on)
+    public void SetTrail(bool on, StrikeHand hand = StrikeHand.Both)
     {
         if (offhand != null && offhand != this)
-            offhand.SetTrail(on);
+        {
+            offhand.SetTrail(on && hand != StrikeHand.Right);
+            on &= hand != StrikeHand.Left;
+        }
         if (trail == null || trail.emitting == on)
             return;
         trail.emitting = on;

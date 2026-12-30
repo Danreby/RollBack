@@ -310,6 +310,15 @@ namespace MotionMatching
 
         // A pose do Animator vai mudar de uma vez no próximo Update: dissolve a diferença por inertialização
         public void SmoothNextCut() { externalCut = true; }
+        public bool CutPending => externalCut;
+
+        // A próxima transição parte destas rotações nos ossos marcados (o que apareceu na tela por cima da pose daqui)
+        public void StartFrom(Quat[] rotations, bool[] bones)
+        {
+            for (int i = 1; i < nb; i++)
+                if (bones[i])
+                    inertialized.Rotations[i] = rotations[i];
+        }
         private bool externalCut;
 
         private void UpdateExternal(float dt, SimulationState sim, MotionPose external)
