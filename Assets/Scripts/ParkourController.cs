@@ -486,17 +486,23 @@ public partial class ParkourController : MonoBehaviour
         float speed = movement.PlanarVelocity.magnitude;
         carried     = speed;
 
-        if (input.CrouchPressed || (Time.time <= crouchBufferedUntil && speed >= slideMinSpeed))
+        // Com C, uma passagem baixa logo à frente se atravessa a qualquer velocidade: sem isso, quem parou nela ficava preso
+        Vector3 ahead = movement.HasMoveInput ? InputDirection : transform.forward;
+        bool dive     = speed < slideMinSpeed && (input.CrouchPressed || (input.CrouchHeld && movement.HasMoveInput)) && LowPassage(ahead, 2.5f);
+        if (input.CrouchPressed || dive || (Time.time <= crouchBufferedUntil && speed >= slideMinSpeed))
         {
             crouchBufferedUntil = -1f;
-            if (speed >= slideMinSpeed)
-                StartGroundSlide(speed);
+            if (dive)
+                StartGroundSlide(Mathf.Max(speed, 6f), ahead);
+            else if (speed >= slideMinSpeed)
+                StartGroundSlide(speed, movement.PlanarVelocity.normalized);
             else
                 StartCharging();
             return;
         }
 
-        bool sprinting = autoVaultWhileSprinting && movement.IsSprinting && speed > movement.moveSpeed;
+        // Parado contra o obstáculo com Shift também conta: quem bateu nele sobe, em vez de ficar empurrando
+        bool sprinting = autoVaultWhileSprinting && movement.IsSprinting && (speed > movement.moveSpeed || speed < 1.5f);
         if (!input.JumpPressed && !sprinting)
             return;
         Vector3 direction = movement.HasMoveInput ? InputDirection : transform.forward;
@@ -1774,9 +1780,25 @@ public partial class ParkourController : MonoBehaviour
 
     // ---- Escorregar no chão ----
 
-    private void StartGroundSlide(float speed)
+    // Há logo à frente um lugar em que só se cabe agachado?
+    private bool LowPassage(Vector3 direction, float reach)
     {
-        along        = movement.PlanarVelocity.normalized;
+        for (float d = 0f; d <= reach; d += 0.4f)
+        {
+            Vector3 feet = transform.position + direction * d;
+            float ground = sensor.GroundDistance(feet + Vector3.up * 0.7f, 1.6f);
+            if (float.IsInfinity(ground))
+                continue;
+            feet.y += 0.7f - ground;
+            if (!sensor.HasRoom(feet, standHeight, 0.35f))
+                return sensor.HasRoom(feet, standHeight * 0.5f, 0.35f);
+        }
+        return false;
+    }
+
+    private void StartGroundSlide(float speed, Vector3 direction)
+    {
+        along        = direction;
         slideSpeed   = Mathf.Clamp(speed + 1.5f, Mathf.Min(10f, speed + 3f), movement.TopSpeed + 1.5f);
         Earn("Escorregada", 0.05f);
         slideExiting = false;
@@ -1825,6 +1847,12 @@ public partial class ParkourController : MonoBehaviour
             bool finish = stateTime > slideMaxTime || slideSpeed < 5f || blocked || (!input.CrouchHeld && stateTime > 0.45f);
             if (!finish)
                 return;
+            // Levantar aqui seria bater a cabeça na viga: continua escorregando até passar dela
+            if (!blocked && LowPassage(along, slideSpeed * 0.45f))
+            {
+                slideSpeed = Mathf.Max(slideSpeed, 6f);
+                return;
+            }
             // Acabou a escorregada debaixo de um teto baixo: segue agachado até ter altura para levantar
             if (!canStand)
             {
@@ -1940,7 +1968,7 @@ public partial class ParkourController : MonoBehaviour
         if (impact > 3f && speed >= slideLandingSpeed && (input.CrouchHeld || Time.time <= crouchBufferedUntil) && CanLandInto)
         {
             crouchBufferedUntil = -1f;
-            StartGroundSlide(speed + Mathf.Max(0f, impact - heavyLanding) * 0.3f);
+            StartGroundSlide(speed + Mathf.Max(0f, impact - heavyLanding) * 0.3f, movement.PlanarVelocity.normalized);
             movement.SetExternalVelocity(along * slideSpeed, true);
             return;
         }
