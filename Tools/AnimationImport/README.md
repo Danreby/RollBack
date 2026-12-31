@@ -86,6 +86,10 @@ Os giros da luta desarmada (`PU-*`: furacão, rasteira, voadora e parafuso) nasc
 cena e grava nela o mapa de teclas. Mudou um padrão em `PlayerInputReader.cs`? Mude também em
 `MontarArremesso.Teclas`: vale o que está na cena.
 
+O método `MontarCircuito.Montar` apaga o circuito da cena e monta outro com as medidas de
+`MontarCircuito.cs`. Depois de mudar um vão ou uma barra, rode `CoursePlayTests`: um jogador simulado passa
+por cada trecho e pelo trajeto inteiro.
+
 `slash5` e `slash9` sobem alguns metros dentro da própria pose. Como quem controla a altura é o
 personagem, o montador grava cópias sem essa subida em `Assets/Animations/Golpes`.
 
